@@ -7,15 +7,17 @@ import all Veir.IR.Basic
 import all Veir.Rewriter.LinkedList.Basic
 import all Veir.Rewriter.InsertPoint
 
-public import Veir.Parser.LoweringAllocation
+public import Veir.Rewriter.Allocation
 
 /-! Successful construction of fresh operations, blocks, and regions. -/
 
 public section
 
-namespace Veir.LLVMLowering
+namespace Veir
 
-variable {ctx ctx' : IRContext OpCode}
+variable {Code : Type} [HasOpInfo Code]
+
+variable {ctx ctx' : IRContext Code}
 
 theorem insertOp_total (hx : ctx.FieldsInBounds) (ho : op.InBounds ctx)
     (hb : block.InBounds ctx) (hp : op.getParent! ctx = none) :
@@ -43,15 +45,41 @@ theorem insertBlock_total (hx : ctx.FieldsInBounds) (ho : body.InBounds ctx)
   · rename_i hc; have h := hs.symm.trans hc; contradiction
   · split <;> exact ⟨_, rfl⟩
 
+/-- Distinct detached regions can be attached in order, without a region-count limit. -/
+theorem initOpRegions_suffix_total {ctx : IRContext Code} (ho : op.InBounds ctx) (hx : ctx.FieldsInBounds)
+    (hr : ∀ r ∈ rs, r.InBounds ctx) (distinct : rs.toList.Nodup)
+    (hp : ∀ j (hj : j < rs.size), index ≤ j → (rs[j]).getParent! ctx = none)
+    (hn : index = op.getNumRegions ctx ho) :
+    ∃ ctx', Rewriter.initOpRegions ctx op rs index ho hr hx hn = some ctx' := by
+  rw [Rewriter.initOpRegions]
+  split
+  · exact ⟨ctx, rfl⟩
+  · rename_i hlt
+    have hi : index < rs.size := by omega
+    have hparent := hp index hi (by omega)
+    rw [dite_eq_left hparent]
+    dsimp only
+    refine initOpRegions_suffix_total
+      (ctx := Rewriter.pushRegion ctx op rs[index] ho (hr _ (Array.getElem_mem hi)) hparent)
+      (by grind) (by grind) (by grind) distinct ?_ (by grind)
+    intro j hj hnext
+    have hne : rs[j] ≠ rs[index] := by
+      intro he
+      have he' : rs.toList[j] = rs.toList[index] := by simpa using he
+      have := List.nodup_iff_eq_of_getElem_eq.mp distinct j index
+        (by simpa using hj) (by simpa using hi) he'
+      omega
+    simpa [RegionPtr.getParent!_pushRegion, hne] using hp j hj (by omega)
+termination_by rs.size - index
+decreasing_by omega
+
 theorem initOpRegions_total (ho : op.InBounds ctx) (hx : ctx.FieldsInBounds)
     (hr : ∀ r ∈ rs, r.InBounds ctx) (hp : ∀ r ∈ rs, r.getParent! ctx = none)
-    (hs : rs.size ≤ 1) (hn : op.getNumRegions ctx ho = 0) :
+    (distinct : rs.toList.Nodup) (_hn : op.getNumRegions ctx ho = 0) :
     ∃ ctx', Rewriter.initOpRegions ctx op rs (op.getNumRegions ctx ho) ho hr hx rfl = some ctx' := by
-  rcases rs with ⟨xs⟩; cases xs with
-  | nil => simp [Rewriter.initOpRegions, hn]
-  | cons r xs => cases xs with
-    | nil => simp [Rewriter.initOpRegions, hp, hn]
-    | cons => simp at hs
+  apply initOpRegions_suffix_total ho hx hr distinct
+  intro j hj _
+  exact hp _ (Array.getElem_mem hj)
 
 theorem AllocationSafe.createBlock_total (h : AllocationSafe ctx) (hx : ctx.FieldsInBounds)
     (hr : region.InBounds ctx) :
@@ -73,10 +101,10 @@ theorem AllocationSafe.insertIf_total {insert : Bool} (h : AllocationSafe ctx) (
   · obtain ⟨c, hi⟩ := insertOp_total hx ho (hb rfl) hp; exact ⟨c, hi, h.insertOp hi⟩
 
 theorem AllocationSafe.createOp_total {insert : Bool} (h : AllocationSafe ctx) (hx : ctx.FieldsInBounds)
-    {Dialect : Type} [HasOpInfo Dialect] [HasDialect OpCode Dialect]
+    {Dialect : Type} [HasOpInfo Dialect] [HasDialect Code Dialect]
     (code : Dialect) (props : propertiesOf code) (hb : insert = true → block.InBounds ctx)
     (hv : ∀ v ∈ vs, v.InBounds ctx) (hr : ∀ r ∈ rs, r.InBounds ctx)
-    (hp : ∀ r ∈ rs, r.getParent! ctx = none) (hn : rs.size ≤ 1)
+    (hp : ∀ r ∈ rs, r.getParent! ctx = none) (hn : rs.toList.Nodup)
     (bs : Array BlockPtr := #[]) (hsucc : ∀ b ∈ bs, b.InBounds ctx := by simp) :
     ∃ ctx' op, Rewriter.createOp ctx code ts vs bs rs props
       (if insert then some (.atEnd block) else none) hv hsucc hr (by cases insert <;> grind) hx = some (ctx', op) ∧ AllocationSafe ctx' := by
@@ -91,4 +119,4 @@ theorem AllocationSafe.createOp_total {insert : Bool} (h : AllocationSafe ctx) (
   obtain ⟨c₂, hi, hs₂⟩ := hs₁.insertIf_total (insert := insert) (op := o) (block := block) (by grind) (by grind) (fun hi => by have := hb hi; grind) (by grind)
   refine ⟨c₂, o, ?_, hs₂⟩; unfold Rewriter.createOp; dsimp only [results, wired, operands] at *; grind
 
-end Veir.LLVMLowering
+end Veir

@@ -1828,8 +1828,14 @@ theorem emit_total {code : Llvm} {props : propertiesOf code} {insert : Bool}
     (hv : ∀ v ∈ vs, v.InBounds ctx.raw) (hr : ∀ r ∈ rs, r.InBounds ctx.raw)
     (hp : ∀ r ∈ rs, r.getParent! ctx.raw = none) (hn : rs.size ≤ 1) :
     ∃ ctx' op, (emit code tys vs rs props block insert).run ctx = .ok (op, ctx') ∧ AllocationSafe ctx'.raw := by
+  have distinct : rs.toList.Nodup := by
+    apply List.nodup_iff_eq_of_getElem_eq.mpr
+    intro i j hi hj _
+    have hi' : i < rs.size := by simpa using hi
+    have hj' : j < rs.size := by simpa using hj
+    omega
   obtain ⟨raw, op, hc, hs'⟩ := hs.createOp_total (ts := tys) (insert := insert) (block := block)
-    ctx.wellFormed.inBounds code props hb hv hr hp hn
+    ctx.wellFormed.inBounds code props hb hv hr hp distinct
   let c : WfIRContext OpCode := ⟨raw, by grind [Rewriter.createOp_WellFormed]⟩
   have he := createOp_of_raw (ctx' := c) hc
   have hi : (if insert then some (InsertPoint.atEnd block) else none).maybe InsertPoint.InBounds ctx.raw := by

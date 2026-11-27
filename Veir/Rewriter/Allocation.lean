@@ -6,28 +6,24 @@ import all Veir.IR.Basic
 import all Veir.Rewriter.LinkedList.Basic
 import all Veir.Rewriter.InsertPoint
 
-public import Veir.GlobalOpInfo
+public import Veir.IR.OpInfo
 public import Veir.Rewriter.WfRewriter
 
-/-! Allocation bounds preserved by the rewriter steps used in LLVM lowering. -/
+/-! Fresh allocation bounds and their preservation by the rewriter. -/
 
 public section
 
-namespace Veir.LLVMLowering
+namespace Veir
 
-variable {ctx ctx' : IRContext OpCode}
+variable {Code : Type} [HasOpInfo Code]
+
+variable {ctx ctx' : IRContext Code}
 
 /-- Allocated identifiers lie below the next identifier offered by the allocator. -/
-structure AllocationSafe (ctx : IRContext OpCode) : Prop where
+structure AllocationSafe (ctx : IRContext Code) : Prop where
   operations : ∀ p : OperationPtr, p.InBounds ctx → p.id < ctx.nextID
   blocks : ∀ p : BlockPtr, p.InBounds ctx → p.id < ctx.nextID
   regions : ∀ p : RegionPtr, p.InBounds ctx → p.id < ctx.nextID
-
-end Veir.LLVMLowering
-
-namespace Veir.LLVMLowering
-
-variable {ctx ctx' : IRContext OpCode}
 
 section
 attribute [local simp] OperationPtr.set BlockPtr.set RegionPtr.set
@@ -162,7 +158,7 @@ theorem AllocationSafe.initBlockArguments (h : AllocationSafe ctx) :
 section
 setup_grind_with_get_set_definitions
 
-theorem AllocationSafe.allocateOp (h : AllocationSafe ctx) {Dialect : Type} [HasOpInfo Dialect] [HasDialect OpCode Dialect]
+theorem AllocationSafe.allocateOp (h : AllocationSafe ctx) {Dialect : Type} [HasOpInfo Dialect] [HasDialect Code Dialect]
     (code : Dialect) (props : propertiesOf code) :
     ∃ ctx' op, Rewriter.createEmptyOp ctx code props = some (ctx', op) ∧ AllocationSafe ctx' := by
   have hn : ¬ (OperationPtr.mk ctx.nextID).InBounds ctx := fun hp => Nat.lt_irrefl _ (h.operations _ hp)
@@ -195,8 +191,8 @@ theorem AllocationSafe.allocateBlock (h : AllocationSafe ctx) :
 
 end
 
-theorem AllocationSafe.empty : AllocationSafe (IRContext.empty OpCode) := by
+theorem AllocationSafe.empty : AllocationSafe (IRContext.empty Code) := by
   constructor <;> intro p hp <;>
     simp [OperationPtr.InBounds, BlockPtr.InBounds, RegionPtr.InBounds, IRContext.empty] at hp
 
-end Veir.LLVMLowering
+end Veir

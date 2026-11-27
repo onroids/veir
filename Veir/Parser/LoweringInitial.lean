@@ -1,6 +1,7 @@
 module
 
-public import Veir.Parser.LoweringTotal
+public import Veir.Rewriter.Creation
+public import Veir.GlobalOpInfo
 import all Veir.Rewriter.WfRewriter.Basic
 import all Veir.Rewriter.Basic
 
@@ -14,7 +15,7 @@ set_option maxHeartbeats 800000
 
 theorem createModule_raw_total :
     ∃ raw root, IRContext.create OpCode = some (raw, root) ∧ AllocationSafe raw := by
-  obtain ⟨raw₁, r, hr, hs₁⟩ := AllocationSafe.empty.allocateRegion
+  obtain ⟨raw₁, r, hr, hs₁⟩ := (AllocationSafe.empty (Code := OpCode)).allocateRegion
   have hx : (IRContext.empty OpCode).FieldsInBounds := IRContext.empty_wellFormed.inBounds
   obtain ⟨raw₂, root, ho, hs₂⟩ := hs₁.createOp_total (ts := #[]) (vs := #[]) (rs := #[r]) (block := default) (insert := false)
     (by grind) Builtin.module default (by simp) (by simp) (by grind) (by grind) (by simp)
