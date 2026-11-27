@@ -200,8 +200,7 @@ theorem reverseEdge_ok (hD : DecodeCtx ctx f body values ids blockIds)
     ∃ e, reverseEdge ctx.raw blockIds (reverseOperand ctx.raw ids) b (args.map Prod.fst) = .ok e ∧
       e.1 = dst ∧ EdgeArgs f src e ∧ args.length = (b.getArguments! ctx.raw).size ∧
       ∀ c ∈ argOps args, c.getOpType! ctx.raw = .llvm .mlir__constant := by
-  obtain ⟨hne, hb, target, phs, ht, hf, hr⟩ := h
-  cases FilterRel.eq_filter hf
+  obtain ⟨hne, hb, target, ht, hr⟩ := h
   obtain ⟨vals, hvals, hpa, hc⟩ := edgeValues hD.ids hr fun _ _ hm => phi_valid hD.valid ht hm
   have hl : args.length = (b.getArguments! ctx.raw).size := by
     rw [hD.args dst b target hne hb ht, ← resolves_length hr]; rfl
@@ -479,34 +478,32 @@ theorem tile_defs {ctx : WfIRContext OpCode} (h : LowersResolvedInstTile ctx val
 theorem defs_block {ctx : WfIRContext OpCode} {xs : List (ResolvedInst × Nat)}
     (ht : ResolvesList (LowersResolvedInstTile ctx values) xs tiles)
     (hx : xs.Pairwise fun a b => b.1.phiType ≠ none → a.1.phiType ≠ none)
-    (hf : FilterRel (fun x y => x = y ∧ x.1.phiType ≠ none) xs phs)
-    (hr : ResolvesList (fun x arg => values (.inst x.2) = some arg) phs args) :
+    (hr : ResolvesList (fun x arg => values (.inst x.2) = some arg)
+      (xs.filter fun x => x.1.phiType ≠ none) args) :
     (args ++ tiles.flatten.filterMap (binResult ctx.raw)).map some = xs.map fun x => values (.inst x.2) := by
-  induction ht generalizing phs args with
-  | nil => cases hf; cases hr; rfl
+  induction ht generalizing args with
+  | nil => cases hr; rfl
   | @cons x tile xs tiles hx' _ ih =>
     have hd := tile_defs hx'
     obtain ⟨hhead, hx⟩ := List.pairwise_cons.mp hx
-    cases hf with
-    | keep hm hf =>
-      obtain ⟨rfl, hp⟩ := hm
+    by_cases hp : x.1.phiType = none
+    · have hnone : ∀ y ∈ xs, y.1.phiType = none := fun y hy =>
+        Classical.byContradiction fun h => hhead y hy h hp
+      have hf : (xs.filter fun x => x.1.phiType ≠ none) = [] :=
+        List.filter_eq_nil_iff.mpr (by simpa using hnone)
+      simp only [List.filter_cons, hp, hf] at hr
+      cases hr
+      have ht := ih hx (by rw [hf]; exact .nil)
+      simp only [List.nil_append] at ht
+      simp only [hp, ↓reduceIte] at hd
+      rw [List.nil_append, List.flatten_cons, List.filterMap_append, List.map_append, hd, ht,
+        List.map_cons]; rfl
+    · simp only [List.filter_cons, decide_eq_true hp, ↓reduceIte] at hr
       cases hr with
       | cons ha hr =>
         have hn : tile.filterMap (binResult ctx.raw) = [] := by simpa [hp] using hd
         rw [List.flatten_cons, List.filterMap_append, hn, List.nil_append, List.cons_append, List.map_cons,
-          ih hx hf hr, List.map_cons, ha]
-    | drop hn hf =>
-      have hp : x.1.phiType = none := Classical.byContradiction fun h => hn ⟨x, rfl, h⟩
-      have hnone : ∀ y ∈ xs, y.1.phiType = none := fun y hy =>
-        Classical.byContradiction fun h => hhead y hy h hp
-      cases FilterRel.eq_filter hf
-      rw [List.filter_eq_nil_iff.mpr (by simpa using hnone)] at hf hr
-      cases hr
-      have := ih hx hf .nil
-      rw [List.nil_append] at this
-      simp only [hp, ↓reduceIte] at hd
-      rw [List.nil_append, List.flatten_cons, List.filterMap_append, List.map_append, hd, this,
-        List.map_cons]; rfl
+          ih hx hr, List.map_cons, ha]
 
 theorem phiArgs_const {ctx : WfIRContext OpCode}
     (hr : ResolvesList (fun phi arg => PhiPassesArg ctx values src phi arg ∧
@@ -523,7 +520,7 @@ theorem phiArgs_const {ctx : WfIRContext OpCode}
 
 theorem LowersEdge.const (h : LowersEdge ctx f blocks values src dst b args) :
     ∀ c ∈ argOps args, c.getOpType! ctx.raw = .llvm .mlir__constant :=
-  let ⟨_, _, _, _, _, _, hr⟩ := h; phiArgs_const hr
+  let ⟨_, _, _, _, hr⟩ := h; phiArgs_const hr
 
 theorem termTile_defs (h : LowersTerminatorTile ctx f blocks values src t tile) :
     tile.filterMap (binResult ctx.raw) = [] := by
@@ -586,11 +583,6 @@ theorem LowersFunction.shape (h : LowersFunction ctx f op) :
     cases hs'.symm.trans hsrc
     exact ⟨b, _, hbi, ho, ⟨tiles, tt, hti, htt, rfl⟩, fun h => absurd h hi, fun _ => ⟨hp, ha⟩⟩
 
-theorem filterRel_nil (h : ∀ x ∈ xs, ¬ ∃ y, R x y) : FilterRel R xs [] := by
-  induction xs with
-  | nil => exact .nil
-  | cons x xs ih => exact .drop (h x (by simp)) (ih fun y hy => h y (by simp [hy]))
-
 theorem pairwise_of_none {xs : List (ResolvedInst × Nat)} (h : ∀ x ∈ xs, x.1.phiType = none) :
     xs.Pairwise fun a b => b.1.phiType ≠ none → a.1.phiType ≠ none := by
   induction xs with
@@ -620,10 +612,10 @@ theorem blockDefs_eq {i : Nat} (hS : FunctionShape ctx f body entry values) (hsr
     have hnone : ∀ x ∈ src.insts.zipIdx (blockOffset f 0), x.1.phiType = none :=
       fun x hx => h0 rfl _ (List.fst_mem_of_mem_zipIdx hx)
     simpa [he] using defs_block (args := []) hti (pairwise_of_none hnone)
-      (filterRel_nil fun x hx ⟨_, _, h⟩ => h (hnone x hx)) .nil
-  · obtain ⟨hp, phs, hf, hr⟩ := hn hi
+      (by rw [List.filter_eq_nil_iff.mpr (by simpa using hnone)]; exact .nil)
+  · obtain ⟨hp, hr⟩ := hn hi
     simp only [hS.ne_entry hi hb, ite_false]
-    refine defs_block hti ?_ hf (resolvesList_transfer hr fun _ _ _ ⟨_, _, _, _, h, _⟩ => h)
+    refine defs_block hti ?_ (resolvesList_transfer hr fun _ _ _ ⟨_, _, _, _, h, _⟩ => h)
     have : ((src.insts.zipIdx (blockOffset f i)).map Prod.fst).Pairwise
         fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none := by
       rw [List.zipIdx_map_fst]; exact hp
@@ -835,8 +827,7 @@ theorem FunctionShape.decodeCtx (hS : FunctionShape ctx f body entry values) :
   · exact List.mk_mem_zipIdx_iff_getElem?.mpr (by simpa using hb)
   · obtain ⟨b', ops, hb', -, -, -, hn⟩ := hS.block j target ht
     cases hb.symm.trans hb'
-    obtain ⟨-, phs, hf, hr⟩ := hn hj
-    cases FilterRel.eq_filter hf
+    obtain ⟨-, hr⟩ := hn hj
     have h₁ := resolves_length hr
     have h₂ := filter_zipIdx_length (o := blockOffset f j) (l := target.insts) fun i => decide (i.phiType ≠ none)
     simp [phis] at h₁ h₂ ⊢; omega

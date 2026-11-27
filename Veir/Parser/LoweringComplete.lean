@@ -33,9 +33,8 @@ theorem binTile_typed (h : LowersResolvedInstTile ctx values (.bin (.bin opc ty 
 
 theorem LowersBlockArgs.typed {id : BlockId} (h : LowersBlockArgs ctx values f id insts dst)
     (hi : (.phi ty incoming, i) ∈ insts) (hv : values (.inst i) = some v) : typeOf ctx v = lowerType ty := by
-  obtain ⟨_, hf, hr⟩ := h
-  obtain ⟨phi, hp, rfl, _⟩ := hf.mem_of_matches hi ⟨_, rfl, by simp [ResolvedInst.phiType]⟩
-  obtain ⟨_, _, _, he, ht, hd, _⟩ := resolvesList_mem_left hr hp
+  obtain ⟨_, _, _, he, ht, hd, _⟩ := resolvesList_mem_left h
+    (List.mem_filter.mpr ⟨hi, by simp [ResolvedInst.phiType]⟩)
   cases he; cases hv.symm.trans hd; exact ht
 
 theorem locate_inst {L : List ResolvedBlock} {i : Nat} {x : ResolvedInst} (h : (L.flatMap (·.insts))[i]? = some x) :
@@ -109,10 +108,10 @@ theorem LowersEdge.ref_typed {id : ValueId} (h : LowersEdge ctx f blocks values 
     (ht : f.blocks[dst]? = some target) (hp : .phi ty incoming ∈ target.insts)
     (ha : PhiInputsAgree incoming) (hi : (src, .ref id) ∈ incoming) :
     ∃ v, values id = some v ∧ typeOf ctx.raw v = lowerType ty := by
-  obtain ⟨_, _, block, phis, he, hf, hr⟩ := h
+  obtain ⟨_, _, block, he, hr⟩ := h
   cases ht.symm.trans he
-  obtain ⟨_, hphi, rfl, _⟩ := hf.mem_of_matches hp ⟨_, rfl, by simp [ResolvedInst.phiType]⟩
-  obtain ⟨arg, ⟨input, hin, hop⟩, hty⟩ := resolvesList_mem_left hr hphi
+  obtain ⟨arg, ⟨input, hin, hop⟩, hty⟩ := resolvesList_mem_left hr
+    (List.mem_filter.mpr ⟨hp, by simp [ResolvedInst.phiType]⟩)
   cases ha _ hin _ hi rfl
   exact ⟨_, hop.1, by simpa [ResolvedInst.phiType] using hty.symm⟩
 

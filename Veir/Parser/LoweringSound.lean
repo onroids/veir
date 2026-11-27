@@ -244,8 +244,8 @@ theorem frameEdge {blocks : BlockMap}
     (hw : ∀ op ∈ argOps args, op ∉ ws)
     (hv : ∀ v ∈ argPtrs args, v.InBounds ctx.raw) :
     LowersEdge ctx' f blocks values src dst b args := by
-  obtain ⟨hn, hb, block, phis, he, hp, ha⟩ := h
-  refine ⟨hn, hb, block, phis, he, hp, resolvesList_transfer ha fun phi arg hm h => ?_⟩
+  obtain ⟨hn, hb, block, he, ha⟩ := h
+  refine ⟨hn, hb, block, he, resolvesList_transfer ha fun phi arg hm h => ?_⟩
   have hb := hv arg.1 (by simpa [argPtrs] using List.mem_map_of_mem (f := Prod.fst) hm)
   refine ⟨framePhiPassesArg h.1 hf (fun o ho => hw _ (List.mem_flatMap.mpr ⟨arg, hm, ho⟩)), ?_⟩
   simpa [typeOf, hf.valueTypes arg.1 hb] using h.2
@@ -721,14 +721,15 @@ theorem checkedPhiArgs {insts : List ResolvedInst} {block : BlockPtr} {values : 
       typeOf raw (block.getArgument (arg + j)) = lowerType ty)
     (hphi : ∀ ty incoming, .phi ty incoming ∈ insts →
       PhiInputsAgree incoming ∧ HasPredEdges f dst (incoming.map Prod.fst)) :
-    ∃ phis, FilterRel (fun i p => i = p ∧ i.1.phiType ≠ none) (insts.zipIdx offset) phis ∧
-      ResolvesList (fun (inst, i) v => ∃ ty incoming, inst = .phi ty incoming ∧
-        typeOf raw v = lowerType ty ∧ values (.inst i) = some v ∧ PhiInputsAgree incoming ∧
-        ∀ src, incoming.countP (fun pair => pair.1 = src) =
-          ((f.blocks[src]?.map (·.terminator.successors)).getD []).count dst)
-        phis ((List.range' arg (insts.filterMap ResolvedInst.phiType).length).map (fun j => ValuePtr.blockArgument (block.getArgument j))) := by
+    ResolvesList (fun (inst, i) v => ∃ ty incoming, inst = .phi ty incoming ∧
+      typeOf raw v = lowerType ty ∧ values (.inst i) = some v ∧ PhiInputsAgree incoming ∧
+      ∀ src, incoming.countP (fun pair => pair.1 = src) =
+        ((f.blocks[src]?.map (·.terminator.successors)).getD []).count dst)
+      ((insts.zipIdx offset).filter fun i => i.1.phiType ≠ none)
+      ((List.range' arg (insts.filterMap ResolvedInst.phiType).length).map
+        (fun j => ValuePtr.blockArgument (block.getArgument j))) := by
   induction insts generalizing arg offset ops with
-  | nil => exact ⟨[], .nil, .nil⟩
+  | nil => exact .nil
   | cons i insts ih =>
     have ht := fun ty incoming hm => hphi ty incoming (List.mem_cons_of_mem _ hm)
     cases i with
@@ -736,11 +737,12 @@ theorem checkedPhiArgs {insts : List ResolvedInst} {block : BlockPtr} {values : 
       cases ops with
       | nil => simp [ResolvedInst.binary] at hops
       | cons op ops =>
-        obtain ⟨ps, hp, hr⟩ := ih (arg := arg) (offset := offset + 1) (by simpa [ResolvedInst.binary] using hops)
+        have hr := ih (arg := arg) (offset := offset + 1) (by simpa [ResolvedInst.binary] using hops)
           (fun j v h => by simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using hvalues (j + 1) v h) htypes ht
-        exact ⟨ps, .drop (by simp [ResolvedInst.phiType]) hp, hr⟩
+        simp only [List.zipIdx_cons, List.filter_cons, List.filterMap_cons, ResolvedInst.phiType]
+        exact hr
     | phi ty incoming =>
-      obtain ⟨ps, hp, hr⟩ := ih (arg := arg + 1) (offset := offset + 1) hops
+      have hr := ih (arg := arg + 1) (offset := offset + 1) hops
         (fun j v h => by simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using hvalues (j + 1) v h)
         (fun j t h => by simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using htypes (j + 1) t h) ht
       have ⟨ha, hc⟩ := hphi ty incoming List.mem_cons_self
@@ -748,8 +750,8 @@ theorem checkedPhiArgs {insts : List ResolvedInst} {block : BlockPtr} {values : 
           ((f.blocks[src]?.map (·.terminator.successors)).getD []).count dst := by
         cases hh : f.blocks[src]? <;>
           simpa [hh, List.count_eq_countP, Bool.beq_eq_decide_eq, Function.comp_def] using hc src
-      exact ⟨(ResolvedInst.phi ty incoming, offset) :: ps, .keep ⟨rfl, by simp [ResolvedInst.phiType]⟩ hp,
-        .cons ⟨ty, incoming, rfl, htypes 0 ty rfl, hvalues 0 _ rfl, ha, he⟩ hr⟩
+      simp only [List.zipIdx_cons, List.filter_cons, ResolvedInst.phiType, List.filterMap_cons]
+      exact .cons ⟨ty, incoming, rfl, htypes 0 ty rfl, hvalues 0 _ rfl, ha, he⟩ hr
 
 theorem constructBlockArgs {blocks : Array BlockPtr} {b : ResolvedBlock}
     (hc : Complete.Created ctx f entry blocks) (hd : k ≠ 0)
@@ -776,13 +778,12 @@ theorem constructBlockArgs {blocks : Array BlockPtr} {b : ResolvedBlock}
     (Complete.blockArgs_ready hc hck hs hb ht).2
   have hphi := ((checkBlocks_accepts_iff.mp hck).2.2 b k
     (List.mk_mem_zipIdx_iff_getElem?.mpr (by simpa using hs))).2
-  obtain ⟨phis, hp, hr⟩ := checkedPhiArgs (dst := k) (arg := 0) (raw := ctx.raw) (block := block) hops hvalues
+  have hr := checkedPhiArgs (dst := k) (arg := 0) (raw := ctx.raw) (block := block) hops hvalues
     (fun j ty ht => by simpa [BlockPtr.getArgument] using htypes j ty ht) hphi
-  refine ⟨phis, hp, ?_⟩
   have hn : block.getNumArguments! ctx.raw = (b.insts.filterMap ResolvedInst.phiType).length := by
     rw [← BlockPtr.getArgumentTypes!.size_eq_getNumArguments!, hc.args k b block hd hs hb, ← List.map_filterMap]
     simp
-  simpa [BlockPtr.getArguments!, hn, List.range_eq_range'] using hr
+  simpa [LowersBlockArgs, BlockPtr.getArguments!, hn, List.range_eq_range', offset] using hr
 
 theorem frame_arguments {block : BlockPtr} (hf : LoweringFrame ctx ctx' ws ins ex) (hb : block.InBounds ctx.raw) :
     block.getArguments! ctx'.raw = block.getArguments! ctx.raw := by
@@ -794,10 +795,9 @@ theorem frameBlockArgs {insts : List (ResolvedInst × Nat)}
     (h : LowersBlockArgs ctx.raw values f k insts block)
     (hf : LoweringFrame ctx ctx' ws ins ex) (hb : block.InBounds ctx.raw) :
     LowersBlockArgs ctx'.raw values f k insts block := by
-  obtain ⟨phis, hp, hr⟩ := h
-  refine ⟨phis, hp, ?_⟩
+  unfold LowersBlockArgs at *
   rw [frame_arguments hf hb]
-  refine resolvesList_transfer hr fun _ arg hm ⟨ty, incoming, he, ht, hv, ha, hh⟩ => ?_
+  refine resolvesList_transfer h fun _ arg hm ⟨ty, incoming, he, ht, hv, ha, hh⟩ => ?_
   have hi := BlockPtr.getArguments!_inBounds ctx.wellFormed.inBounds hb (Array.mem_toList_iff.mp hm)
   exact ⟨ty, incoming, he, (hf.valueTypes arg hi).trans ht, hv, ha, hh⟩
 

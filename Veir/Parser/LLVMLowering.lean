@@ -471,31 +471,20 @@ def LowersResolvedInstTile (ctx : WfIRContext OpCode) (values : ValueMap) :
   | (.bin inst, i), tile => LowersInstTile ctx values (.inst i) inst tile
   | (.phi .., _), tile => tile = []
 
-inductive FilterRel {α β : Type} (rel : α → β → Prop) :
-    List α → List β → Prop where
-  | nil : FilterRel rel [] []
-  | keep :
-      rel x y →
-      FilterRel rel xs ys →
-      FilterRel rel (x :: xs) (y :: ys)
-  | drop :
-      (¬ ∃ y, rel x y) →
-      FilterRel rel xs ys →
-      FilterRel rel (x :: xs) ys
-
 def PhiPassesArg (ctx : WfIRContext OpCode) (values : ValueMap)
     (src : BlockId) : ResolvedInst → ArgTile → Prop
   | .phi ty incoming, (v, cs) =>
       ∃ input, (src, input) ∈ incoming ∧ OperandTile ctx values ty input v cs
   | _, _ => False
 
+/-- A branch passes each destination phi's incoming value in phi order. -/
 def LowersEdge (ctx : WfIRContext OpCode) (f : ResolvedFunction)
     (blocks : BlockMap) (values : ValueMap) (src dst : BlockId)
     (b : BlockPtr) (args : List ArgTile) : Prop :=
-  dst ≠ 0 ∧ blocks dst = some b ∧ ∃ block phis, f.blocks[dst]? = some block ∧
-    FilterRel (fun inst phi => inst = phi ∧ inst.phiType ≠ none) block.insts phis ∧
+  dst ≠ 0 ∧ blocks dst = some b ∧ ∃ block, f.blocks[dst]? = some block ∧
     ResolvesList (fun phi arg => PhiPassesArg ctx values src phi arg ∧
-      phi.phiType.map lowerType = some (typeOf ctx.raw arg.1)) phis args
+      phi.phiType.map lowerType = some (typeOf ctx.raw arg.1))
+      (block.insts.filter fun inst => inst.phiType ≠ none) args
 
 def LowersTerminatorTile (ctx : WfIRContext OpCode) (f : ResolvedFunction)
     (blocks : BlockMap) (values : ValueMap) (src : BlockId) :
@@ -518,28 +507,15 @@ def LowersTerminatorTile (ctx : WfIRContext OpCode) (f : ResolvedFunction)
           operandSegmentSizes := ⟨.signless 32, #[1, Int.ofNat ys.length, Int.ofNat ns.length]⟩ } ∧
       tile = cs ++ argOps ys ++ argOps ns ++ [op]
 
+/-- Non-entry block arguments correspond, in order, to phi definitions. -/
 def LowersBlockArgs (ctx : IRContext OpCode) (values : ValueMap)
     (f : ResolvedFunction) (id : BlockId) (insts : List (ResolvedInst × Nat)) (dst : BlockPtr) : Prop :=
-  ∃ phis, FilterRel (fun inst phi => inst = phi ∧ inst.1.phiType ≠ none) insts phis ∧
-    ResolvesList (fun (inst, i) arg => ∃ ty incoming, inst = .phi ty incoming ∧
-      typeOf ctx arg = lowerType ty ∧ values (.inst i) = some arg ∧
-      PhiInputsAgree incoming ∧
-      ∀ src, incoming.countP (fun pair => pair.1 = src) =
-        ((f.blocks[src]?.map (·.terminator.successors)).getD []).count id)
-      phis (dst.getArguments! ctx).toList
-
-theorem FilterRel.mem_of_matches (h : FilterRel R xs ys) (hx : x ∈ xs)
-    (hm : ∃ y, R x y) : ∃ y ∈ ys, R x y := by
-  induction h with
-  | nil => simp at hx
-  | keep hr _ ih =>
-    rcases List.mem_cons.mp hx with rfl | hx
-    · exact ⟨_, List.mem_cons_self, hr⟩
-    · obtain ⟨y, hy, hr⟩ := ih hx; exact ⟨y, List.mem_cons_of_mem _ hy, hr⟩
-  | drop hn _ ih =>
-    rcases List.mem_cons.mp hx with rfl | hx
-    · exact (hn hm).elim
-    · exact ih hx
+  ResolvesList (fun (inst, i) arg => ∃ ty incoming, inst = .phi ty incoming ∧
+    typeOf ctx arg = lowerType ty ∧ values (.inst i) = some arg ∧
+    PhiInputsAgree incoming ∧
+    ∀ src, incoming.countP (fun pair => pair.1 = src) =
+      ((f.blocks[src]?.map (·.terminator.successors)).getD []).count id)
+    (insts.filter fun inst => inst.1.phiType ≠ none) (dst.getArguments! ctx).toList
 
 theorem resolvesList_mem_left (h : ResolvesList R xs ys) (hx : x ∈ xs) :
     ∃ y, R x y := by
@@ -551,9 +527,8 @@ theorem LowersBlockArgs.phiIncoming {id : BlockId} (h : LowersBlockArgs ctx valu
     (hi : (.phi ty incoming, i) ∈ insts) :
     PhiInputsAgree incoming ∧ ∀ src, incoming.countP (fun pair => pair.1 = src) =
       ((f.blocks[src]?.map (·.terminator.successors)).getD []).count id := by
-  obtain ⟨_, hf, hr⟩ := h
-  obtain ⟨phi, hp, rfl, _⟩ := hf.mem_of_matches hi ⟨_, rfl, by simp [ResolvedInst.phiType]⟩
-  obtain ⟨_, _, _, he, _, _, ha, hc⟩ := resolvesList_mem_left hr hp
+  obtain ⟨_, _, _, he, _, _, ha, hc⟩ := resolvesList_mem_left h
+    (List.mem_filter.mpr ⟨hi, by simp [ResolvedInst.phiType]⟩)
   cases he; exact ⟨ha, hc⟩
 
 theorem LowersBlockArgs.checkPhi {id : BlockId}
@@ -820,7 +795,7 @@ theorem checkBlocks_accepts {f : ResolvedFunction} {entry : ResolvedBlock}
 
 theorem LowersEdge.validDestination (h : LowersEdge ctx f blocks values src dst b args) :
     dst ≠ 0 ∧ dst < f.blocks.size := by
-  obtain ⟨hn, _, block, _, hb, _, _⟩ := h
+  obtain ⟨hn, _, block, hb, _⟩ := h
   exact ⟨hn, (Array.getElem?_eq_some_iff.mp hb).choose⟩
 
 theorem LowersTerminatorTile.validDestinations {t : ResolvedTerminator}
@@ -1242,8 +1217,8 @@ theorem LowersEdge.map {blocks : BlockMap}
     (ht : ∀ a ∈ args, typeOf ctx₂.raw (renameArgTile φ β a).1 = typeOf ctx₁.raw a.1) :
     LowersEdge ctx₂ f (fun i => (blocks i).map (totalMap β)) (mappedValues φ β values)
       src dst (totalMap β b) (args.map (renameArgTile φ β)) := by
-  obtain ⟨hn, hb, block, phis, he, hf, hl⟩ := h
-  refine ⟨hn, by simp [hb], block, phis, he, hf, resolvesList_map_right hl ?_⟩
+  obtain ⟨hn, hb, block, he, hl⟩ := h
+  refine ⟨hn, by simp [hb], block, he, resolvesList_map_right hl ?_⟩
   intro inst arg ha hp
   rcases inst with _ | ⟨ty, incoming⟩
   · exact False.elim hp.1
@@ -1285,11 +1260,10 @@ theorem LowersBlockArgs.map {id : BlockId} {insts : List (ResolvedInst × Nat)}
     (hblock : ∀ b b', β b = some b' → BlockAgrees ctx₁ ctx₂ φ ρ b b')
     (hb : β b = some b') :
     LowersBlockArgs ctx₂.raw (mappedValues φ β values) f id insts b' := by
-  obtain ⟨phis, hphis, hargs⟩ := h
   have htypes := (hblock _ _ hb).2.2.1
   unfold LowersBlockArgs
   rw [← mappedBlockArguments (φ := φ) htypes.symm hb, Array.toList_map]
-  refine ⟨phis, hphis, resolvesList_map_right hargs ?_⟩
+  refine resolvesList_map_right h ?_
   rintro ⟨inst, i⟩ arg ha ⟨ty, incoming, rfl, ht, hv, hagree, hc⟩
   obtain ⟨a, rfl⟩ := BlockArgumentPtr.exists_blockArgument_of_mem_getArguments! (by simpa using ha)
   have hin := BlockPtr.getArguments!_inBounds ctx₁.wellFormed.inBounds (hblock _ _ hb).1 (by simpa using ha)
@@ -1620,41 +1594,36 @@ def IncomingPhiArg (src : BlockId) : ResolvedInst → LLType × ResolvedValue �
   | _, _ => False
 
 theorem selectPhiInputs_sound (h : selectPhiInputs src insts = some inputs) :
-    ∃ phis, FilterRel (fun inst phi => inst = phi ∧ inst.phiType ≠ none) insts phis ∧
-      ResolvesList (IncomingPhiArg src) phis inputs := by
+    ResolvesList (IncomingPhiArg src) (insts.filter fun inst => inst.phiType ≠ none) inputs := by
   induction insts generalizing inputs with
-  | nil => cases h; exact ⟨[], .nil, .nil⟩
+  | nil => cases h; exact .nil
   | cons inst rest ih =>
     cases inst with
-    | bin => obtain ⟨phis, hf, hr⟩ := ih h; exact ⟨phis, .drop (by simp [ResolvedInst.phiType]) hf, hr⟩
+    | bin => simpa [ResolvedInst.phiType] using ih h
     | phi ty incoming =>
       obtain ⟨v, hv, tail, ht, rfl⟩ := by simpa [selectPhiInputs, Option.bind_eq_some_iff] using h
-      obtain ⟨phis, hf, hr⟩ := ih ht
       obtain ⟨_, _, rfl, _⟩ := List.lookup_eq_some_iff.mp hv
-      exact ⟨_, .keep ⟨rfl, by simp [ResolvedInst.phiType]⟩ hf, .cons ⟨rfl, by simp⟩ hr⟩
+      simp only [List.filter_cons, ResolvedInst.phiType]
+      exact .cons ⟨rfl, by simp⟩ (ih ht)
 
 theorem selectPhiInputs_complete
-    (h : FilterRel (fun inst phi => inst = phi ∧ inst.phiType ≠ none) insts phis)
-    (hm : ResolvesList (IncomingPhiArg src) phis inputs)
+    (hm : ResolvesList (IncomingPhiArg src) (insts.filter fun inst => inst.phiType ≠ none) inputs)
     (ha : ∀ ty incoming, .phi ty incoming ∈ insts → PhiInputsAgree incoming) :
     selectPhiInputs src insts = some inputs := by
-  induction h generalizing inputs with
+  induction insts generalizing inputs with
   | nil => cases hm; rfl
-  | @keep x y xs ys hxy _ ih =>
-    obtain ⟨rfl, hx⟩ := hxy
-    cases x with
-    | bin => exact (hx rfl).elim
+  | cons inst rest ih =>
+    have ht := fun ty incoming hmem => ha ty incoming (List.mem_cons_of_mem _ hmem)
+    cases inst with
+    | bin => exact ih (by simpa [ResolvedInst.phiType] using hm) ht
     | phi ty incoming =>
+      simp only [List.filter_cons, ResolvedInst.phiType] at hm
       cases hm with
-      | @cons _ input _ _ hi ht =>
+      | @cons _ input _ _ hi hr =>
         rcases input with ⟨_, _⟩
         obtain ⟨rfl, hv⟩ := hi
         simp [selectPhiInputs, (PhiInputsAgree.lookup_eq_some_iff (ha ty incoming List.mem_cons_self)).mpr hv,
-          ih ht (fun ty incoming hmem => ha ty incoming (List.mem_cons_of_mem _ hmem))]
-  | @drop x xs ys hn _ ih =>
-    cases x with
-    | bin => exact ih hm (fun ty incoming hmem => ha ty incoming (List.mem_cons_of_mem _ hmem))
-    | phi => exact (hn ⟨_, rfl, by simp [ResolvedInst.phiType]⟩).elim
+          ih hr ht]
 
 theorem IncomingPhiArg.passes {inst : ResolvedInst} {input : LLType × ResolvedValue}
     {arg : ArgTile} (h : IncomingPhiArg src inst input)
@@ -2052,8 +2021,7 @@ theorem lowerEdge_spec {f : ResolvedFunction} {blocks : Array BlockPtr}
   change c = ctx' at hctx
   subst vs ctx'
   obtain ⟨hf, args, ha, hin, hargs, hc'⟩ := lowerTypedOperands_spec he hc hv
-  obtain ⟨phis, hphis, hinput⟩ := selectPhiInputs_sound hi
-  exact ⟨hf, args, ⟨hd, hp, target, phis, ht, hphis, phiPassesArg_list hinput hargs⟩,
+  exact ⟨hf, args, ⟨hd, hp, target, ht, phiPassesArg_list (selectPhiInputs_sound hi) hargs⟩,
     by simp [argPtrs, ha], by simpa, hc'⟩
 
 
@@ -2115,8 +2083,8 @@ theorem LowersEdge.frame {blocks : BlockMap}
     (hf : LoweringFrame ctx ctx' [] ins ex)
     (hv : ∀ v ∈ argPtrs args, v.InBounds ctx.raw) :
     LowersEdge ctx' f blocks values src dst b args := by
-  obtain ⟨hn, hb, block, phis, he, hp, ha⟩ := h
-  refine ⟨hn, hb, block, phis, he, hp, ?_⟩
+  obtain ⟨hn, hb, block, he, ha⟩ := h
+  refine ⟨hn, hb, block, he, ?_⟩
   have hom := resolvesList_map_right (f := id) ha (S := fun phi arg =>
     PhiPassesArg ctx' values src phi arg ∧ phi.phiType.map lowerType = some (typeOf ctx'.raw arg.1)) (fun phi arg hm h => ?_)
   · simpa using hom

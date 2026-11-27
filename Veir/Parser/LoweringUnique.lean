@@ -180,17 +180,6 @@ theorem regionTable_snd : ((regionTable ctx₁ ctx₂ r₁ r₂ funcs₁ funcs�
 
 end Table
 
-/-- Filtering with a predicate determines the retained list. -/
-theorem FilterRel.eq_filter {xs ys : List α} {P : α → Prop} [DecidablePred P]
-    (h : FilterRel (fun x y => x = y ∧ P x) xs ys) :
-    ys = xs.filter (fun x => decide (P x)) := by
-  induction h with
-  | nil => rfl
-  | keep hm _ ih => obtain ⟨rfl, hp⟩ := hm; simp [hp, ih]
-  | @drop x xs ys hn _ ih =>
-    have hp : ¬P x := fun h => hn ⟨x, rfl, h⟩
-    simp [hp, ih]
-
 /-- Source operands determine the number of operations materialised for them. -/
 def operandWidth : ResolvedValue → Nat
   | .ref _ => 0
@@ -245,9 +234,9 @@ theorem phiArgs_source {blocks : BlockMap}
       PhiInputsAgree incoming) :
     ∃ target inputs, f.blocks[dst]? = some target ∧ selectPhiInputs src target.insts = some inputs ∧
       ResolvesList (fun (ty, input) arg => OperandTile ctx values ty input arg.1 arg.2) inputs args := by
-  obtain ⟨_, _, target, phis, hs, hf, hr⟩ := h
+  obtain ⟨_, _, target, hs, hr⟩ := h
   obtain ⟨inputs, hi, ho⟩ := phiArgs_inputs hr
-  exact ⟨target, inputs, hs, selectPhiInputs_complete hf hi (ha target · · hs), ho⟩
+  exact ⟨target, inputs, hs, selectPhiInputs_complete hi (ha target · · hs), ho⟩
 
 theorem phiArgs_widths {inputs : List (LLType × ResolvedValue)} {args : List ArgTile}
     (h : ResolvesList (fun (ty, input) arg => OperandTile ctx values ty input arg.1 arg.2) inputs args) :
@@ -321,16 +310,13 @@ theorem argumentTypes_from_arguments {ctx : IRContext OpCode} {b : BlockPtr} :
     · simp [typeOf]
     · simpa [BlockPtr.getArgumentTypes!.size_eq_getNumArguments!] using hk
 
-theorem phiTypes_filter {xs ys : List (ResolvedInst × Nat)}
-    (h : FilterRel (fun x y => x = y ∧ x.1.phiType ≠ none) xs ys) :
-    ys.filterMap (fun i => i.1.phiType.map lowerType) =
+theorem phiTypes_filter {xs : List (ResolvedInst × Nat)} :
+    (xs.filter fun x => x.1.phiType ≠ none).filterMap (fun i => i.1.phiType.map lowerType) =
       xs.filterMap (fun i => i.1.phiType.map lowerType) := by
-  induction h with
-  | nil => rfl
-  | keep hm _ ih => rw [← hm.1]; simp only [List.filterMap_cons, ih]
-  | @drop x xs ys hn _ ih =>
-    have hp : x.1.phiType = none := Classical.byContradiction (fun h => hn ⟨x, rfl, h⟩)
-    simp [hp, ih]
+  rw [List.filterMap_filter]
+  congr 1
+  funext x
+  cases x.1.phiType <;> simp
 
 theorem phiTypes_args {xs : List (ResolvedInst × Nat)} {args : List ValuePtr} {ctx : IRContext OpCode}
     (h : ResolvesList (fun i arg => i.1.phiType.map lowerType = some (typeOf ctx arg)) xs args) :
@@ -342,12 +328,11 @@ theorem phiTypes_args {xs : List (ResolvedInst × Nat)} {args : List ValuePtr} {
 theorem blockArgs_types {insts : List (ResolvedInst × Nat)} {ctx : IRContext OpCode}
     (h : LowersBlockArgs ctx values f dst insts b) :
     b.getArgumentTypes! ctx = (insts.filterMap (fun i => i.1.phiType.map lowerType)).toArray := by
-  obtain ⟨phis, hf, hr⟩ := h
   rw [argumentTypes_from_arguments, ← Array.toList_inj]
   simp only [Array.toList_map]
-  rw [← phiTypes_filter hf]
+  rw [← phiTypes_filter]
   apply phiTypes_args
-  refine resolvesList_transfer hr fun ⟨inst, i⟩ arg _ h => ?_
+  refine resolvesList_transfer h fun ⟨inst, i⟩ arg _ h => ?_
   obtain ⟨ty, incoming, he, ht, _⟩ := h
   change inst = .phi ty incoming at he
   subst inst
