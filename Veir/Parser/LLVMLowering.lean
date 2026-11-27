@@ -434,54 +434,26 @@ def binaryType : ResolvedBinary → LLType
 
 def allocatedResult (op : OperationPtr) : ValuePtr := .opResult (op.getResult 0)
 
-theorem blockDefinitions_map_typeOf {raw : IRContext OpCode} {block : BlockPtr}
+/-- Binary results and phi block arguments establish a pointwise fact about every source definition. -/
+theorem blockDefinitions_spec {R : ResolvedInst → ValuePtr → Prop}
     {insts : List ResolvedInst} {ops : List OperationPtr} {arg : Nat}
-    (hops : ops.map (fun op => typeOf raw (allocatedResult op)) =
-      (insts.filterMap ResolvedInst.binary).map (lowerType ∘ binaryType))
-    (hargs : ∀ j (ty : LLType), (insts.filterMap ResolvedInst.phiType)[j]? = some ty →
-      typeOf raw (.blockArgument ⟨block, arg + j⟩) = lowerType ty) :
-    (blockDefinitions block arg insts ops).map (typeOf raw) =
-      insts.map (lowerType ∘ instructionType) := by
+    (hops : ResolvesList (fun i op => R (.bin i) (allocatedResult op))
+      (insts.filterMap ResolvedInst.binary) ops)
+    (hargs : ∀ j ty, (insts.filterMap ResolvedInst.phiType)[j]? = some ty →
+      ∀ incoming, R (.phi ty incoming) (.blockArgument ⟨block, arg + j⟩)) :
+    ResolvesList R insts (blockDefinitions block arg insts ops) := by
   induction insts generalizing ops arg with
-  | nil => rfl
+  | nil => exact .nil
   | cons inst rest ih =>
     cases inst with
-    | bin bin =>
-      cases ops with
-      | nil => simp [ResolvedInst.binary] at hops
-      | cons op tail =>
-        obtain ⟨ht, hs⟩ := by simpa [ResolvedInst.binary] using hops
-        change _ = List.map _ _ at hs
-        have htail := ih (arg := arg) hs (by simpa [List.filterMap_cons, ResolvedInst.phiType] using hargs)
-        cases bin
-        simpa [blockDefinitions, instructionType, binaryType, allocatedResult, htail] using ht
+    | bin inst =>
+      cases hops with
+      | cons head tail =>
+        exact .cons head (ih tail (by simpa [List.filterMap_cons, ResolvedInst.phiType] using hargs))
     | phi ty incoming =>
-      have h0 := hargs 0 ty rfl
-      have htail := ih (arg := arg + 1) (by simpa [List.filterMap_cons, ResolvedInst.binary] using hops)
-        (fun j t hj => by simpa [Nat.add_assoc, Nat.add_comm j 1] using hargs (j + 1) t hj)
-      simpa [blockDefinitions, instructionType, htail] using h0
-
-theorem blockDefinitions_inBounds {raw : IRContext OpCode} {block : BlockPtr}
-    {insts : List ResolvedInst} {ops : List OperationPtr} {arg : Nat}
-    (hops : ∀ op ∈ ops, (allocatedResult op).InBounds raw)
-    (hargs : ∀ j, j < (insts.filterMap ResolvedInst.phiType).length →
-      (ValuePtr.blockArgument ⟨block, arg + j⟩).InBounds raw) :
-    ∀ v ∈ blockDefinitions block arg insts ops, v.InBounds raw := by
-  induction insts generalizing ops arg with
-  | nil => simp [blockDefinitions]
-  | cons inst rest ih =>
-    cases inst with
-    | bin =>
-      cases ops with
-      | nil => simp [blockDefinitions]
-      | cons op tail =>
-        simp only [blockDefinitions, List.forall_mem_cons]
-        exact ⟨hops _ List.mem_cons_self, ih (fun o h => hops o (List.mem_cons_of_mem _ h))
-          (by simpa [List.filterMap_cons, ResolvedInst.phiType] using hargs)⟩
-    | phi =>
-      simp only [blockDefinitions, List.forall_mem_cons]
-      refine ⟨by simpa using hargs 0 (by simp [ResolvedInst.phiType]), ih hops (fun j hj => ?_)⟩
-      simpa [Nat.add_assoc, Nat.add_comm j 1] using hargs (j + 1) (by simpa [ResolvedInst.phiType] using hj)
+      exact .cons (by simpa using hargs 0 ty rfl incoming)
+        (ih hops fun j t hj inc => by
+          simpa [Nat.add_assoc, Nat.add_comm j 1] using hargs (j + 1) t hj inc)
 
 theorem functionValues_param {ctx : IRContext OpCode}
     (ht : entry.getArgumentTypes! ctx = f.header.params.toArray.map (lowerType ·.ty)) :

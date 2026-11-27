@@ -526,16 +526,6 @@ theorem lowerBlocks_total {plans : List BlockLoweringPlan} {V : List (List Opera
 
 /-! ## Function values -/
 
-theorem allocated_facts {c : WfIRContext OpCode} (h : ResolvesList (BinaryAllocated c) insts ops) :
-    ops.map (fun op => typeOf c.raw (allocatedResult op)) = insts.map (lowerType ∘ binaryType) ∧
-      ∀ op ∈ ops, (allocatedResult op).InBounds c.raw := by
-  induction h with
-  | nil => simp
-  | @cons inst op _ _ ha _ ih =>
-    rcases inst with ⟨_, _, _, _⟩
-    exact ⟨by rw [List.map_cons, ih.1]; simp [allocatedResult, MatchesOp.typeOf_result ha.1, binaryType],
-      List.forall_mem_cons.mpr ⟨MatchesOp.result_inBounds ha.1 (by simp), ih.2⟩⟩
-
 theorem blockArg_facts {c : IRContext OpCode} {ts : List LLType} (hb : block.InBounds c)
     (ht : block.getArgumentTypes! c = (ts.map lowerType).toArray) (hj : ts[j]? = some ty) :
     (ValuePtr.blockArgument ⟨block, j⟩).InBounds c ∧ typeOf c (.blockArgument ⟨block, j⟩) = lowerType ty := by
@@ -553,11 +543,15 @@ theorem defs_facts {c : WfIRContext OpCode} {b : ResolvedBlock}
       (ValuePtr.blockArgument ⟨block, j⟩).InBounds c.raw ∧
         typeOf c.raw (.blockArgument ⟨block, j⟩) = lowerType ty) :
     (blockDefinitions block 0 b.insts ops).map (typeOf c.raw) = b.insts.map (lowerType ∘ instructionType) ∧
-      ∀ v ∈ blockDefinitions block 0 b.insts ops, v.InBounds c.raw :=
-  have ⟨ht, hb⟩ := allocated_facts ha
-  ⟨blockDefinitions_map_typeOf ht fun j ty h => by simpa using (hargs j ty h).2,
-    blockDefinitions_inBounds hb fun j hj => by
-      simpa using (hargs j _ (List.getElem?_eq_getElem hj)).1⟩
+      ∀ v ∈ blockDefinitions block 0 b.insts ops, v.InBounds c.raw := by
+  have h := blockDefinitions_spec (block := block) (arg := 0) (R := fun i v =>
+      typeOf c.raw v = lowerType (instructionType i) ∧ v.InBounds c.raw)
+    (ha.imp fun i op _ hi => by
+      cases i
+      exact ⟨MatchesOp.typeOf_result hi.1, MatchesOp.result_inBounds hi.1 (by simp)⟩)
+    (fun j ty hj incoming => by simpa [instructionType] using (hargs j ty hj).symm)
+  exact ⟨(h.map_eq fun _ _ hi => hi.1.symm).symm,
+    fun v hv => (h.mem_right hv).elim fun _ hi => hi.2.2⟩
 
 /-- Every resolved value has a lowered definition of its type. -/
 def Typed (c : WfIRContext OpCode) (f : ResolvedFunction) (values : ValueMap) : Prop :=

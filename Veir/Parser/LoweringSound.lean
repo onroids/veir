@@ -181,19 +181,9 @@ theorem expandInstTiles {insts : List ResolvedInst} {offset : Nat}
 theorem blockDefinitions_length {insts : List ResolvedInst}
     (h : ops.length = (insts.filterMap ResolvedInst.binary).length) :
     (blockDefinitions block arg insts ops).length = insts.length := by
-  induction insts generalizing arg ops with
-  | nil => rfl
-  | cons inst insts ih =>
-    cases inst with
-    | phi =>
-      simp only [List.filterMap_cons, ResolvedInst.binary] at h
-      simp [blockDefinitions, ih h]
-    | bin inst =>
-      cases ops with
-      | nil => simp [ResolvedInst.binary] at h
-      | cons op ops =>
-        simp only [List.filterMap_cons, ResolvedInst.binary, List.length_cons, Nat.add_right_cancel_iff] at h
-        simp [blockDefinitions, ih h]
+  exact (blockDefinitions_spec (R := fun _ _ => True)
+    (ResolvesList.of_getElem? h.symm fun _ _ _ _ _ => trivial)
+    (fun _ _ _ _ => trivial)).length_eq.symm
 
 theorem blockDefinitions_binary {insts : List ResolvedInst} {j : Nat}
     (hlen : ops.length = (insts.filterMap ResolvedInst.binary).length)
