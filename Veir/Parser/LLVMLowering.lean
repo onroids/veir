@@ -517,17 +517,11 @@ def LowersBlockArgs (ctx : IRContext OpCode) (values : ValueMap)
       ((f.blocks[src]?.map (·.terminator.successors)).getD []).count id)
     (insts.filter fun inst => inst.1.phiType ≠ none) (dst.getArguments! ctx).toList
 
-theorem resolvesList_mem_left (h : ResolvesList R xs ys) (hx : x ∈ xs) :
-    ∃ y, R x y := by
-  induction h with
-  | nil => simp at hx
-  | cons hr _ ih => rcases List.mem_cons.mp hx with rfl | hx <;> first | exact ⟨_, hr⟩ | exact ih hx
-
 theorem LowersBlockArgs.phiIncoming {id : BlockId} (h : LowersBlockArgs ctx values f id insts dst)
     (hi : (.phi ty incoming, i) ∈ insts) :
     PhiInputsAgree incoming ∧ ∀ src, incoming.countP (fun pair => pair.1 = src) =
       ((f.blocks[src]?.map (·.terminator.successors)).getD []).count id := by
-  obtain ⟨_, _, _, he, _, _, ha, hc⟩ := resolvesList_mem_left h
+  obtain ⟨_, -, _, _, he, _, _, ha, hc⟩ := ResolvesList.mem_left h
     (List.mem_filter.mpr ⟨hi, by simp [ResolvedInst.phiType]⟩)
   cases he; exact ⟨ha, hc⟩
 
@@ -1115,12 +1109,6 @@ theorem LowersInstTile.map {id : ValueId}
   · simp [mappedValues, hd, renameValue, OperationPtr.getResult]
   · simpa using ho.map (hop _ _ (hdefs o (by simp)))
 
-theorem resolvesList_map_right {R : α → γ → Prop} {S : α → δ → Prop} {f : γ → δ}
-    (h : ResolvesList R as bs) (hf : ∀ a b, b ∈ bs → R a b → S a (f b)) : ResolvesList S as (bs.map f) := by
-  induction h with
-  | nil => exact .nil
-  | cons hr ht ih => exact .cons (hf _ _ (by simp) hr) (ih (fun a b hb => hf a b (by simp [hb])))
-
 theorem MatchesTermOp.map {code : Llvm} {props : propertiesOf code} (h : MatchesTermOp ctx₁ o code vs bs props)
     (he : OperationAgrees ctx₁ ctx₂ root φ ρ β o o') :
     MatchesTermOp ctx₂ o' code (vs.map (renameValue (totalMap φ) (totalMap β)))
@@ -1218,7 +1206,7 @@ theorem LowersEdge.map {blocks : BlockMap}
     LowersEdge ctx₂ f (fun i => (blocks i).map (totalMap β)) (mappedValues φ β values)
       src dst (totalMap β b) (args.map (renameArgTile φ β)) := by
   obtain ⟨hn, hb, block, he, hl⟩ := h
-  refine ⟨hn, by simp [hb], block, he, resolvesList_map_right hl ?_⟩
+  refine ⟨hn, by simp [hb], block, he, ResolvesList.map_right hl ?_⟩
   intro inst arg ha hp
   rcases inst with _ | ⟨ty, incoming⟩
   · exact False.elim hp.1
@@ -1263,7 +1251,7 @@ theorem LowersBlockArgs.map {id : BlockId} {insts : List (ResolvedInst × Nat)}
   have htypes := (hblock _ _ hb).2.2.1
   unfold LowersBlockArgs
   rw [← mappedBlockArguments (φ := φ) htypes.symm hb, Array.toList_map]
-  refine resolvesList_map_right h ?_
+  refine ResolvesList.map_right h ?_
   rintro ⟨inst, i⟩ arg ha ⟨ty, incoming, rfl, ht, hv, hagree, hc⟩
   obtain ⟨a, rfl⟩ := BlockArgumentPtr.exists_blockArgument_of_mem_getArguments! (by simpa using ha)
   have hin := BlockPtr.getArguments!_inBounds ctx₁.wellFormed.inBounds (hblock _ _ hb).1 (by simpa using ha)
@@ -1285,7 +1273,7 @@ theorem mapInstTiles {insts : List (ResolvedInst × Nat)}
     (hd : ∀ o ∈ tiles.flatten, φ o = some (totalMap φ o)) :
     ResolvesList (LowersResolvedInstTile ctx₂ (mappedValues φ β values)) insts
       (tiles.map (List.map (totalMap φ))) := by
-  refine resolvesList_map_right h ?_
+  refine ResolvesList.map_right h ?_
   rintro ⟨inst, i⟩ tile hm hi
   cases inst with
   | bin => exact LowersInstTile.map hop hi (fun o ho => hd o (List.mem_flatten.mpr ⟨tile, hm, ho⟩))
@@ -1347,7 +1335,7 @@ theorem LowersModule.of_iso (h : LowersModule ctx₁ m root) (his : RootedIso ct
   obtain ⟨hd, rfl⟩ := mapM_singleton hbs
   obtain ⟨hc'', hdefs⟩ := mapOpChain (hblock _ _ hd) hc
   exact ⟨totalMap ρ r, totalMap β b, fs.map (totalMap φ), by simpa using hf.map he, hc', hc'',
-    (hblock _ _ hd).2.2.1.symm.trans ha, resolvesList_map_right hfs (fun _ op hm' hh => hh.map hop hreg hblock (hdefs op hm'))⟩
+    (hblock _ _ hd).2.2.1.symm.trans ha, ResolvesList.map_right hfs (fun _ op hm' hh => hh.map hop hreg hblock (hdefs op hm'))⟩
 
 
 end Map
@@ -2085,7 +2073,7 @@ theorem LowersEdge.frame {blocks : BlockMap}
     LowersEdge ctx' f blocks values src dst b args := by
   obtain ⟨hn, hb, block, he, ha⟩ := h
   refine ⟨hn, hb, block, he, ?_⟩
-  have hom := resolvesList_map_right (f := id) ha (S := fun phi arg =>
+  have hom := ResolvesList.map_right (f := id) ha (S := fun phi arg =>
     PhiPassesArg ctx' values src phi arg ∧ phi.phiType.map lowerType = some (typeOf ctx'.raw arg.1)) (fun phi arg hm h => ?_)
   · simpa using hom
   · refine ⟨h.1.frame hf, ?_⟩
@@ -2508,18 +2496,6 @@ theorem LowersInstTile.frame_avoiding {id : ValueId}
   exact ⟨vl, vr, cl, cr, op, rfl, hl.frame_avoiding hf (by grind), hr.frame_avoiding hf (by grind),
     hv, hf.fields (by grind) ho⟩
 
-theorem resolvesList_right_member (h : ResolvesList R xs ys) (hm : y ∈ ys) : ∃ x, R x y := by
-  induction h with
-  | nil => simp at hm
-  | cons hr _ ih => exact (List.mem_cons.mp hm).elim (fun he => ⟨_, he ▸ hr⟩) ih
-
-theorem resolvesList_transfer (h : ResolvesList R xs ys)
-    (ht : ∀ x y, y ∈ ys → R x y → S x y) : ResolvesList S xs ys := by
-  induction h with
-  | nil => exact .nil
-  | cons hr _ ih =>
-    exact .cons (ht _ _ List.mem_cons_self hr) (ih fun x y hm => ht x y (List.mem_cons_of_mem _ hm))
-
 theorem wireBinaryList_spec {entries : List (ResolvedBinary × κ)} (keyOf : κ → ValueId)
     (h : (((entries.map Prod.fst).zip ops).forM (wireBinary (lookupValue values) block)).run ctx = .ok ((), ctx'))
     (ha : ResolvesList (fun (inst, id) op => BinaryAllocated ctx inst op ∧
@@ -2542,11 +2518,11 @@ theorem wireBinaryList_spec {entries : List (ResolvedBinary × κ)} (keyOf : κ 
     obtain ⟨_, c, hwire, hrest⟩ := h
     obtain ⟨hf, tile, ht, hchain⟩ := wireBinary_spec hwire hfirst.1 hc hfirst.2 hv
     obtain ⟨hne, hnd⟩ := List.nodup_cons.mp hn
-    have htail' := resolvesList_transfer htail (S := fun e o => BinaryAllocated c e.1 o ∧ values (keyOf e.2) = some (.opResult (o.getResult 0)))
+    have htail' := ResolvesList.imp_right htail (S := fun e o => BinaryAllocated c e.1 o ∧ values (keyOf e.2) = some (.opResult (o.getResult 0)))
       (fun e o hm ho => ⟨ho.1.frame hf (fun he => hne (List.mem_singleton.mp he ▸ hm)), ho.2⟩)
     obtain ⟨hg, tiles, htiles, hchain'⟩ := ih hrest htail' hnd hchain (fun i v h => hf.bounds (.value v) (hv i v h))
     have htile := ht.frame_avoiding hg (fun o ho hm => by
-      obtain ⟨e, he⟩ := resolvesList_right_member htail' hm
+      obtain ⟨e, -, he⟩ := ResolvesList.mem_right htail' hm
       exact not_mem_ops_of_detached hchain (by cases e with | mk i _ => cases i; exact he.1.2)
         (by simp [ho]))
     exact ⟨(hf.trans hg).mono (fun _ h => .inl h) (by simp) (by simp), tile :: tiles, .cons htile htiles,
@@ -2594,7 +2570,7 @@ theorem LowersModule.checkBlocks (h : LowersModule ctx m root) :
     ∀ f ∈ m.funcs, checkBlocks f = .ok () := by
   obtain ⟨_, _, _, _, _, _, _, hf⟩ := h
   intro f hm
-  obtain ⟨op, ho⟩ := resolvesList_mem_left hf hm
+  obtain ⟨op, -, ho⟩ := ResolvesList.mem_left hf hm
   exact ho.checkBlocks
 
 end Veir.LLVMLowering

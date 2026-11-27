@@ -12,35 +12,6 @@ variable {α β γ δ : Type} {R : α → β → Prop}
 
 /-! ### Lists -/
 
-theorem resolves_length (h : ResolvesList R xs ys) : xs.length = ys.length := by
-  induction h <;> simp_all
-
-theorem resolves_getElem (h : ResolvesList R xs ys) (k : Nat) (hk : k < xs.length) :
-    R xs[k] (ys[k]'(resolves_length h ▸ hk)) := by
-  induction h generalizing k with
-  | nil => simp at hk
-  | cons _ _ ih => cases k <;> simp_all
-
-theorem resolves_append (h : ResolvesList R a b) (h' : ResolvesList R c d) :
-    ResolvesList R (a ++ c) (b ++ d) := by
-  induction h <;> simp_all [ResolvesList.cons]
-
-theorem resolves_of_zip {xs : List α} {ys : List β} (hl : xs.length = ys.length) (h : ∀ p ∈ xs.zip ys, R p.1 p.2) :
-    ResolvesList R xs ys := by
-  induction xs generalizing ys with
-  | nil => cases ys <;> simp_all [ResolvesList.nil]
-  | cons x xs ih =>
-    cases ys with
-    | nil => simp at hl
-    | cons y ys => simp at hl h; exact .cons h.1 (ih hl fun p hp => h.2 _ _ hp)
-
-theorem resolves_mem_zip {p : α × β} (h : ResolvesList R xs ys) (hp : p ∈ xs.zip ys) : R p.1 p.2 := by
-  induction h <;> simp_all; grind
-
-theorem resolves_mapM {f : α → Option β} (h : ResolvesList (fun a b => f a = some b) xs ys) :
-    xs.toArray.mapM f = some ys.toArray := by
-  induction h <;> simp_all
-
 theorem nodup_keys {L : List (α × β)} (hn : (L.map Prod.fst).Nodup) (h : (a, b) ∈ L) (h' : (a, b') ∈ L) : b = b' := by
   induction L with
   | nil => simp at h
@@ -332,7 +303,7 @@ theorem blockArgs_types {insts : List (ResolvedInst × Nat)} {ctx : IRContext Op
   simp only [Array.toList_map]
   rw [← phiTypes_filter]
   apply phiTypes_args
-  refine resolvesList_transfer h fun ⟨inst, i⟩ arg _ h => ?_
+  refine ResolvesList.imp_right h fun ⟨inst, i⟩ arg _ h => ?_
   obtain ⟨ty, incoming, he, ht, _⟩ := h
   change inst = .phi ty incoming at he
   subst inst
