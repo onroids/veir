@@ -1,4 +1,4 @@
-import Veir.Parser.LLVMLowering
+import Veir.Parser.LoweringCreation
 
 /-! Every module described by the lowering specification is accepted by the lowering. -/
 
@@ -184,33 +184,11 @@ theorem Grew.trans (h : Grew ctx ctx') (h' : Grew ctx' ctx'') : Grew ctx ctx'' :
 theorem Grew.of (hf : LoweringFrame ctx ctx' ws ins ex) : Grew ctx ctx' :=
   ⟨hf.bounds, hf.arguments, fun r hr => hf.regionParents r hr (by simp)⟩
 
-theorem wfCreateBlock_spec
-    (h : WfRewriter.createBlock ctx ts (some (.atEnd region)) hi = some (ctx', b)) :
-    Grew ctx ctx' ∧ b.InBounds ctx'.raw ∧ b.getArgumentTypes! ctx'.raw = ts := by
-  have hbr := createBlock_raw h
-  have hm := Rewriter.createBlock_inBounds_mono (heq := hbr)
-  unfold Rewriter.createBlock at hbr; simp only [Option.bind_eq_bind, Option.bind] at hbr
-  split at hbr <;> try contradiction
-  split at hbr <;> try contradiction
-  simp only [Option.some.injEq, Prod.mk.injEq] at hbr; rcases hbr with ⟨hc, rfl⟩
-  refine ⟨⟨hm, fun b hb => ?_, fun r _ => ?_⟩, by grind, Array.ext (by grind (gen := 20)) (by grind (gen := 20))⟩
-  · apply Array.ext <;> grind (gen := 20)
-  · rw [← hc]; simp_getset; grind
-
 section Creation
 
 attribute [local simp] StateT.run StateT.bind StateT.get StateT.set StateT.pure StateT.lift
   bind pure get getThe MonadState.get MonadStateOf.get set MonadStateOf.set
   Except.pure Except.bind throw throwThe MonadExceptOf.throw
-
-theorem createBlock_ok (h : (createBlock region ts).run ctx = .ok (b, ctx')) :
-    Grew ctx ctx' ∧ b.InBounds ctx'.raw ∧ b.getArgumentTypes! ctx'.raw = ts := by
-  simp [createBlock] at h
-  split at h <;> try simp at h
-  rename_i hi
-  rcases hc : WfRewriter.createBlock ctx ts (some (.atEnd region)) (by simpa using hi) with _ | ⟨c, o⟩ <;> simp [hc] at h
-  obtain ⟨rfl, rfl⟩ := h
-  exact wfCreateBlock_spec hc
 
 theorem wfCreateBlock_total (hs : AllocationSafe ctx.raw) (hr : region.InBounds ctx.raw) :
     ∃ hi : (some (BlockInsertPoint.atEnd region)).maybe BlockInsertPoint.InBounds ctx.raw, ∃ ctx' b,
@@ -222,21 +200,6 @@ theorem createBlock_total (hs : AllocationSafe ctx.raw) (hr : region.InBounds ct
     ∃ b ctx', (createBlock region ts).run ctx = .ok (b, ctx') ∧ AllocationSafe ctx'.raw := by
   obtain ⟨hi, c, b, hc, hs'⟩ := wfCreateBlock_total (ts := ts) hs hr
   exact ⟨b, c, by simp [createBlock, hi, hc], hs'⟩
-
-theorem createBody_ok (h : (createBody ts).run ctx = .ok ((region, entry), ctx')) :
-    (∀ p : GenericPtr, p.InBounds ctx.raw → p.InBounds ctx'.raw) ∧ region.InBounds ctx'.raw ∧
-      region.getParent! ctx'.raw = none ∧ entry.InBounds ctx'.raw ∧ entry.getArgumentTypes! ctx'.raw = ts := by
-  simp [createBody] at h
-  rcases hcr : WfRewriter.createRegion ctx with _ | ⟨c, r⟩ <;> simp [hcr] at h
-  split at h <;> try simp at h
-  rename_i hi
-  rcases hc : WfRewriter.createBlock c ts (some (.atEnd r)) (by simpa using hi) with _ | ⟨d, o⟩ <;> simp [hc] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  have hraw : Rewriter.createRegion ctx.raw = some (c.raw, r) := by
-    unfold WfRewriter.createRegion at hcr; split at hcr <;> grind
-  obtain ⟨hg, hb, ht⟩ := wfCreateBlock_spec hc
-  exact ⟨fun p hp => hg.bounds p (by grind), hg.bounds (.region _) (by grind),
-    (hg.regions _ (by grind)).trans (by grind), hb, ht⟩
 
 theorem createBody_total (hs : AllocationSafe ctx.raw) :
     ∃ p ctx', (createBody ts).run ctx = .ok (p, ctx') ∧ AllocationSafe ctx'.raw := by
@@ -634,19 +597,6 @@ theorem hready_of {blocks : Array BlockPtr} (hc : Created c f entry blocks) (hv 
   exact ⟨hc.bounds _ (Array.mem_of_getElem? hd), fun i hi => operandsDefined hv hT hs hi,
     termReady hc hT hP hC hv hck hs⟩
 
-theorem createBlocks_ok
-    (h : (xs.mapM (createBlock region ∘ ts)).run ctx = .ok (blocks, ctx')) :
-    Grew ctx ctx' ∧ ResolvesList (fun x b => b.InBounds ctx'.raw ∧ b.getArgumentTypes! ctx'.raw = ts x)
-      xs blocks := by
-  induction xs generalizing ctx blocks with
-  | nil => cases h; exact ⟨Grew.refl, .nil⟩
-  | cons x xs ih =>
-    simp only [List.mapM_cons, lowerM_bind_ok, lowerM_pure_ok, Prod.mk.injEq] at h
-    obtain ⟨b, c, hb, bs, d, hs, rfl, rfl⟩ := h
-    obtain ⟨hg, hi, ht⟩ := createBlock_ok hb
-    obtain ⟨hf, hl⟩ := ih hs
-    exact ⟨hg.trans hf, .cons ⟨hf.bounds (.block b) hi, (hf.arguments b hi).trans ht⟩ hl⟩
-
 theorem created_of_tail {tail : List BlockPtr}
     (he : f.blocks[0]? = some entrySrc)
     (hb : entry.InBounds ctx.raw)
@@ -672,22 +622,26 @@ theorem lowerFunction_total_of_checks (hs : AllocationSafe ctx.raw) (hb : parent
       parent.InBounds ctx'.raw := by
   obtain ⟨⟨entrySrc, he, _⟩, _⟩ := checkBlocks_accepts_iff.mp hc
   obtain ⟨⟨r, entry⟩, c, hbody, hs⟩ := createBody_total (ts := f.header.params.toArray.map (lowerType ·.ty)) hs
-  obtain ⟨hmono, hr, hdetached, hent, htypes⟩ := createBody_ok hbody
+  have body := Creation.createBody_spec hbody
+  have hr := body.chain.inBounds
+  have hent := body.empty.blockInBounds
   let ts (b : ResolvedBlock) := (b.insts.filterMap (fun i => i.phiType.map lowerType)).toArray
   obtain ⟨tail, d, htail, hs, _⟩ := mapM_total (xs := f.blocks.toList.drop 1)
     (g := createBlock r ∘ ts) (fun c => AllocationSafe c.raw ∧ r.InBounds c.raw)
     (fun b c ⟨hs, hr⟩ => by
       obtain ⟨p, d, h, hs⟩ := createBlock_total (ts := ts b) hs hr
-      exact ⟨p, d, h, hs, (createBlock_ok h).1.bounds (.region r) hr⟩) ⟨hs, hr⟩
-  obtain ⟨hg, hl⟩ := createBlocks_ok htail
-  have hcreated := created_of_tail he (hg.bounds (.block entry) hent) ((hg.arguments entry hent).trans htypes) hl
+      exact ⟨p, d, h, hs, (Creation.createBlock_spec h).frame.bounds (.region r) hr⟩) ⟨hs, hr⟩
+  have tailCreated := Creation.createBlocks_spec htail
+  have hg := Grew.of tailCreated.frame
+  have hcreated := created_of_tail he (hg.bounds (.block entry) hent)
+    ((hg.arguments entry hent).trans body.arguments) tailCreated.signatures
   let blocks := (entry :: tail).toArray
   let V := functionValues f entry
   obtain ⟨e, hw, hs, hg'⟩ := lowerBlocks_total (V := V) (plans := plansOf f blocks) hs
     (fun _ _ hf ha => hready_of (hcreated.frame hf) hv hc hP hC ha)
-  have hparent := hg'.bounds (.block parent) (hg.bounds (.block parent) (hmono (.block parent) hb))
+  have hparent := hg'.bounds (.block parent) (hg.bounds (.block parent) (body.frame.bounds (.block parent) hb))
   have hregion := hg'.bounds (.region r) (hg.bounds (.region r) hr)
-  have howner := (hg'.regions r (hg.bounds (.region r) hr)).trans ((hg.regions r hr).trans hdetached)
+  have howner := (hg'.regions r (hg.bounds (.region r) hr)).trans ((hg.regions r hr).trans body.detached)
   obtain ⟨g, op, hgop, hs⟩ := emit_total (code := Llvm.func) (insert := true) (ctx := e)
     (block := parent) (tys := #[]) (vs := #[]) (rs := #[r])
     (props := { sym_name := ⟨f.header.name.toUTF8⟩

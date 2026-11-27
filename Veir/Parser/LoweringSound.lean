@@ -10,142 +10,6 @@ namespace Sound
 variable {ctx ctx' : WfIRContext OpCode} {f : ResolvedFunction}
 
 
-theorem createRegion_raw (h : WfRewriter.createRegion ctx = some (ctx', region)) :
-    Rewriter.createRegion ctx.raw = some (ctx'.raw, region) := by
-  unfold WfRewriter.createRegion at h; split at h <;> grind (gen := 20) [OperationPtr.getProperties!]
-
-theorem createRegion_frame (h : WfRewriter.createRegion ctx = some (ctx', region)) :
-    LoweringFrame ctx ctx' [] [] [] := by
-  have hr := createRegion_raw h
-  have hn := WfRewriter.createRegion_new_not_inBounds h
-  refine ⟨fun p hp => (WfRewriter.createRegion_genericPtr_mono (ptr := p) h).mpr (.inl hp),
-    fun v hv => ?_, fun b hb => ?_, fun _ hm => ?_, fun o ho _ => ?_,
-    fun _ hc => BlockPtr.opChain_rewriter_createRegion hc hr, fun _ hc => ?_,
-    fun r hold _ => by
-      rw [RegionPtr.getParent!_createRegion hr]
-      have hne : r ≠ region := fun he => hn (he ▸ hold)
-      simp [hne]⟩
-  · cases v <;> grind (gen := 20) [OperationPtr.getProperties!]
-  · apply Array.ext <;> grind (gen := 20) [OperationPtr.getProperties!]
-  · constructor <;> grind (gen := 20) [MatchesOp, OperationPtr.getProperties!]
-  · grind
-  · apply RegionPtr.blockChain_unchanged hc <;> grind (gen := 20) [OperationPtr.getProperties!]
-
-theorem createBlock_frame
-    (h : WfRewriter.createBlock ctx ts (some (.atEnd r)) hi = some (ctx', b)) :
-    LoweringFrame ctx ctx' [] [] [r] := by
-  have hr := createBlock_raw h
-  have hg := Complete.wfCreateBlock_spec h
-  refine ⟨hg.1.bounds, fun v hv => ?_, hg.1.arguments, fun _ hm => hm.createBlock h,
-    fun o ho _ => ?_, fun _ hc => BlockPtr.opChain_rewriter_createBlock hc hr, fun {other bs} hn hc => ?_, fun other hold _ => hg.1.regions other hold⟩
-  all_goals unfold Rewriter.createBlock at hr
-  all_goals simp only [Option.bind_eq_bind, Option.bind] at hr
-  all_goals split at hr <;> try contradiction
-  all_goals split at hr <;> try contradiction
-  all_goals obtain ⟨rfl, rfl⟩ := (by simpa only [Option.some.injEq, Prod.mk.injEq] using hr : _ ∧ _)
-  · cases v <;> grind (gen := 20) [OperationPtr.getProperties!]
-  · grind
-  · rename_i middle fresh halloc _ _ hinsert
-    let before := Rewriter.initBlockArguments middle fresh ts
-    have hbefore : other.BlockChain before bs := by
-      dsimp [before]; apply RegionPtr.blockChain_unchanged hc <;> grind
-    unfold Rewriter.insertBlock at hinsert
-    change fresh.linkBetweenWithParent _ ((BlockInsertPoint.atEnd r).prev _ _) none r _ _ _ _ = _ at hinsert
-    apply RegionPtr.blockChain_BlockPtr_linkBetweenWithParent_other hinsert _ (by simp) (by simpa [Ne, eq_comm] using hn) hbefore
-    simp only [Option.maybe₁_def]
-    intro prev hprev
-    have hwf : before.WellFormed :=
-      IRContext.wellFormed_Rewriter_initBlockArguments (BlockPtr.allocEmpty_wellFormed ctx.wellFormed halloc)
-    exact RegionPtr.lastBlock!_parent! (reg := r) (ctx := before) (by dsimp [before]; grind) hwf
-      (by rw [← BlockInsertPoint.prev!_atEnd, BlockInsertPoint.prev!_eq_prev]; exact hprev)
-
-theorem blockChain_createBlock_atEnd
-    (hc : r.BlockChain ctx.raw bs)
-    (h : WfRewriter.createBlock ctx ts (some (.atEnd r)) hi = some (ctx', b)) :
-    r.BlockChain ctx'.raw (bs.push b) := by
-  have hr := createBlock_raw h
-  unfold Rewriter.createBlock at hr
-  simp only [Option.bind_eq_bind, Option.bind] at hr
-  split at hr <;> try contradiction
-  rename_i middle fresh halloc
-  split at hr <;> try contradiction
-  rename_i _ _ _ hinsert
-  obtain ⟨rfl, rfl⟩ := (by simpa only [Option.some.injEq, Prod.mk.injEq] using hr : _ ∧ _)
-  let before := Rewriter.initBlockArguments middle fresh ts
-  have hbefore : r.BlockChain before bs := by
-    dsimp [before]; apply RegionPtr.blockChain_unchanged hc <;> grind
-  have hwf : before.WellFormed :=
-    IRContext.wellFormed_Rewriter_initBlockArguments (BlockPtr.allocEmpty_wellFormed ctx.wellFormed halloc)
-  unfold Rewriter.insertBlock at hinsert
-  change fresh.linkBetweenWithParent before ((BlockInsertPoint.atEnd r).prev before _) none r _ _ _ _ = _ at hinsert
-  have hchain := RegionPtr.blockChain_BlockPtr_linkBetweenWithParent_self hwf hinsert
-    (.atEnd r) (by grind [RegionPtr.BlockChain.inBounds]) (by simp) (by simp) (by grind) hbefore
-  have hlist := (RegionPtr.blockList_iff_RegionPtr_BlockChain (hctx := hwf) (hregion := hbefore.inBounds)).mp hbefore
-  simpa only [BlockInsertPoint.idxIn_atEnd_eq, hlist, Array.insertIdx_size_self] using hchain
-
-section Creation
-
-attribute [local simp] StateT.run StateT.bind StateT.get StateT.set StateT.pure StateT.lift
-  bind pure get getThe MonadState.get MonadStateOf.get set MonadStateOf.set
-  Except.pure Except.bind throw throwThe MonadExceptOf.throw
-
-theorem wfCreateBlock_fresh
-    (h : WfRewriter.createBlock ctx ts (some (.atEnd r)) hi = some (ctx', b)) :
-    ¬b.InBounds ctx.raw := by
-  have hr := createBlock_raw h
-  unfold Rewriter.createBlock at hr
-  simp only [Option.bind_eq_bind, Option.bind] at hr
-  split at hr <;> try contradiction
-  split at hr <;> try contradiction
-  grind
-
-theorem createBody_spec (h : (createBody ts).run ctx = .ok ((r, entry), ctx')) :
-    LoweringFrame ctx ctx' [] [] [] ∧ r.BlockChain ctx'.raw #[entry] ∧ entry.OpChain ctx'.raw #[] ∧
-      ¬r.InBounds ctx.raw ∧ ¬entry.InBounds ctx.raw := by
-  simp [createBody] at h
-  rcases hr : WfRewriter.createRegion ctx with _ | ⟨c, region⟩ <;> simp [hr] at h
-  split at h <;> try simp at h
-  rename_i hi
-  rcases hb : WfRewriter.createBlock c ts (some (.atEnd region)) (by simpa using hi) with _ | ⟨d, b⟩ <;> simp [hb] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  have hraw := createRegion_raw hr
-  have ⟨_, hchain, hentry, _, _⟩ := createBlock_spec hb (by grind) (by grind)
-  have hn := WfRewriter.createRegion_new_not_inBounds hr
-  have hf := createRegion_frame hr
-  exact ⟨(hf.trans (createBlock_frame hb)).mono (by simp) (by simp) (by simpa using hn),
-    hchain, hentry, hn, fun hi => wfCreateBlock_fresh hb (hf.bounds (.block _) hi)⟩
-
-theorem createBlock_step (h : (createBlock r ts).run ctx = .ok (b, ctx'))
-    (hc : r.BlockChain ctx.raw bs) :
-    LoweringFrame ctx ctx' [] [] [r] ∧ r.BlockChain ctx'.raw (bs.push b) ∧ b.OpChain ctx'.raw #[] ∧ ¬b.InBounds ctx.raw := by
-  simp [createBlock] at h
-  split at h <;> try simp at h
-  rename_i hi
-  rcases hb : WfRewriter.createBlock ctx ts (some (.atEnd r)) (by simpa using hi) with _ | ⟨c, block⟩ <;> simp [hb] at h
-  obtain ⟨rfl, rfl⟩ := h
-  exact ⟨createBlock_frame hb, blockChain_createBlock_atEnd hc hb, BlockPtr.opChain_rewriter_createBlock_new (createBlock_raw hb), wfCreateBlock_fresh hb⟩
-
-end Creation
-
-theorem createBlocks_spec {xs : List α} (h : (xs.mapM (createBlock r ∘ types)).run ctx = .ok (blocks, ctx'))
-    (hc : r.BlockChain ctx.raw bs) :
-    LoweringFrame ctx ctx' [] [] [r] ∧ r.BlockChain ctx'.raw (bs ++ blocks.toArray) ∧
-      ∀ block ∈ blocks, block.OpChain ctx'.raw #[] ∧ ¬block.InBounds ctx.raw := by
-  induction xs generalizing blocks ctx bs with
-  | nil => cases h; exact ⟨LoweringFrame.refl.mono (by simp) (by simp) (by simp), by simpa using hc, by simp⟩
-  | cons x xs ih =>
-    simp only [List.mapM_cons, lowerM_bind_ok, lowerM_pure_ok, Prod.mk.injEq] at h
-    obtain ⟨b, c, hb, tail, d, ht, rfl, rfl⟩ := h
-    obtain ⟨hf, hc, ho, hnew⟩ := createBlock_step hb hc
-    obtain ⟨hg, hchain, hops⟩ := ih ht hc
-    refine ⟨(hf.trans hg).mono (by simp) (by simp) (by simp), ?_,
-      List.forall_mem_cons.mpr ⟨⟨hg.opChains (by simp) ho, hnew⟩,
-        fun p hm => ⟨(hops p hm).1, fun hi => (hops p hm).2 (hf.bounds (.block p) hi)⟩⟩⟩
-    have he : bs.push b ++ tail.toArray = bs ++ (b :: tail).toArray := by
-      apply Array.toList_inj.mp
-      simp only [Array.toList_append, Array.toList_push, List.append_assoc, List.singleton_append]
-    exact he ▸ hchain
-
 theorem framePhiPassesArg {phi : ResolvedInst} {arg : ArgTile}
     (h : PhiPassesArg ctx values src phi arg)
     (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ op ∈ arg.2, op ∉ ws) :
@@ -610,33 +474,35 @@ theorem lowerFunction_spec (h : (lowerFunction parent f).run ctx = .ok (op, ctx'
   have hce : c = ctx := by
     simpa [StateT.run, StateT.lift, hck, Functor.map, Except.map, eq_comm] using hcheck
   subst c
-  obtain ⟨hbodyFrame, hentryRegion, hentry, hnewRegion, hnewEntry⟩ := createBody_spec hbody
-  obtain ⟨htailFrame, hregion, hempty⟩ := createBlocks_spec htail hentryRegion
-  obtain ⟨_, _, _, hent, htypes⟩ := Complete.createBody_ok hbody
-  obtain ⟨hg, hts⟩ := Complete.createBlocks_ok htail
+  have body := Creation.createBody_spec hbody
+  have tailCreated := Creation.createBlocks_spec htail
   let blocks := (entry :: tail).toArray
-  have hc := Complete.created_of_tail hsrc (hg.bounds (.block entry) hent) ((hg.arguments entry hent).trans htypes) hts
+  have hc := Complete.created_of_tail hsrc
+    (tailCreated.frame.bounds (.block entry) body.empty.blockInBounds)
+    ((tailCreated.frame.arguments entry body.empty.blockInBounds).trans body.arguments)
+    tailCreated.signatures
   have hreg : region.BlockChain e.raw blocks := by
     change region.BlockChain e.raw (entry :: tail).toArray
     rw [List.toArray_cons]
-    exact hregion
+    exact tailCreated.append body.chain
+  have hempty b (hm : b ∈ tail) := (tailCreated.entries.mem_right hm).choose_spec.2
   have he : ∀ b ∈ blocks, b.OpChain e.raw #[] := by
     intro b hm
     rcases List.mem_cons.mp (List.mem_toArray.mp hm) with rfl | hm
-    · exact htailFrame.opChains (by simp) hentry
+    · exact tailCreated.frame.opChains (by simp) body.empty
     · exact (hempty b hm).1
   obtain ⟨hwf, groups, allocCtx, hgroups, hrows⟩ := lowerBlocks_body_spec hw hc hck hreg he
   have hnew b (hm : b ∈ blocks) : ¬b.InBounds ctx.raw := by
     rcases List.mem_cons.mp (List.mem_toArray.mp hm) with rfl | hm
-    · exact hnewEntry
-    · exact fun hi => (hempty b hm).2 (hbodyFrame.bounds (.block b) hi)
+    · exact body.freshEntry
+    · exact fun hi => (hempty b hm).2.1 (body.frame.bounds (.block b) hi)
   have hframeBefore : LoweringFrame ctx g [] [] [] := by
-    refine ((hbodyFrame.trans htailFrame).trans hwf).mono (by simp) ?_ (by simpa using hnewRegion)
+    refine ((body.frame.trans tailCreated.frame).trans hwf).mono (by simp) ?_ (by simpa using body.freshRegion)
     intro b hm
     exact .inr (hnew b (Array.mem_toList_iff.mp hm))
   obtain ⟨hf, hp', hmatch⟩ := emit_function_spec hf (hframeBefore.opChains (by simp) hp)
   have hwhole : LoweringFrame ctx ctx' [] [parent] [] :=
-    (hframeBefore.trans hf).mono (by simp) (by simp) (by simp) (by simpa using hnewRegion)
+    (hframeBefore.trans hf).mono (by simp) (by simp) (by simp) (by simpa using body.freshRegion)
   refine ⟨hwhole, hp', assembleFunction ((hc.frame hwf).frame hf)
     (hf.blockChains (by simp) (hwf.blockChains (by simp) hreg)) hck hgroups ?_ hmatch⟩
   intro row hm
