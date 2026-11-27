@@ -210,42 +210,44 @@ theorem termTile_agree (hV : ValuesAgree φ β f values₁ values₂) (hck : che
 theorem mem_of_zipIdx {l : List α} (h : (a, i) ∈ l.zipIdx k) : a ∈ l :=
   List.mem_of_getElem? (List.mk_mem_zipIdx_iff_le_and_getElem?_sub.mp h).2
 
-def blockOffset (f : ResolvedFunction) (k : Nat) : Nat := ((f.blocks.toList.take k).map (·.insts.length)).sum
-
-/-- The instruction and terminator tiles of block `k`, common to entry and non-entry blocks. -/
-def BlockTiles (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : BlockMap) (values : ValueMap)
-    (k : Nat) (src : ResolvedBlock) (tiles : List (List OperationPtr)) (term : List OperationPtr) : Prop :=
-  f.blocks[k]? = some src ∧ ResolvesList (LowersResolvedInstTile ctx values) (src.insts.zipIdx (blockOffset f k)) tiles ∧
-    LowersTerminatorTile ctx f blocks values k src.terminator term
-
-theorem blockTiles_of {blocks : BlockMap} (hE : LowersEntry ctx f blocks values entry)
-    (hB : ∀ i dst, i ≠ 0 → blocks i = some dst → LowersBlock ctx f blocks values i dst) (hk : blocks k = some dst) :
-    ∃ src tiles term, BlockTiles ctx f blocks values k src tiles term ∧
-      dst.OpChain ctx.raw (tiles.flatten ++ term).toArray := by
+/-- Read the same operation-sequence relation from entry and non-entry blocks. -/
+theorem blockCode_of {blocks : BlockMap} (hE : LowersEntry ctx f blocks values entry)
+    (hB : ∀ i dst, i ≠ 0 → blocks i = some dst → LowersBlock ctx f blocks values i dst)
+    (hk : blocks k = some dst) :
+    ∃ src ops, f.blocks[k]? = some src ∧
+      LowersBlockOps ctx f blocks values k (blockOffset f k) src ops ∧ dst.OpChain ctx.raw ops.toArray := by
   by_cases h0 : k = 0
   · subst h0; obtain ⟨src, tiles, term, hs, he, _, _, _, hi, ht, hc⟩ := hE
-    cases he.symm.trans hk; exact ⟨src, tiles, term, ⟨hs, by simpa [blockOffset] using hi, ht⟩, hc⟩
-  · obtain ⟨_, _, _, hs, _, _, _, hi, ht, hc⟩ := hB k dst h0 hk; exact ⟨_, _, _, ⟨hs, hi, ht⟩, hc⟩
+    cases he.symm.trans hk
+    exact ⟨src, _, hs, ⟨tiles, term, by simpa [blockOffset] using hi, ht, rfl⟩, hc⟩
+  · obtain ⟨src, tiles, term, hs, _, _, _, hi, ht, hc⟩ := hB k dst h0 hk
+    exact ⟨src, _, hs, ⟨tiles, term, hi, ht, rfl⟩, hc⟩
 
-theorem tiles_paired {S : OperationPtr → OperationPtr → Prop} {blocks₁ blocks₂ : BlockMap}
-    (h₁ : BlockTiles ctx₁ f blocks₁ values₁ k src tiles₁ term₁) (h₂ : BlockTiles ctx₂ f blocks₂ values₂ k src' tiles₂ term₂)
+/-- Source instructions fix tile lengths, so a pairing of complete sequences
+splits at the same instruction and terminator boundaries on both sides. -/
+theorem tiles_paired {S : OperationPtr → OperationPtr → Prop}
+    (h₁ : ResolvesList (LowersResolvedInstTile ctx₁ values₁) insts tiles₁)
+    (h₂ : ResolvesList (LowersResolvedInstTile ctx₂ values₂) insts tiles₂)
     (hp : ResolvesList S (tiles₁.flatten ++ term₁) (tiles₂.flatten ++ term₂)) :
-    src = src' ∧ ResolvesList (ResolvesList S) tiles₁ tiles₂ ∧ ResolvesList S term₁ term₂ := by
-  obtain ⟨hs, hi₁, _⟩ := h₁; obtain ⟨hs', hi₂, _⟩ := h₂; cases hs.symm.trans hs'
-  have hl := (instTiles_lengths hi₁).trans (instTiles_lengths hi₂).symm
+    ResolvesList (ResolvesList S) tiles₁ tiles₂ ∧ ResolvesList S term₁ term₂ := by
+  have hl := (instTiles_lengths h₁).trans (instTiles_lengths h₂).symm
   obtain ⟨hp, hpt⟩ := ResolvesList.split hp (by simp [List.length_flatten, hl])
-  exact ⟨rfl, ResolvesList.unflatten hl hp, hpt⟩
+  exact ⟨ResolvesList.unflatten hl hp, hpt⟩
 
 theorem block_agree (hV : ValuesAgree φ β f values₁ values₂) (hck : checkBlocks f = .ok ())
     (hvf : ValidResolvedFunction f) {blocks₁ blocks₂ : BlockMap}
     (hβ : ∀ j b₁ b₂, blocks₁ j = some b₁ → blocks₂ j = some b₂ → β b₁ = some b₂)
-    (h₁ : BlockTiles ctx₁ f blocks₁ values₁ k src tiles₁ term₁) (h₂ : BlockTiles ctx₂ f blocks₂ values₂ k src' tiles₂ term₂)
-    (hp : ResolvesList (Paired φ) (tiles₁.flatten ++ term₁) (tiles₂.flatten ++ term₂)) :
-    ResolvesList (Fields ctx₁ ctx₂ φ ρ β) (tiles₁.flatten ++ term₁) (tiles₂.flatten ++ term₂) := by
-  obtain ⟨rfl, ht, hpt⟩ := tiles_paired h₁ h₂ hp
-  refine ResolvesList.append (ResolvesList.flatten (ResolvesList.zip3 h₁.2.1 h₂.2.1 ht fun ⟨_, _⟩ _ _ hx ha hb hc =>
-    instTile_agree hV ((hvf _ (Complete.mem_of_get h₁.1)).1 _ (mem_of_zipIdx hx)) ha hb hc))
-    (termTile_agree hV hck hvf h₁.1 hβ h₁.2.2 h₂.2.2 hpt)
+    (hs : f.blocks[k]? = some src)
+    (h₁ : LowersBlockOps ctx₁ f blocks₁ values₁ k (blockOffset f k) src ops₁)
+    (h₂ : LowersBlockOps ctx₂ f blocks₂ values₂ k (blockOffset f k) src ops₂)
+    (hp : ResolvesList (Paired φ) ops₁ ops₂) :
+    ResolvesList (Fields ctx₁ ctx₂ φ ρ β) ops₁ ops₂ := by
+  obtain ⟨_, _, hi₁, hterm₁, rfl⟩ := h₁
+  obtain ⟨_, _, hi₂, hterm₂, rfl⟩ := h₂
+  obtain ⟨ht, hpt⟩ := tiles_paired hi₁ hi₂ hp
+  refine ResolvesList.append (ResolvesList.flatten (ResolvesList.zip3 hi₁ hi₂ ht fun ⟨_, _⟩ _ _ hx ha hb hc =>
+    instTile_agree hV ((hvf _ (Complete.mem_of_get hs)).1 _ (mem_of_zipIdx hx)) ha hb hc))
+    (termTile_agree hV hck hvf hs hβ hterm₁ hterm₂ hpt)
 
 /-! ### Values -/
 
@@ -269,14 +271,17 @@ theorem blockArgs_agree {insts : List (ResolvedInst × Nat)}
   cases hv₁.symm.trans ha₁; cases hv₂.symm.trans ha₂; exact hr
 
 theorem binResult_agree {blocks₁ blocks₂ : BlockMap}
-    (h₁ : BlockTiles ctx₁ f blocks₁ values₁ k src tiles₁ term₁) (h₂ : BlockTiles ctx₂ f blocks₂ values₂ k src tiles₂ term₂)
-    (hp : ResolvesList (Paired φ) (tiles₁.flatten ++ term₁) (tiles₂.flatten ++ term₂))
-    (hm : (.bin b, i) ∈ src.insts.zipIdx (blockOffset f k)) (hv₁ : values₁ (.inst i) = some v₁)
+    (h₁ : LowersBlockOps ctx₁ f blocks₁ values₁ k offset src ops₁)
+    (h₂ : LowersBlockOps ctx₂ f blocks₂ values₂ k offset src ops₂)
+    (hp : ResolvesList (Paired φ) ops₁ ops₂)
+    (hm : (.bin b, i) ∈ src.insts.zipIdx offset) (hv₁ : values₁ (.inst i) = some v₁)
     (hv₂ : values₂ (.inst i) = some v₂) : renameValue? φ β v₁ = some v₂ := by
-  obtain ⟨_, ht, _⟩ := tiles_paired h₁ h₂ hp
+  obtain ⟨_, _, hi₁, _, rfl⟩ := h₁
+  obtain ⟨_, _, hi₂, _, rfl⟩ := h₂
+  obtain ⟨ht, _⟩ := tiles_paired hi₁ hi₂ hp
   rcases b with ⟨_, _, _, _⟩
   obtain ⟨_, _, ⟨_, _, _, _, _, rfl, a₁, b₁, hd₁, _⟩, ⟨_, _, _, _, _, rfl, a₂, b₂, hd₂, _⟩, hpt⟩ :=
-    ResolvesList.member3 h₁.2.1 h₂.2.1 ht hm
+    ResolvesList.member3 hi₁ hi₂ ht hm
   cases hv₁.symm.trans hd₁; cases hv₂.symm.trans hd₂
   obtain ⟨_, ho⟩ := ResolvesList.split hpt (by simp [OperandTile.length a₁, OperandTile.length a₂, OperandTile.length b₁, OperandTile.length b₂])
   cases ho with | cons ho _ => exact rename_result ho
@@ -297,9 +302,9 @@ theorem values_agree {blocks₁ blocks₂ : BlockMap}
   obtain ⟨k, src, hs, hm⟩ := Complete.locate_inst (List.getElem?_eq_getElem hv)
   replace hs : f.blocks[k]? = some src := by simpa using hs
   obtain ⟨⟨d₁, hd₁⟩, ⟨d₂, hd₂⟩⟩ := hsz k (Array.getElem?_eq_some_iff.mp hs).1
-  obtain ⟨_, _, _, hT₁, hc₁⟩ := blockTiles_of hE₁ hB₁ hd₁
-  obtain ⟨_, _, _, hT₂, hc₂⟩ := blockTiles_of hE₂ hB₂ hd₂
-  cases hs.symm.trans hT₁.1; cases hs.symm.trans hT₂.1
+  obtain ⟨_, _, hs₁, hT₁, hc₁⟩ := blockCode_of hE₁ hB₁ hd₁
+  obtain ⟨_, _, hs₂, hT₂, hc₂⟩ := blockCode_of hE₂ hB₂ hd₂
+  cases hs.symm.trans hs₁; cases hs.symm.trans hs₂
   have hp := hφ k _ _ hd₁ hd₂; rw [opsOf_eq hc₁, opsOf_eq hc₂] at hp
   rcases hx : (f.blocks.toList.flatMap (·.insts))[i] with b | ⟨ty, inc⟩ <;> rw [hx] at hm
   · exact binResult_agree hT₁ hT₂ (by simpa using hp) hm h₁ h₂
@@ -332,12 +337,14 @@ theorem LowersFunction.view (h : LowersFunction ctx f o) : ∃ values, FuncView 
   exact ⟨values, by rw [hr]; exact hf, by simpa [hr, hb] using hc, by simp [hb, hs],
     ⟨entry, by simpa [hb] using he, hl ▸ hE⟩, fun i d hi hd => hl ▸ hB i d hi (by simpa [hb] using hd)⟩
 
-theorem FuncView.tiles {k : Nat} (h : FuncView ctx f o values) (hd : (bodyOf ctx o)[k]? = some d) :
-    ∃ src tiles term, BlockTiles ctx f ((bodyOf ctx o)[·]?) values k src tiles term ∧
-      d.OpChain ctx.raw (opsOf ctx d).toArray ∧ opsOf ctx d = tiles.flatten ++ term := by
+theorem FuncView.code {k : Nat} (h : FuncView ctx f o values) (hd : (bodyOf ctx o)[k]? = some d) :
+    ∃ src, f.blocks[k]? = some src ∧
+      LowersBlockOps ctx f ((bodyOf ctx o)[·]?) values k (blockOffset f k) src (opsOf ctx d) ∧
+      d.OpChain ctx.raw (opsOf ctx d).toArray := by
   obtain ⟨_, _, _, ⟨_, _, hE⟩, hB⟩ := h
-  obtain ⟨src, tiles, term, hT, hc⟩ := blockTiles_of hE hB hd
-  exact ⟨src, tiles, term, hT, by simpa [opsOf_eq hc] using hc, by simp [opsOf_eq hc]⟩
+  obtain ⟨src, ops, hs, hcode, hc⟩ := blockCode_of hE hB hd
+  have he : opsOf ctx d = ops := by simpa using opsOf_eq hc
+  exact ⟨src, hs, he ▸ hcode, he ▸ hc⟩
 
 theorem zip_index {σ τ : Type} {a : σ} {b : τ} {xs : List σ} {ys : List τ} (h : (a, b) ∈ xs.zip ys) : ∃ k : Nat, xs[k]? = some a ∧ ys[k]? = some b := by
   obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp h
@@ -349,8 +356,8 @@ theorem chains_paired (hF₁ : FuncView ctx₁ f o₁ values₁) (hF₂ : FuncVi
     (hck : checkBlocks f = .ok ()) (hφ : ∀ p ∈ funcOpPairs ctx₁ ctx₂ o₁ o₂, φ p.1 = some p.2)
     (hd₁ : (bodyOf ctx₁ o₁)[k]? = some d₁) (hd₂ : (bodyOf ctx₂ o₂)[k]? = some d₂) :
     ResolvesList (Paired φ) (opsOf ctx₁ d₁) (opsOf ctx₂ d₂) := by
-  obtain ⟨_, _, _, ⟨hs, hi₁, ht₁⟩, _, he₁⟩ := hF₁.tiles hd₁
-  obtain ⟨_, _, _, ⟨hs', hi₂, ht₂⟩, _, he₂⟩ := hF₂.tiles hd₂
+  obtain ⟨_, hs, ⟨_, _, hi₁, ht₁, he₁⟩, _⟩ := hF₁.code hd₁
+  obtain ⟨_, hs', ⟨_, _, hi₂, ht₂, he₂⟩, _⟩ := hF₂.code hd₂
   cases hs.symm.trans hs'
   refine ResolvesList.of_zip (by rw [he₁, he₂]; exact opChains_equal_length hck hi₁ hi₂ ht₁ ht₂) fun p hp => ?_
   exact hφ p (List.mem_flatMap.mpr ⟨_, mem_zip_of_getElem? hd₁ hd₂, hp⟩)
@@ -381,11 +388,11 @@ theorem funcOps_agree (hvf : ValidResolvedFunction f) (hp : (x₁, x₂) ∈ fun
     OperationAgrees ctx₁ ctx₂ root φ ρ β x₁ x₂ := by
   obtain ⟨⟨d₁, d₂⟩, hd, hp⟩ := List.mem_flatMap.mp hp
   obtain ⟨k, hd₁, hd₂⟩ := zip_index hd
-  obtain ⟨_, _, _, hT₁, hc₁, he₁⟩ := hF₁.tiles hd₁
-  obtain ⟨_, _, _, hT₂, hc₂, he₂⟩ := hF₂.tiles hd₂
+  obtain ⟨_, hs₁, hT₁, hc₁⟩ := hF₁.code hd₁
+  obtain ⟨_, hs₂, hT₂, hc₂⟩ := hF₂.code hd₂
+  cases hs₁.symm.trans hs₂
   have hf := block_agree (ρ := ρ) (FuncView.valuesAgree hF₁ hF₂ hck hβ hφ) hck hvf
-    (fun _ _ _ h₁ h₂ => hβ _ (mem_zip_of_getElem? h₁ h₂)) hT₁ hT₂ (he₁ ▸ he₂ ▸ chains_paired hF₁ hF₂ hck hφ hd₁ hd₂)
-  rw [← he₁, ← he₂] at hf
+    (fun _ _ _ h₁ h₂ => hβ _ (mem_zip_of_getElem? h₁ h₂)) hs₁ hT₁ hT₂ (chains_paired hF₁ hF₂ hck hφ hd₁ hd₂)
   have ⟨hm₁, hm₂⟩ := List.of_mem_zip hp
   refine (ResolvesList.rel_of_mem_zip hf hp).agrees fun _ => ?_
   rw [hc₁.opParent (by simpa using hm₁), hc₂.opParent (by simpa using hm₂)]
@@ -395,13 +402,13 @@ omit hβ in
 theorem body_agree (hρ : ρ (regOf ctx₁ o₁) = some (regOf ctx₂ o₂))
     (hd : (d₁, d₂) ∈ (bodyOf ctx₁ o₁).zip (bodyOf ctx₂ o₂)) : BlockAgrees ctx₁ ctx₂ φ ρ d₁ d₂ := by
   obtain ⟨k, hd₁, hd₂⟩ := zip_index hd
-  obtain ⟨s, _, _, hT₁, hc₁, _⟩ := hF₁.tiles hd₁
-  obtain ⟨_, _, _, hT₂, hc₂, _⟩ := hF₂.tiles hd₂
+  obtain ⟨s, hs₁, _, hc₁⟩ := hF₁.code hd₁
+  obtain ⟨_, _, _, hc₂⟩ := hF₂.code hd₂
   have hm₁ := List.mem_of_getElem? hd₁; have hm₂ := List.mem_of_getElem? hd₂
   refine ⟨hc₁.blockInBounds, hc₂.blockInBounds, ?_, ?_, fun os hos => ?_⟩
   · by_cases hk : k = 0
     · subst k; rw [hF₁.entryTypes hd₁, hF₂.entryTypes hd₂]
-    · rw [hF₁.blockTypes hk hd₁ hT₁.1, hF₂.blockTypes hk hd₂ hT₁.1]
+    · rw [hF₁.blockTypes hk hd₁ hs₁, hF₂.blockTypes hk hd₂ hs₁]
   · rw [hF₁.2.1.opParent (by simpa using hm₁), hF₂.2.1.opParent (by simpa using hm₂)]; simp [hρ]
   · obtain rfl := BlockPtr.OpChain_unique hos hc₁
     exact ⟨_, ResolvesList.toArray_mapM (chains_paired hF₁ hF₂ hck hφ hd₁ hd₂), hc₂⟩
@@ -480,12 +487,13 @@ theorem termTile_inner {blocks : BlockMap} (h : LowersTerminatorTile ctx f block
     · exact argOps_inner hn o ho
     · exact hm.inner (by decide)
 
-theorem BlockTiles.inner {blocks : BlockMap} (h : BlockTiles ctx f blocks values k src tiles term) :
-    ∀ o ∈ tiles.flatten ++ term, Inner ctx o := by
+theorem LowersBlockOps.inner {blocks : BlockMap}
+    (h : LowersBlockOps ctx f blocks values k offset src ops) : ∀ o ∈ ops, Inner ctx o := by
+  obtain ⟨tiles, term, hi, ht, rfl⟩ := h
   simp only [List.mem_append, List.mem_flatten]
-  rintro o (⟨t, ht, ho⟩ | ho)
-  · obtain ⟨⟨_, _⟩, -, hx⟩ := ResolvesList.mem_right h.2.1 ht; exact instTile_inner hx o ho
-  · exact termTile_inner h.2.2 o ho
+  rintro o (⟨t, hm, ho⟩ | ho)
+  · obtain ⟨⟨_, _⟩, -, hx⟩ := ResolvesList.mem_right hi hm; exact instTile_inner hx o ho
+  · exact termTile_inner ht o ho
 
 theorem blockChain_injective {c : IRContext OpCode} (h : RegionPtr.BlockChain r c bs) :
     ∀ (i j : Nat) hi hj, i ≠ j → bs[i]'hi ≠ bs[j]'hj := by
@@ -505,9 +513,9 @@ theorem FuncView.funcOps (h : FuncView ctx f o values) :
     (funcOps ctx o).Nodup ∧ ∀ x ∈ funcOps ctx o, Inner ctx x ∧ owner ctx x = some o := by
   have hd d (hm : d ∈ bodyOf ctx o) : (opsOf ctx d).Nodup ∧ ∀ x ∈ opsOf ctx d,
       x.getParent! ctx.raw = some d ∧ Inner ctx x := by
-    obtain ⟨_, hk⟩ := List.mem_iff_getElem?.mp hm; obtain ⟨_, _, _, hT, hc, he⟩ := h.tiles hk
+    obtain ⟨_, hk⟩ := List.mem_iff_getElem?.mp hm; obtain ⟨_, _, hT, hc⟩ := h.code hk
     exact ⟨by simpa using BlockPtr.OpChain_array_toList_Nodup hc,
-      fun x hx => ⟨hc.opParent (by simpa using hx), hT.inner x (he ▸ hx)⟩⟩
+      fun x hx => ⟨hc.opParent (by simpa using hx), hT.inner x hx⟩⟩
   refine ⟨nodup_flatMap_owner (·.getParent! ctx.raw) (by simpa using blockChain_nodup h.2.1)
     fun d hm => ⟨(hd d hm).1, fun x hx => ((hd d hm).2 x hx).1⟩, fun x hx => ?_⟩
   obtain ⟨d, hm, hx⟩ := List.mem_flatMap.mp hx

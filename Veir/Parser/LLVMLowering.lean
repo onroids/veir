@@ -589,6 +589,20 @@ theorem LowersBlockArgs.checkPhi {id : BlockId}
   refine ⟨ha, List.perm_iff_count.mpr fun src => ?_⟩
   simpa [List.count_eq_countP, Function.comp_def, Bool.beq_eq_decide_eq] using (hc src).trans (hp src).symm
 
+/-- The instruction ID of the first instruction of block `i`. -/
+def blockOffset (f : ResolvedFunction) (i : BlockId) : Nat :=
+  ((f.blocks.toList.take i).map (·.insts.length)).sum
+
+/-- A block's operations are its instruction tiles followed by its terminator tile.
+The offset numbers definitions across blocks. This relation describes the operation
+sequence; the block's `OpChain` separately places that sequence in the graph. -/
+def LowersBlockOps (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : BlockMap)
+    (values : ValueMap) (index offset : Nat) (src : ResolvedBlock) (ops : List OperationPtr) : Prop :=
+  ∃ tiles term,
+    ResolvesList (LowersResolvedInstTile ctx values) (src.insts.zipIdx offset) tiles ∧
+    LowersTerminatorTile ctx f blocks values index src.terminator term ∧
+    ops = tiles.flatten ++ term
+
 def LowersBlock (ctx : WfIRContext OpCode) (f : ResolvedFunction)
     (blocks : BlockMap) (values : ValueMap)
     (id : BlockId) (dst : BlockPtr) : Prop :=

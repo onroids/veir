@@ -249,15 +249,6 @@ theorem reverseTerminator_tile (hD : DecodeCtx ctx f body values ids blockIds)
 
 /-! ## Blocks -/
 
-/-- The instruction ID of the first instruction of block `i`. -/
-def blockOffset (f : ResolvedFunction) (i : BlockId) : Nat := ((f.blocks.toList.take i).map (·.insts.length)).sum
-
-/-- The source block `src`, numbered `i`, lowers to the ops `ops`. -/
-def LowersBlockOps (ctx : WfIRContext OpCode) (f : ResolvedFunction) (body : Array BlockPtr) (values : ValueMap)
-    (i : BlockId) (src : ResolvedBlock) (ops : List OperationPtr) : Prop :=
-  ∃ instTiles termTile, ResolvesList (LowersResolvedInstTile ctx values) (src.insts.zipIdx (blockOffset f i)) instTiles ∧
-    LowersTerminatorTile ctx f (body[·]?) values i src.terminator termTile ∧ ops = instTiles.flatten ++ termTile
-
 /-- A decoded block's non-phi instructions and terminator agree with `src`. -/
 def BlockDecodes (f : ResolvedFunction) (i : BlockId) (src : ResolvedBlock) :
     List ResolvedInst × ResolvedTerminator × List ReverseEdge → Prop
@@ -280,7 +271,7 @@ theorem reverseInst_tiles {ctx : WfIRContext OpCode} (hI : IdsAgree ctx.raw f va
     exact ResolvesList.append hr hr'
 
 theorem reverseBlock_ok (hD : DecodeCtx ctx f body values ids blockIds)
-    (h : LowersBlockOps ctx f body values i src ops) (hsrc : src ∈ f.blocks.toList) :
+    (h : LowersBlockOps ctx f (body[·]?) values i (blockOffset f i) src ops) (hsrc : src ∈ f.blocks.toList) :
     ∃ d, reverseBlock ctx.raw blockIds (reverseOperand ctx.raw ids) ops = .ok d ∧ BlockDecodes f i src d := by
   obtain ⟨tiles, tt, hi, ht, rfl⟩ := h
   obtain ⟨pre, term, rfl, hpre, d, hd, htd⟩ := reverseTerminator_tile hD ht (hD.valid src hsrc).2
@@ -537,7 +528,7 @@ structure FunctionShape (ctx : WfIRContext OpCode) (f : ResolvedFunction) (body 
   params : ∀ i, values (.param i) = (entry.getArguments! ctx.raw)[i]?
   entryTypes : entry.getArgumentTypes! ctx.raw = f.header.params.toArray.map (lowerType ·.ty)
   block : ∀ (i : Nat) src, f.blocks[i]? = some src → ∃ b ops, body[i]? = some b ∧
-    b.OpChain ctx.raw ops.toArray ∧ LowersBlockOps ctx f body values i src ops ∧
+    b.OpChain ctx.raw ops.toArray ∧ LowersBlockOps ctx f (body[·]?) values i (blockOffset f i) src ops ∧
     (i = 0 → ∀ inst ∈ src.insts, inst.phiType = none) ∧
     (i ≠ 0 → src.insts.Pairwise (fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none) ∧
       LowersBlockArgs ctx.raw values f i (src.insts.zipIdx (blockOffset f i)) b)

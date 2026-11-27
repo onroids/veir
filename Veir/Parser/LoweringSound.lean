@@ -203,21 +203,18 @@ theorem frameInstTiles {insts : List (ResolvedInst × Nat)}
 /-- The operations of a block, including the constants materialised for its terminator. -/
 def LowersBlockCode (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : BlockMap)
     (values : ValueMap) (src offset : Nat) (b : ResolvedBlock) (block : BlockPtr) : Prop :=
-  ∃ tiles term,
-    ResolvesList (LowersResolvedInstTile ctx values) (b.insts.zipIdx offset) tiles ∧
-    LowersTerminatorTile ctx f blocks values src b.terminator term ∧
-    block.OpChain ctx.raw (tiles.flatten ++ term).toArray
+  ∃ ops, LowersBlockOps ctx f blocks values src offset b ops ∧ block.OpChain ctx.raw ops.toArray
 
 theorem LowersBlockCode.frame {blocks : BlockMap}
     (h : LowersBlockCode ctx f blocks values src offset b block)
     (hf : LoweringFrame ctx ctx' ws ins ex) (hb : block ∉ ins)
     (hd : ∀ op ∈ ws, op.getParent! ctx.raw = none) :
     LowersBlockCode ctx' f blocks values src offset b block := by
-  obtain ⟨tiles, term, ht, hl, hc⟩ := h
+  obtain ⟨_, ⟨tiles, term, ht, hl, rfl⟩, hc⟩ := h
   have ho o (hm : o ∈ tiles.flatten ++ term) : o ∉ ws :=
     fun h => not_mem_ops_of_detached hc (hd o h) (List.mem_toArray.mpr hm)
-  exact ⟨tiles, term, frameInstTiles ht hf (fun o hm => ho o (List.mem_append_left _ hm)),
-    frameTerminator hl hf (fun o hm => ho o (List.mem_append_right _ hm)), hf.opChains hb hc⟩
+  exact ⟨_, ⟨tiles, term, frameInstTiles ht hf (fun o hm => ho o (List.mem_append_left _ hm)),
+    frameTerminator hl hf (fun o hm => ho o (List.mem_append_right _ hm)), rfl⟩, hf.opChains hb hc⟩
 
 theorem wireBlock_spec {blocks : Array BlockPtr} {b : ResolvedBlock}
     (h : (do
@@ -234,7 +231,7 @@ theorem wireBlock_spec {blocks : Array BlockPtr} {b : ResolvedBlock}
   obtain ⟨hf, tiles, htiles, hc⟩ := wireDefinitions_spec hw ha hkeys hn hc hv
   obtain ⟨hg, term, hterm, hchain⟩ := lowerTerminator_spec ht hd hc (fun id v h => hf.bounds (.value v) (hv id v h))
   refine ⟨(hf.trans hg).mono (fun _ h => .inl (by simpa using h)) (by simp) (by simp),
-    tiles, term, frameInstTiles htiles hg (by simp), hterm, ?_⟩
+    _, ⟨tiles, term, frameInstTiles htiles hg (by simp), hterm, rfl⟩, ?_⟩
   simpa only [Array.empty_append, List.append_toArray, List.nil_append] using hchain
 
 def RowAllocated (ctx : WfIRContext OpCode) (values : ValueMap) (row : BlockLoweringPlan)
@@ -459,13 +456,13 @@ theorem loweredFunction_valid {blocks : Array BlockPtr}
     plansOf_code h hs (Array.getElem?_eq_getElem (show k < blocks.size by rw [hsize]; exact (Array.getElem?_eq_some_iff.mp hs).1))
   have ht k (b : ResolvedBlock) (hs : f.blocks[k]? = some b) :
       ∃ tile, LowersTerminatorTile ctx f (fun i => blocks[i]?) values k b.terminator tile := by
-    obtain ⟨_, tile, _, ht, _⟩ := hcode k b hs
+    obtain ⟨_, ⟨_, tile, _, ht, _⟩, _⟩ := hcode k b hs
     exact ⟨tile, ht⟩
   obtain ⟨_, hd, hphi⟩ := checkBlocks_accepts_iff.mp hck
   intro b hb
   obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp hb
   have hs : f.blocks[k]? = some b := by simpa using List.getElem?_eq_some_iff.mpr ⟨hk, hget⟩
-  obtain ⟨_, _, hi, hterm, _⟩ := hcode k b hs
+  obtain ⟨_, ⟨_, _, hi, hterm, _⟩, _⟩ := hcode k b hs
   refine ⟨fun i hm => ?_, terminatorTile_valid hterm (fun dst hh => (hd b hb dst hh).2) hvalid⟩
   cases i with
   | bin i =>
@@ -596,13 +593,13 @@ theorem assembleFunction {blocks : Array BlockPtr}
   obtain ⟨⟨src, hsrc, hnone⟩, _, hphis⟩ := checkBlocks_accepts_iff.mp hcheck
   have hv := loweredFunction_valid hc.size hcheck hcode (fun _ _ => validMappedRef hc.size (hg.imp fun _ _ _ h => h.length))
   refine ⟨hv, region, blocks, entry, functionValues f entry groups, hm, hregion, hc.size, hc.first, ?_, ?_⟩
-  · obtain ⟨tiles, term, ht, hterm, hchain⟩ := plansOf_code hcode hsrc hc.first
+  · obtain ⟨_, ⟨tiles, term, ht, hterm, rfl⟩, hchain⟩ := plansOf_code hcode hsrc hc.first
     exact ⟨src, tiles, term, hsrc, hc.first, hc.entryArgs, fun _ => functionValues_param hc.entryArgs,
       hnone, by simpa using ht, hterm, hchain⟩
   · intro k block hk hb
     have hs : k < f.blocks.size := hc.size ▸ (Array.getElem?_eq_some_iff.mp hb).1
     have hsrc := Array.getElem?_eq_getElem hs
-    obtain ⟨tiles, term, ht, hterm, hchain⟩ := plansOf_code hcode hsrc hb
+    obtain ⟨_, ⟨tiles, term, ht, hterm, rfl⟩, hchain⟩ := plansOf_code hcode hsrc hb
     have hmem : (f.blocks[k], k) ∈ f.blocks.toList.zipIdx := List.mk_mem_zipIdx_iff_getElem?.mpr (by
       simpa only [Array.getElem?_toList] using hsrc)
     have horder := (hphis _ k hmem).1
