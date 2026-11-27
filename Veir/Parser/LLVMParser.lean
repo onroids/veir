@@ -1,6 +1,19 @@
 import Veir.Parser.LoweringIso
 
-/-! The text-to-VeIR pipeline for the LLVM integer fragment with control flow. -/
+/-!
+The text-to-VeIR pipeline for the LLVM integer fragment with control flow:
+text → parsed syntax → resolved IDs → VeIR graph.
+
+Read `parseAndLower` alongside `ParsesModule`: the first executes these stages;
+the second composes the relations describing their results. `parseAndLower_correct`
+says that a graph satisfies `ParsesModule` exactly when execution succeeds and
+produces a graph isomorphic to it. Pointer identities may differ; the rooted structure and
+operation data must agree. This theorem is distinct from reconstructing source text.
+
+For the lowering algorithm and a loop/phi example, see the opening comment of
+`LLVMLowering.lean`. Its soundness and completeness proofs are assembled in
+`LoweringSound.lean`, `LoweringComplete.lean`, and `LoweringIso.lean`.
+-/
 
 namespace Veir.LLVMParser
 

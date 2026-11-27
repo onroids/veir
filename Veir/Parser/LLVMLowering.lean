@@ -5,6 +5,47 @@ import Veir.Parser.LoweringInitial
 import Veir.Rewriter.WfRewriter
 import Veir.OpCode
 
+/-!
+This file turns a resolved LLVM function into VeIR's linked graph. Names have
+already been replaced by IDs. Start with `lowerFunction` for the algorithm and
+`LowersFunction` for the relation describing its result.
+
+The construction has two passes after creating the blocks:
+
+1. `allocateDefinitions` reserves one value for every source instruction. A binary
+   instruction gets a detached operation with one result and no operands yet. A
+   phi gets an argument of its containing block; it creates no operation. Flattening
+   these lists gives `functionValues`, indexed by the source instruction IDs.
+2. `wirePlan` fills in binary operands and attaches operations in source order,
+   then emits the terminator. Branches pass values for the destination's phi
+   arguments. All definitions already exist, including ones used by loop backedges.
+
+For example, the loop in `Tools/llvm-parser-difftest/examples/28-phi-loop.ll` has
+`%i = phi i32 [0, %entry], [%next, %loop]` followed by `%next = xor i32 %i, 1`.
+Its allocated definitions are `[loop.argument(0), xor.result(0)]`. Wiring the xor
+can therefore look up `%i`, and wiring the backedge can look up `%next`. The entry
+edge passes 0; the backedge passes the xor result. No phi operation is inserted.
+
+The proofs follow this construction:
+
+* `DefinitionsAllocated` records the correspondence between instructions and
+  values before wiring. `allocateDefinitions_spec` also establishes freshness,
+  so wiring one definition cannot overwrite another.
+* `wireDefinitions_spec` produces one operation *tile* per source instruction.
+  A tile includes any constants materialised for that instruction's operands;
+  a phi's tile is empty. Concatenating these tiles and the terminator's tile
+  describes the block's operation chain.
+* `LoweringFrame` says which observations survive a mutation. It lets the proof
+  reuse facts about earlier instructions while constructing later ones.
+
+`Sound.lowerFunction_spec` assembles these facts into `LowersFunction`.
+`Complete.lowerFunction_total_of_checks` proves that construction succeeds under
+its stated checks and allocation assumptions. `LoweringIso.lean` proves that
+specified results agree up to graph pointer renaming and combines the directions
+in `lowerModule_correct`. These results concern the fragment and relations defined
+here; name resolution alone does not establish dominance.
+-/
+
 namespace Veir.LLVMLowering
 
 open LLVMParserProp NameResolutionSketch
@@ -1633,7 +1674,12 @@ theorem MatchesTermOp.createOp {code newCode : Llvm}
     (hc : WfRewriter.createOp ctx newCode ts vs bs rs newProps ip ho hb hr hi = some (ctx', fresh)) :
     MatchesTermOp ctx' op code args succs props := MatchesOp.createOp hm hc
 
-/-- Observations that survive a sequence of lowering mutations. -/
+/-- Observations that survive a sequence of lowering mutations.
+Existing pointers stay valid, and their value types and block signatures stay fixed.
+`writes` lists operations whose fields or parent may change; `inserts` lists blocks
+whose operation chains may change; `extended` lists regions whose block chains may
+change. Fresh allocations are permitted. This describes the observations needed by
+the lowering proofs, rather than equality of the entire underlying context. -/
 structure LoweringFrame (ctx ctx' : WfIRContext OpCode)
     (writes : List OperationPtr) (inserts : List BlockPtr) (extended : List RegionPtr) : Prop where
   bounds : ∀ p : GenericPtr, p.InBounds ctx.raw → p.InBounds ctx'.raw
@@ -2380,7 +2426,10 @@ theorem LowersInstTile.frame_avoiding {id : ValueId}
 def definitionOps (defs : List ValuePtr) : List OperationPtr :=
   defs.filterMap fun v => match v with | .opResult r => some r.op | .blockArgument _ => none
 
-/-- Every source instruction has one definition, with phis in block-argument order. -/
+/-- Before wiring, every source instruction has one definition.
+`arg` is the next phi argument index. A phi consumes that argument; a binary
+instruction contributes its allocated result without advancing `arg`.
+The correspondence includes empty blocks and does not require operands to be wired. -/
 inductive DefinitionsAllocated (ctx : WfIRContext OpCode) (block : BlockPtr) :
     Nat → List ResolvedInst → List ValuePtr → Prop where
   | nil : DefinitionsAllocated ctx block arg [] []
