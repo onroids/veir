@@ -200,12 +200,7 @@ theorem frameInstTiles {insts : List (ResolvedInst × Nat)}
   | phi => exact h
   | bin => exact LowersInstTile.frame_avoiding h hf fun o ho => hw o (List.mem_flatten.mpr ⟨tile, hm, ho⟩)
 
-/-- The operations of a block, including the constants materialised for its terminator. -/
-def LowersBlockCode (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : BlockMap)
-    (values : ValueMap) (src offset : Nat) (b : ResolvedBlock) (block : BlockPtr) : Prop :=
-  ∃ ops, LowersBlockOps ctx f blocks values src offset b ops ∧ block.OpChain ctx.raw ops.toArray
-
-theorem LowersBlockCode.frame {blocks : BlockMap}
+theorem frameBlockCode {blocks : BlockMap}
     (h : LowersBlockCode ctx f blocks values src offset b block)
     (hf : LoweringFrame ctx ctx' ws ins ex) (hb : block ∉ ins)
     (hd : ∀ op ∈ ws, op.getParent! ctx.raw = none) :
@@ -277,7 +272,7 @@ theorem wireRows_spec {blocks : Array BlockPtr} {rows : List BlockLoweringPlan}
     obtain ⟨hg, hrows⟩ := ih ht ha' htail hblocks (fun r hm => hf.opChains (hkeep r hm) (hempty _ (List.mem_cons_of_mem _ hm)))
       (fun i v h => hf.bounds (.value v) (hv i v h)) (fun r hm => hd _ (List.mem_cons_of_mem _ hm))
     refine ⟨(hf.trans hg).mono (fun _ h => .inl h) (fun _ h => .inl h) (by simp), ?_⟩
-    exact List.forall_mem_cons.mpr ⟨hrow.frame hg hnew (fun _ => allocRows_detached ha'), hrows⟩
+    exact List.forall_mem_cons.mpr ⟨frameBlockCode hrow hg hnew (fun _ => allocRows_detached ha'), hrows⟩
 
 /-- A block-local definition is found at the corresponding flattened source index. -/
 theorem indexedBlock_results
@@ -455,9 +450,8 @@ theorem loweredFunction_valid {blocks : Array BlockPtr}
   have hcode k b (hs : f.blocks[k]? = some b) :=
     plansOf_code h hs (Array.getElem?_eq_getElem (show k < blocks.size by rw [hsize]; exact (Array.getElem?_eq_some_iff.mp hs).1))
   have ht k (b : ResolvedBlock) (hs : f.blocks[k]? = some b) :
-      ∃ tile, LowersTerminatorTile ctx f (fun i => blocks[i]?) values k b.terminator tile := by
-    obtain ⟨_, ⟨_, tile, _, ht, _⟩, _⟩ := hcode k b hs
-    exact ⟨tile, ht⟩
+      ∃ tile, LowersTerminatorTile ctx f (fun i => blocks[i]?) values k b.terminator tile :=
+    (hcode k b hs).terminator
   obtain ⟨_, hd, hphi⟩ := checkBlocks_accepts_iff.mp hck
   intro b hb
   obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp hb
@@ -527,18 +521,17 @@ theorem frameEntry {blocks : BlockMap}
     (h : LowersEntry ctx f blocks values block)
     (hf : LoweringFrame ctx ctx' [] ins ex) (hb : block ∉ ins) :
     LowersEntry ctx' f blocks values block := by
-  obtain ⟨src, tiles, term, hs, hl, hargs, hvals, hp, ht, hr, hc⟩ := h
-  refine ⟨src, tiles, term, hs, hl, (hf.arguments block hc.blockInBounds).trans hargs,
-    fun i => by rw [frame_arguments hf hc.blockInBounds]; exact hvals i, hp,
-    frameInstTiles ht hf (by simp), frameTerminator hr hf (by simp), hf.opChains hb hc⟩
+  obtain ⟨src, hs, hl, hargs, hvals, hp, hc⟩ := h
+  refine ⟨src, hs, hl, (hf.arguments block hc.inBounds).trans hargs,
+    fun i => by rw [frame_arguments hf hc.inBounds]; exact hvals i, hp,
+    frameBlockCode hc hf hb (by simp)⟩
 
 theorem frameBlock {blocks : BlockMap}
     (h : LowersBlock ctx f blocks values k block)
     (hf : LoweringFrame ctx ctx' [] ins ex) (hb : block ∉ ins) :
     LowersBlock ctx' f blocks values k block := by
-  obtain ⟨src, tiles, term, hs, hl, ho, ha, ht, hr, hc⟩ := h
-  exact ⟨src, tiles, term, hs, hl, ho, frameBlockArgs ha hf hc.blockInBounds,
-    frameInstTiles ht hf (by simp), frameTerminator hr hf (by simp), hf.opChains hb hc⟩
+  obtain ⟨src, hs, hl, ho, ha, hc⟩ := h
+  exact ⟨src, hs, hl, ho, frameBlockArgs ha hf hc.inBounds, frameBlockCode hc hf hb (by simp)⟩
 
 theorem frameFunction (h : LowersFunction ctx f op)
     (hf : LoweringFrame ctx ctx' [] [parent] [])
@@ -593,17 +586,15 @@ theorem assembleFunction {blocks : Array BlockPtr}
   obtain ⟨⟨src, hsrc, hnone⟩, _, hphis⟩ := checkBlocks_accepts_iff.mp hcheck
   have hv := loweredFunction_valid hc.size hcheck hcode (fun _ _ => validMappedRef hc.size (hg.imp fun _ _ _ h => h.length))
   refine ⟨hv, region, blocks, entry, functionValues f entry groups, hm, hregion, hc.size, hc.first, ?_, ?_⟩
-  · obtain ⟨_, ⟨tiles, term, ht, hterm, rfl⟩, hchain⟩ := plansOf_code hcode hsrc hc.first
-    exact ⟨src, tiles, term, hsrc, hc.first, hc.entryArgs, fun _ => functionValues_param hc.entryArgs,
-      hnone, by simpa using ht, hterm, hchain⟩
+  · exact ⟨src, hsrc, hc.first, hc.entryArgs, fun _ => functionValues_param hc.entryArgs,
+      hnone, by simpa using plansOf_code hcode hsrc hc.first⟩
   · intro k block hk hb
     have hs : k < f.blocks.size := hc.size ▸ (Array.getElem?_eq_some_iff.mp hb).1
     have hsrc := Array.getElem?_eq_getElem hs
-    obtain ⟨_, ⟨tiles, term, ht, hterm, rfl⟩, hchain⟩ := plansOf_code hcode hsrc hb
     have hmem : (f.blocks[k], k) ∈ f.blocks.toList.zipIdx := List.mk_mem_zipIdx_iff_getElem?.mpr (by
       simpa only [Array.getElem?_toList] using hsrc)
     have horder := (hphis _ k hmem).1
-    exact ⟨_, tiles, term, hsrc, hb, horder, constructBlockArgs hc hk hsrc hb hg hcheck, ht, hterm, hchain⟩
+    exact ⟨_, hsrc, hb, horder, constructBlockArgs hc hk hsrc hb hg hcheck, plansOf_code hcode hsrc hb⟩
 
 theorem lowerFunction_spec (h : (lowerFunction parent f).run ctx = .ok (op, ctx'))
     (hp : parent.OpChain ctx.raw ops) :
@@ -643,7 +634,7 @@ theorem lowerFunction_spec (h : (lowerFunction parent f).run ctx = .ok (op, ctx'
   refine ⟨hframeBefore.trans hf, hp', assembleFunction ((hc.frame hwf).frame hf)
     (hf.blockChains (by simp) (hwf.blockChains (by simp) hreg)) hck hgroups ?_ hmatch⟩
   intro row hm
-  refine (hrows row hm).frame hf ?_ (by simp)
+  refine frameBlockCode (hrows row hm) hf ?_ (by simp)
   intro heq
   have hmem : row.block ∈ blocks := by
     have hh := List.mem_map_of_mem (f := BlockLoweringPlan.block) hm

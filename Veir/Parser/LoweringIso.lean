@@ -210,19 +210,6 @@ theorem termTile_agree (hV : ValuesAgree φ β f values₁ values₂) (hck : che
 theorem mem_of_zipIdx {l : List α} (h : (a, i) ∈ l.zipIdx k) : a ∈ l :=
   List.mem_of_getElem? (List.mk_mem_zipIdx_iff_le_and_getElem?_sub.mp h).2
 
-/-- Read the same operation-sequence relation from entry and non-entry blocks. -/
-theorem blockCode_of {blocks : BlockMap} (hE : LowersEntry ctx f blocks values entry)
-    (hB : ∀ i dst, i ≠ 0 → blocks i = some dst → LowersBlock ctx f blocks values i dst)
-    (hk : blocks k = some dst) :
-    ∃ src ops, f.blocks[k]? = some src ∧
-      LowersBlockOps ctx f blocks values k (blockOffset f k) src ops ∧ dst.OpChain ctx.raw ops.toArray := by
-  by_cases h0 : k = 0
-  · subst h0; obtain ⟨src, tiles, term, hs, he, _, _, _, hi, ht, hc⟩ := hE
-    cases he.symm.trans hk
-    exact ⟨src, _, hs, ⟨tiles, term, by simpa [blockOffset] using hi, ht, rfl⟩, hc⟩
-  · obtain ⟨src, tiles, term, hs, _, _, _, hi, ht, hc⟩ := hB k dst h0 hk
-    exact ⟨src, _, hs, ⟨tiles, term, hi, ht, rfl⟩, hc⟩
-
 /-- Source instructions fix tile lengths, so a pairing of complete sequences
 splits at the same instruction and terminator boundaries on both sides. -/
 theorem tiles_paired {S : OperationPtr → OperationPtr → Prop}
@@ -296,22 +283,22 @@ theorem values_agree {blocks₁ blocks₂ : BlockMap}
       ResolvesList (Paired φ) (opsOf ctx₁ d₁) (opsOf ctx₂ d₂)) :
     ValuesAgree φ β f values₁ values₂ := by
   rintro (i | i) v₁ v₂ hv h₁ h₂
-  · obtain ⟨_, _, _, _, he₁, _, hp₁, _⟩ := hE₁; obtain ⟨_, _, _, _, he₂, _, hp₂, _⟩ := hE₂
+  · obtain ⟨_, _, he₁, _, hp₁, _⟩ := hE₁; obtain ⟨_, _, he₂, _, hp₂, _⟩ := hE₂
     rw [hp₁] at h₁; rw [hp₂] at h₂
     simp [getArguments_getElem? h₁, getArguments_getElem? h₂, renameValue?, hβ 0 _ _ he₁ he₂]
   obtain ⟨k, src, hs, hm⟩ := Complete.locate_inst (List.getElem?_eq_getElem hv)
   replace hs : f.blocks[k]? = some src := by simpa using hs
   obtain ⟨⟨d₁, hd₁⟩, ⟨d₂, hd₂⟩⟩ := hsz k (Array.getElem?_eq_some_iff.mp hs).1
-  obtain ⟨_, _, hs₁, hT₁, hc₁⟩ := blockCode_of hE₁ hB₁ hd₁
-  obtain ⟨_, _, hs₂, hT₂, hc₂⟩ := blockCode_of hE₂ hB₂ hd₂
+  obtain ⟨_, hs₁, _, hT₁, hc₁⟩ := blockCode_of hE₁ hB₁ hd₁
+  obtain ⟨_, hs₂, _, hT₂, hc₂⟩ := blockCode_of hE₂ hB₂ hd₂
   cases hs.symm.trans hs₁; cases hs.symm.trans hs₂
   have hp := hφ k _ _ hd₁ hd₂; rw [opsOf_eq hc₁, opsOf_eq hc₂] at hp
   rcases hx : (f.blocks.toList.flatMap (·.insts))[i] with b | ⟨ty, inc⟩ <;> rw [hx] at hm
   · exact binResult_agree hT₁ hT₂ (by simpa using hp) hm h₁ h₂
   have hk : k ≠ 0 := by
-    rintro rfl; obtain ⟨_, _, _, hs0, _, _, _, hn, _⟩ := hE₁; cases hs.symm.trans hs0
+    rintro rfl; obtain ⟨_, hs0, _, _, _, hn, _⟩ := hE₁; cases hs.symm.trans hs0
     simpa [ResolvedInst.phiType] using hn _ (mem_of_zipIdx hm)
-  obtain ⟨_, _, _, hs₁, _, _, ha₁, _⟩ := hB₁ k d₁ hk hd₁; obtain ⟨_, _, _, hs₂, _, _, ha₂, _⟩ := hB₂ k d₂ hk hd₂
+  obtain ⟨_, hs₁, _, _, ha₁, _⟩ := hB₁ k d₁ hk hd₁; obtain ⟨_, hs₂, _, _, ha₂, _⟩ := hB₂ k d₂ hk hd₂
   cases hs.symm.trans hs₁; cases hs.symm.trans hs₂
   exact blockArgs_agree ha₁ ha₂ (hβ k _ _ hd₁ hd₂) hm h₁ h₂
 
@@ -342,7 +329,7 @@ theorem FuncView.code {k : Nat} (h : FuncView ctx f o values) (hd : (bodyOf ctx 
       LowersBlockOps ctx f ((bodyOf ctx o)[·]?) values k (blockOffset f k) src (opsOf ctx d) ∧
       d.OpChain ctx.raw (opsOf ctx d).toArray := by
   obtain ⟨_, _, _, ⟨_, _, hE⟩, hB⟩ := h
-  obtain ⟨src, ops, hs, hcode, hc⟩ := blockCode_of hE hB hd
+  obtain ⟨src, hs, ops, hcode, hc⟩ := blockCode_of hE hB hd
   have he : opsOf ctx d = ops := by simpa using opsOf_eq hc
   exact ⟨src, hs, he ▸ hcode, he ▸ hc⟩
 
@@ -364,12 +351,12 @@ theorem chains_paired (hF₁ : FuncView ctx₁ f o₁ values₁) (hF₂ : FuncVi
 
 theorem FuncView.entryTypes (h : FuncView ctx f o values) (hd : (bodyOf ctx o)[0]? = some d) :
     d.getArgumentTypes! ctx.raw = f.header.params.toArray.map (lowerType ·.ty) := by
-  obtain ⟨_, _, _, ⟨_, he, _, _, _, _, he', ht, _⟩, _⟩ := h; cases he.symm.trans hd; cases he'.symm.trans hd; exact ht
+  obtain ⟨_, _, _, ⟨_, he, _, _, he', ht, _⟩, _⟩ := h; cases he.symm.trans hd; cases he'.symm.trans hd; exact ht
 
 theorem FuncView.blockTypes (h : FuncView ctx f o values) (hk : k ≠ 0) (hd : (bodyOf ctx o)[k]? = some d)
     (hs : f.blocks[k]? = some src) :
     d.getArgumentTypes! ctx.raw = ((src.insts.zipIdx (blockOffset f k)).filterMap (·.1.phiType.map lowerType)).toArray := by
-  obtain ⟨_, _, _, hs', _, _, ha, _⟩ := h.2.2.2.2 k d hk hd
+  obtain ⟨_, hs', _, _, ha, _⟩ := h.2.2.2.2 k d hk hd
   cases hs.symm.trans hs'; exact blockArgs_types ha
 
 section Function

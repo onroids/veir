@@ -603,30 +603,53 @@ def LowersBlockOps (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : B
     LowersTerminatorTile ctx f blocks values index src.terminator term ∧
     ops = tiles.flatten ++ term
 
-def LowersBlock (ctx : WfIRContext OpCode) (f : ResolvedFunction)
-    (blocks : BlockMap) (values : ValueMap)
-    (id : BlockId) (dst : BlockPtr) : Prop :=
-  let offset := ((f.blocks.toList.take id).map (·.insts.length)).sum
-  ∃ src instTiles termTile,
-    f.blocks[id]? = some src ∧
-    blocks id = some dst ∧
-    src.insts.Pairwise (fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none) ∧
-    LowersBlockArgs ctx.raw values f id (src.insts.zipIdx offset) dst ∧
-    ResolvesList (LowersResolvedInstTile ctx values) (src.insts.zipIdx offset) instTiles ∧
-    LowersTerminatorTile ctx f blocks values id src.terminator termTile ∧
-    dst.OpChain ctx.raw (instTiles.flatten ++ termTile).toArray
+/-- The operation sequence is exactly the chain stored in the destination block. -/
+def LowersBlockCode (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : BlockMap)
+    (values : ValueMap) (index offset : Nat) (src : ResolvedBlock) (block : BlockPtr) : Prop :=
+  ∃ ops, LowersBlockOps ctx f blocks values index offset src ops ∧ block.OpChain ctx.raw ops.toArray
 
-/-- Entry arguments come from the function signature. All other block arguments come from phis. -/
+theorem LowersBlockCode.inBounds (h : LowersBlockCode ctx f blocks values index offset src block) :
+    block.InBounds ctx.raw := by
+  obtain ⟨_, _, hc⟩ := h
+  exact hc.blockInBounds
+
+theorem LowersBlockCode.terminator (h : LowersBlockCode ctx f blocks values index offset src block) :
+    ∃ term, LowersTerminatorTile ctx f blocks values index src.terminator term := by
+  obtain ⟨_, ⟨_, term, _, ht, _⟩, _⟩ := h
+  exact ⟨term, ht⟩
+
+/-- A non-entry block gets its arguments from a leading sequence of phi nodes. -/
+def LowersBlock (ctx : WfIRContext OpCode) (f : ResolvedFunction)
+    (blocks : BlockMap) (values : ValueMap) (id : BlockId) (dst : BlockPtr) : Prop :=
+  ∃ src,
+    f.blocks[id]? = some src ∧ blocks id = some dst ∧
+    src.insts.Pairwise (fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none) ∧
+    LowersBlockArgs ctx.raw values f id (src.insts.zipIdx (blockOffset f id)) dst ∧
+    LowersBlockCode ctx f blocks values id (blockOffset f id) src dst
+
+/-- Entry arguments come from the function signature; entry blocks have no phis.
+Their operation sequence is described by the same relation as every other block. -/
 def LowersEntry (ctx : WfIRContext OpCode) (f : ResolvedFunction)
     (blocks : BlockMap) (values : ValueMap) (dst : BlockPtr) : Prop :=
-  ∃ src instTiles termTile,
+  ∃ src,
     f.blocks[0]? = some src ∧ blocks 0 = some dst ∧
     dst.getArgumentTypes! ctx.raw = f.header.params.toArray.map (lowerType ·.ty) ∧
     (∀ i, values (.param i) = (dst.getArguments! ctx.raw)[i]?) ∧
     (∀ inst ∈ src.insts, inst.phiType = none) ∧
-    ResolvesList (LowersResolvedInstTile ctx values) src.insts.zipIdx instTiles ∧
-    LowersTerminatorTile ctx f blocks values 0 src.terminator termTile ∧
-    dst.OpChain ctx.raw (instTiles.flatten ++ termTile).toArray
+    LowersBlockCode ctx f blocks values 0 0 src dst
+
+/-- Read block contents uniformly, leaving the entry/phi argument rules separate. -/
+theorem blockCode_of {blocks : BlockMap} (hE : LowersEntry ctx f blocks values entry)
+    (hB : ∀ i dst, i ≠ 0 → blocks i = some dst → LowersBlock ctx f blocks values i dst)
+    (hk : blocks k = some dst) :
+    ∃ src, f.blocks[k]? = some src ∧
+      LowersBlockCode ctx f blocks values k (blockOffset f k) src dst := by
+  by_cases h0 : k = 0
+  · subst k; obtain ⟨src, hs, he, _, _, _, hc⟩ := hE
+    cases he.symm.trans hk
+    exact ⟨src, hs, by simpa [blockOffset] using hc⟩
+  · obtain ⟨src, hs, _, _, _, hc⟩ := hB k dst h0 hk
+    exact ⟨src, hs, hc⟩
 
 def LowersFunction (ctx : WfIRContext OpCode) (f : ResolvedFunction) (op : OperationPtr) : Prop :=
   ValidResolvedFunction f ∧
@@ -809,7 +832,8 @@ theorem LowersBlockArgs.phiPredEdges {insts : List ResolvedInst} {id offset : Na
 
 theorem LowersFunction.checkBlocks (h : LowersFunction ctx f op) : checkBlocks f = .ok () := by
   obtain ⟨_, _, body, _, values, _, _, hs, _, hl, ht⟩ := h
-  obtain ⟨block, _, _, hb, _, _, _, hnone, _, hterm, _⟩ := hl
+  obtain ⟨block, hb, _, _, _, hnone, hcode⟩ := hl
+  obtain ⟨_, hterm⟩ := hcode.terminator
   have blockSpec (b : ResolvedBlock) (id : Nat) (hm : (b, id) ∈ f.blocks.toList.zipIdx) (hn : id ≠ 0) :
       ∃ dst, LowersBlock ctx f (fun j => body[j]?) values id dst := by
     have hin : id < body.size := by simpa [hs] using (List.mem_zipIdx' hm).1
@@ -821,7 +845,8 @@ theorem LowersFunction.checkBlocks (h : LowersFunction ctx f op) : checkBlocks f
     have hget : f.blocks[id]? = some b := by simpa using List.mk_mem_zipIdx_iff_getElem?.mp hz
     rcases Nat.eq_zero_or_pos id with rfl | hn
     · obtain rfl := Option.some.inj (hget.symm.trans hb); exact hterm.validDestinations
-    obtain ⟨_, b', _, _, hb', _, _, _, _, hterm, _⟩ := blockSpec b id hz (Nat.ne_of_gt hn)
+    obtain ⟨_, b', hb', _, _, _, hcode⟩ := blockSpec b id hz (Nat.ne_of_gt hn)
+    obtain ⟨_, hterm⟩ := hcode.terminator
     obtain rfl := Option.some.inj (hget.symm.trans hb'); exact hterm.validDestinations
   · intro b id hm
     have hget : f.blocks[id]? = some b := by simpa using List.mk_mem_zipIdx_iff_getElem?.mp hm
@@ -829,7 +854,7 @@ theorem LowersFunction.checkBlocks (h : LowersFunction ctx f op) : checkBlocks f
     · obtain rfl := Option.some.inj (hget.symm.trans hb)
       exact ⟨List.pairwise_iff_getElem.mpr fun _ _ _ hj _ h => (h (hnone _ (List.getElem_mem hj))).elim,
         fun ty incoming hi => ((hnone _ hi).symm ▸ (by simp : (some ty : Option LLType) ≠ none)) rfl |>.elim⟩
-    obtain ⟨_, b', _, _, hb', _, ho, ha, _, _, _⟩ := blockSpec b id hm (Nat.ne_of_gt hn)
+    obtain ⟨_, b', hb', _, ho, ha, _⟩ := blockSpec b id hm (Nat.ne_of_gt hn)
     obtain rfl := Option.some.inj (hget.symm.trans hb')
     exact ⟨ho, fun _ _ hi => ha.phiPredEdges hi⟩
 
@@ -1317,31 +1342,36 @@ theorem mapInstTiles {insts : List (ResolvedInst × Nat)}
   | bin => exact LowersInstTile.map hop hi (fun o ho => hd o (List.mem_flatten.mpr ⟨tile, hm, ho⟩))
   | phi => simpa [LowersResolvedInstTile] using congrArg (List.map (totalMap φ)) (show tile = [] from hi)
 
+theorem LowersBlockCode.map {blocks : BlockMap}
+    (h : LowersBlockCode ctx₁ f blocks values index offset src b)
+    (hop : ∀ o o', φ o = some o' → OperationAgrees ctx₁ ctx₂ root φ ρ β o o')
+    (hblock : ∀ b b', β b = some b' → BlockAgrees ctx₁ ctx₂ φ ρ b b') (hb : β b = some b') :
+    LowersBlockCode ctx₂ f (fun i => (blocks i).map (totalMap β))
+      (mappedValues φ β values) index offset src b' := by
+  obtain ⟨_, ⟨tiles, term, hi, ht, rfl⟩, hc⟩ := h
+  obtain ⟨hc', hd⟩ := mapOpChain (hblock _ _ hb) hc
+  refine ⟨_, ⟨tiles.map (List.map (totalMap φ)), term.map (totalMap φ),
+    mapInstTiles hi hop (fun o hm => hd o (by simp [hm])),
+    ht.map hop hblock (fun o hm => hd o (by simp [hm])), rfl⟩, ?_⟩
+  simpa [List.map_flatten, List.map_append] using hc'
+
 theorem LowersBlock.map {id : BlockId} {blocks : BlockMap}
     (h : LowersBlock ctx₁ f blocks values id b)
     (hop : ∀ o o', φ o = some o' → OperationAgrees ctx₁ ctx₂ root φ ρ β o o')
     (hblock : ∀ b b', β b = some b' → BlockAgrees ctx₁ ctx₂ φ ρ b b') (hb : β b = some b') :
     LowersBlock ctx₂ f (fun i => (blocks i).map (totalMap β)) (mappedValues φ β values) id b' := by
-  obtain ⟨src, tiles, term, hs, he, ho, ha, hi, ht, hc⟩ := h
-  obtain ⟨hc', hd⟩ := mapOpChain (hblock _ _ hb) hc
-  refine ⟨src, tiles.map (List.map (totalMap φ)), term.map (totalMap φ), hs, by simp [he, totalMap, hb],
-    ho, ha.map hop hblock hb, mapInstTiles hi hop (fun o hm => hd o (by simp [hm])),
-    ht.map hop hblock (fun o hm => hd o (by simp [hm])), ?_⟩
-  simpa [List.map_flatten, List.map_append] using hc'
+  obtain ⟨src, hs, he, ho, ha, hc⟩ := h
+  exact ⟨src, hs, by simp [he, totalMap, hb], ho, ha.map hop hblock hb, hc.map hop hblock hb⟩
 
 theorem LowersEntry.map {blocks : BlockMap}
     (h : LowersEntry ctx₁ f blocks values b)
     (hop : ∀ o o', φ o = some o' → OperationAgrees ctx₁ ctx₂ root φ ρ β o o')
     (hblock : ∀ b b', β b = some b' → BlockAgrees ctx₁ ctx₂ φ ρ b b') (hb : β b = some b') :
     LowersEntry ctx₂ f (fun i => (blocks i).map (totalMap β)) (mappedValues φ β values) b' := by
-  obtain ⟨src, tiles, term, hs, he, ha, hp, ho, hi, ht, hc⟩ := h
-  obtain ⟨hc', hd⟩ := mapOpChain (hblock _ _ hb) hc
+  obtain ⟨src, hs, he, ha, hp, ho, hc⟩ := h
   have htypes := (hblock _ _ hb).2.2.1.symm
-  refine ⟨src, tiles.map (List.map (totalMap φ)), term.map (totalMap φ), hs, by simp [he, totalMap, hb],
-    htypes.trans ha, fun i => ?_, ho, mapInstTiles hi hop (fun o hm => hd o (by simp [hm])),
-    ht.map hop hblock (fun o hm => hd o (by simp [hm])), by simpa [List.map_flatten, List.map_append] using hc'⟩
+  refine ⟨src, hs, by simp [he, totalMap, hb], htypes.trans ha, fun i => ?_, ho, hc.map hop hblock hb⟩
   simp [mappedValues, hp, ← mappedBlockArguments (φ := φ) htypes hb]
-
 
 theorem LowersFunction.map (h : LowersFunction ctx₁ f o)
     (hop : ∀ o o', φ o = some o' → OperationAgrees ctx₁ ctx₂ root φ ρ β o o')

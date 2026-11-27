@@ -63,7 +63,7 @@ theorem instTile_typed (h : ResolvesList (LowersResolvedInstTile ctx values) ins
 theorem LowersFunction.specTyped (hentry : LowersEntry ctx f body values entry)
     (hblocks : ∀ i dst, i ≠ 0 → body i = some dst → LowersBlock ctx f body values i dst)
     (hbody : ∀ i, i < f.blocks.size → ∃ dst, body i = some dst) : SpecTyped ctx.raw f values := by
-  obtain ⟨src, tiles, _, hs, _, ha, hp, hnone, hi, _⟩ := hentry
+  obtain ⟨src, hs, _, ha, hp, hnone, _, ⟨tiles, _, hi, _⟩, _⟩ := hentry
   rintro (i | i) ty v hty hv
   · have ht := functionValues_param_type (groups := []) (i := i) ha
     rw [functionValues_param ha, ← hp, hv, hty] at ht; simpa using ht
@@ -76,7 +76,7 @@ theorem LowersFunction.specTyped (hentry : LowersEntry ctx f body values entry)
       | bin bin => cases bin; exact instTile_typed hi (by simpa using hm) hv
       | phi => exact absurd (hnone _ (List.fst_mem_of_mem_zipIdx hm)) (by simp [ResolvedInst.phiType])
     · obtain ⟨dst, hd⟩ := hbody k (Array.getElem?_eq_some_iff.mp hk').1
-      obtain ⟨src', _, _, hs', _, _, hargs, htiles, _⟩ := hblocks k dst (Nat.pos_iff_ne_zero.mp hpos) hd
+      obtain ⟨src', hs', _, _, hargs, _, ⟨_, _, htiles, _⟩, _⟩ := hblocks k dst (Nat.pos_iff_ne_zero.mp hpos) hd
       obtain rfl : b = src' := by simp_all
       cases x with
       | bin bin => cases bin; exact instTile_typed htiles hm hv
@@ -86,11 +86,10 @@ theorem term_tile (hentry : LowersEntry ctx f body values entry)
     (hblocks : ∀ i dst, i ≠ 0 → body i = some dst → LowersBlock ctx f body values i dst)
     (hbody : ∀ i, i < f.blocks.size → ∃ dst, body i = some dst) (hs : f.blocks[src]? = some b) :
     ∃ tile, LowersTerminatorTile ctx f body values src b.terminator tile := by
-  rcases Nat.eq_zero_or_pos src with rfl | hpos
-  · obtain ⟨_, _, tile, he, _, _, _, _, _, ht, _⟩ := hentry; cases hs.symm.trans he; exact ⟨tile, ht⟩
-  · obtain ⟨dst, hd⟩ := hbody src (Array.getElem?_eq_some_iff.mp hs).1
-    obtain ⟨_, _, tile, he, _, _, _, _, ht, _⟩ := hblocks src dst (Nat.pos_iff_ne_zero.mp hpos) hd
-    cases hs.symm.trans he; exact ⟨tile, ht⟩
+  obtain ⟨dst, hd⟩ := hbody src (Array.getElem?_eq_some_iff.mp hs).1
+  obtain ⟨_, he, hc⟩ := blockCode_of hentry hblocks hd
+  cases hs.symm.trans he
+  exact hc.terminator
 
 theorem term_edge (h : LowersTerminatorTile ctx f blocks values src t tile) (hd : dst ∈ t.successors) :
     ∃ p args, LowersEdge ctx f blocks values src dst p args := by

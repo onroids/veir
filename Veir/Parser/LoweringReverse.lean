@@ -540,7 +540,7 @@ theorem LowersFunction.shape (h : LowersFunction ctx f op) :
           { inputs := f.header.params.toArray.map (fun p => (lowerType p.ty).val)
             outputs := #[(lowerType f.header.retType).val] } defaultFuncExtra) ∧
       region.BlockChain ctx.raw body ∧ FunctionShape ctx f body entry values := by
-  obtain ⟨hv, region, body, entry, values, hm, hc, hs, he, ⟨src₀, tiles₀, tt₀, hs₀, hb₀, hty, hpar, hnp, hi₀, ht₀, ho₀⟩, hb⟩ := h
+  obtain ⟨hv, region, body, entry, values, hm, hc, hs, he, ⟨src₀, hs₀, hb₀, hty, hpar, hnp, ops₀, hcode₀, ho₀⟩, hb⟩ := h
   refine ⟨region, body, entry, values, hm, hc, hv, ?_, hs, he, hpar, hty, fun i src hsrc => ?_⟩
   · exact List.nodup_iff_eq_of_getElem_eq.mpr fun i j hi hj he =>
       Classical.byContradiction fun hne => RegionPtr.BlockChain_array_injective hc i j (by simpa using hi)
@@ -548,13 +548,13 @@ theorem LowersFunction.shape (h : LowersFunction ctx f op) :
   by_cases hi : i = 0
   · subst hi
     cases hs₀.symm.trans hsrc
-    exact ⟨entry, _, hb₀, ho₀, ⟨tiles₀, tt₀, by simpa [blockOffset] using hi₀, ht₀, rfl⟩, fun _ => hnp,
+    exact ⟨entry, ops₀, hb₀, ho₀, by simpa [blockOffset] using hcode₀, fun _ => hnp,
       fun h => absurd rfl h⟩
   · obtain ⟨b, hbi⟩ : ∃ b, body[i]? = some b := Option.isSome_iff_exists.mp
       (by simp [hs, (Array.getElem?_eq_some_iff.mp hsrc).1])
-    obtain ⟨src', tiles, tt, hs', hb', hp, ha, hti, htt, ho⟩ := hb i b hi hbi
+    obtain ⟨src', hs', hb', hp, ha, ops, hcode, ho⟩ := hb i b hi hbi
     cases hs'.symm.trans hsrc
-    exact ⟨b, _, hbi, ho, ⟨tiles, tt, hti, htt, rfl⟩, fun h => absurd h hi, fun _ => ⟨hp, ha⟩⟩
+    exact ⟨b, ops, hbi, ho, hcode, fun h => absurd h hi, fun _ => ⟨hp, ha⟩⟩
 
 theorem pairwise_of_none {xs : List (ResolvedInst × Nat)} (h : ∀ x ∈ xs, x.1.phiType = none) :
     xs.Pairwise fun a b => b.1.phiType ≠ none → a.1.phiType ≠ none := by
