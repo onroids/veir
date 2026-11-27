@@ -1,4 +1,5 @@
 import Veir.Parser.LLVMAST
+import Veir.Parser.ResolvesList
 import Std.Data.String.ToNat
 
 /-! Resolved LLVM functions and declarative name resolution for the integer fragment. -/
@@ -45,11 +46,6 @@ inductive ResolvesBinInst (values : NameEnv) :
   | bin : ResolvesValue values lhs lhs' →
       ResolvesValue values rhs rhs' →
       ResolvesBinInst values ⟨op, ty, lhs, rhs⟩ (.bin op ty lhs' rhs')
-
-/-- Pointwise resolution of equally long lists. -/
-inductive ResolvesList (R : α → β → Prop) : List α → List β → Prop where
-  | nil : ResolvesList R [] []
-  | cons : R a b → ResolvesList R as bs → ResolvesList R (a :: as) (b :: bs)
 
 abbrev BlockId := Nat
 
@@ -138,15 +134,6 @@ theorem resolveBinInst_complete (env : NameEnv) (inst : BinInst) (r : ResolvedBi
     ResolvesBinInst env inst r → resolveBinInst env inst = some r := by
   rintro ⟨hl, hr⟩
   simp [resolveBinInst, resolveValue_complete _ _ _ hl, resolveValue_complete _ _ _ hr]
-
-theorem resolvesList_mapM_iff (f : α → Option β) (R : α → β → Prop)
-    (h : ∀ a b, f a = some b ↔ R a b) (xs : List α) (ys : List β) :
-    xs.mapM f = some ys ↔ ResolvesList R xs ys := by
-  induction xs generalizing ys with
-  | nil => cases ys <;> simp [ResolvesList.nil]; grind [ResolvesList]
-  | cons x xs ih =>
-    cases ys <;> simp [List.mapM_cons, Option.bind_eq_some_iff]
-    all_goals grind [ResolvesList]
 
 abbrev LabelEnv := String → Option BlockId
 
@@ -242,7 +229,7 @@ theorem resolveInst_iff (labels : LabelEnv) (values : NameEnv) (i : Inst) (r : R
     resolveInst labels values i = some r ↔ ResolvesInst labels values i r := by
   cases i <;>
     simp only [resolveInst, Functor.map, Option.map_eq_some_iff,
-      resolvesList_mapM_iff _ _ (resolveIncoming_iff labels values _)] <;>
+      ResolvesList.mapM_iff _ _ (resolveIncoming_iff labels values _)] <;>
     grind [ResolvesInst, resolveBinInst_sound, resolveBinInst_complete]
 
 theorem resolveTerminator_iff (labels : LabelEnv) (values : NameEnv) (retType : LLType)
@@ -257,20 +244,20 @@ theorem resolveBlock_iff (labels : LabelEnv) (values : NameEnv) (retType : LLTyp
     resolveBlock labels values retType b = some r ↔ ResolvesBlock labels values retType b r := by
   cases r
   simp [resolveBlock, ResolvesBlock, Option.bind_eq_some_iff, resolveTerminator_iff,
-    resolvesList_mapM_iff _ _ (fun (i : Instruction) => resolveInst_iff labels values i.inst)] <;> grind
+    ResolvesList.mapM_iff _ _ (fun (i : Instruction) => resolveInst_iff labels values i.inst)] <;> grind
 
 theorem resolveFunction_iff (f : FuncDef) (r : ResolvedFunction) :
     resolveFunction f = some r ↔ ResolvesFunction f r := by
   cases r
   simp [resolveFunction, ResolvesFunction, guard, Option.bind_eq_some_iff,
-    resolvesList_mapM_iff _ _ (resolveBlock_iff _ _ _), eq_comm (a := f.header),
+    ResolvesList.mapM_iff _ _ (resolveBlock_iff _ _ _), eq_comm (a := f.header),
     ← Array.toList_inj, and_left_comm]
 
 theorem resolveModule_iff (m : Module) (r : ResolvedModule) :
     resolveModule m = some r ↔ ResolvesModule m r := by
   cases r
   simp [resolveModule, ResolvesModule, Option.map_eq_some_iff,
-    resolvesList_mapM_iff _ _ resolveFunction_iff]
+    ResolvesList.mapM_iff _ _ resolveFunction_iff]
 
 def ResolvedTerminator.successors : ResolvedTerminator → List BlockId
   | .ret _ => []

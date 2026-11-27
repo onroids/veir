@@ -33,7 +33,7 @@ theorem binTile_typed (h : LowersResolvedInstTile ctx values (.bin (.bin opc ty 
 
 theorem LowersBlockArgs.typed {id : BlockId} (h : LowersBlockArgs ctx values f id insts dst)
     (hi : (.phi ty incoming, i) ∈ insts) (hv : values (.inst i) = some v) : typeOf ctx v = lowerType ty := by
-  obtain ⟨_, _, _, he, ht, hd, _⟩ := resolvesList_mem_left h
+  obtain ⟨_, -, _, _, he, ht, hd, _⟩ := ResolvesList.mem_left h
     (List.mem_filter.mpr ⟨hi, by simp [ResolvedInst.phiType]⟩)
   cases he; cases hv.symm.trans hd; exact ht
 
@@ -58,7 +58,7 @@ def SpecTyped (ctx : IRContext OpCode) (f : ResolvedFunction) (values : ValueMap
 theorem instTile_typed (h : ResolvesList (LowersResolvedInstTile ctx values) insts tiles)
     (hm : (.bin (.bin opc ty l r), i) ∈ insts) (hv : values (.inst i) = some v) :
     typeOf ctx.raw v = lowerType ty :=
-  have ⟨_, ht⟩ := resolvesList_mem_left h hm; binTile_typed ht hv
+  have ⟨_, _, ht⟩ := ResolvesList.mem_left h hm; binTile_typed ht hv
 
 theorem LowersFunction.specTyped (hentry : LowersEntry ctx f body values entry)
     (hblocks : ∀ i dst, i ≠ 0 → body i = some dst → LowersBlock ctx f body values i dst)
@@ -110,7 +110,7 @@ theorem LowersEdge.ref_typed {id : ValueId} (h : LowersEdge ctx f blocks values 
     ∃ v, values id = some v ∧ typeOf ctx.raw v = lowerType ty := by
   obtain ⟨_, _, block, he, hr⟩ := h
   cases ht.symm.trans he
-  obtain ⟨arg, ⟨input, hin, hop⟩, hty⟩ := resolvesList_mem_left hr
+  obtain ⟨arg, -, ⟨input, hin, hop⟩, hty⟩ := ResolvesList.mem_left hr
     (List.mem_filter.mpr ⟨hp, by simp [ResolvedInst.phiType]⟩)
   cases ha _ hin _ hi rfl
   exact ⟨_, hop.1, by simpa [ResolvedInst.phiType] using hty.symm⟩
@@ -454,16 +454,10 @@ def PlanReady (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : Array 
   p.block.InBounds ctx.raw ∧ ResolvesList (BinaryAllocated ctx) p.insts ops ∧
     (∀ i ∈ p.insts, OperandsDefined values i) ∧ TermReady ctx f blocks values p.terminator.1 p.terminator.2
 
-theorem resolvesList_zip (h : ResolvesList R xs ys) :
-    (∀ p ∈ xs.zip ys, R p.1 p.2) ∧ (xs.zip ys).map Prod.snd = ys := by
-  induction h with
-  | nil => simp
-  | cons hr _ ih => exact ⟨by simpa [hr] using ih.1, by simp [ih.2]⟩
-
 theorem PlanReady.frame {blocks : Array BlockPtr} (h : PlanReady ctx f blocks values p ops)
     (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ o ∈ ops, o ∉ ws)
     (hv : ∀ id v, values id = some v → v.InBounds ctx.raw) : PlanReady ctx' f blocks values p ops :=
-  ⟨hf.bounds (.block _) h.1, resolvesList_transfer h.2.1 fun _ _ hm ha => ha.frame hf (hw _ hm),
+  ⟨hf.bounds (.block _) h.1, ResolvesList.imp_right h.2.1 fun _ _ hm ha => ha.frame hf (hw _ hm),
     h.2.2.1, h.2.2.2.frame hf hv⟩
 
 theorem plan_total {blocks : Array BlockPtr} (hs : AllocationSafe ctx.raw)
@@ -473,9 +467,10 @@ theorem plan_total {blocks : Array BlockPtr} (hs : AllocationSafe ctx.raw)
       lowerTerminator f blocks (lookupValue values) p.block p.terminator.1 p.terminator.2).run ctx =
         .ok ((), ctx') ∧ AllocationSafe ctx'.raw ∧ LoweringFrame ctx ctx' ops [p.block] [] := by
   obtain ⟨hb, ha, hd, ht⟩ := hp
-  obtain ⟨hz, hm⟩ := resolvesList_zip ha
+  have hz {p} (hp) := ha.rel_of_mem_zip (p := p) hp
+  have hm := ha.zip_snd
   obtain ⟨c, h₁, hs, hf⟩ := wireList_total hs hb hv
-    (fun x hx => ⟨hz x hx, hd _ (List.of_mem_zip hx).1⟩) (by rw [hm]; exact hn)
+    (fun x hx => ⟨hz hx, hd _ (List.of_mem_zip hx).1⟩) (by rw [hm]; exact hn)
   have hv' id v h := hf.bounds (.value v) (hv id v h)
   obtain ⟨d, h₂, hs, hg⟩ := term_total hs (hf.bounds (.block _) hb) hv' (ht.frame hf hv)
   exact ⟨d, lowerM_bind_ok.mpr ⟨(), c, h₁, h₂⟩, hs,
@@ -514,8 +509,8 @@ theorem allocGroups_spec {plans : List Plan} {groups : List (List OperationPtr)}
     obtain ⟨ops, c, ho, tail, d, hd, rfl, rfl⟩ := h
     obtain ⟨hf, ha, hn, hnew⟩ := allocateBinaryList_spec ho
     obtain ⟨hg, hs, hnodup, hnew'⟩ := ih hd
-    have hin o (hm : o ∈ ops) : o.InBounds c.raw := (resolvesList_right_member ha hm).choose_spec.inBounds
-    refine ⟨hf.trans hg, .cons (resolvesList_transfer ha fun _ _ _ h => h.frame hg (by simp)) hs,
+    have hin o (hm : o ∈ ops) : o.InBounds c.raw := (ResolvesList.mem_right ha hm).choose_spec.2.inBounds
+    refine ⟨hf.trans hg, .cons (ResolvesList.imp_right ha fun _ _ _ h => h.frame hg (by simp)) hs,
       List.nodup_append.mpr ⟨hn, hnodup, fun a ha b hb he => hnew' b hb (he ▸ hin a ha)⟩, ?_⟩
     simp only [List.flatten_cons, List.mem_append]
     exact fun o ho => ho.elim (hnew o) fun hm hi => hnew' o hm (hf.bounds (.operation o) hi)
@@ -534,7 +529,8 @@ theorem lowerBlocks_total {plans : List Plan} {V : List (List OperationPtr) → 
     (fun c => AllocationSafe c.raw) (fun p _ hs => have ⟨c, o, h, hs⟩ := allocateBinaryList_total hs; ⟨o, c, h, hs⟩) hs
   obtain ⟨hf, hr, hn, _⟩ := allocGroups_spec ha
   obtain ⟨hv, hp⟩ := hready groups c hf hr
-  obtain ⟨hz, hm⟩ := resolvesList_zip hr
+  have hz {p} (hp) := hr.rel_of_mem_zip (p := p) hp
+  have hm := hr.zip_snd
   obtain ⟨d, hl, hs, _⟩ := forIn_total (ctx := c) (xs := plans.zip groups) (g := fun x _ => match x with
       | (p, ops) => do
         (p.insts.zip ops).forM (wireBinary (lookupValue (V groups)) p.block)
@@ -549,7 +545,7 @@ theorem lowerBlocks_total {plans : List Plan} {V : List (List OperationPtr) → 
       refine ⟨e, lowerM_bind_ok.mpr ⟨(), c₁, h₁, lowerM_bind_ok.mpr ⟨(), e, h₂, rfl⟩⟩, hs,
         fun i v h => hf.bounds (.value v) (hv i v h), fun x hx => (hp x (List.mem_cons_of_mem _ hx)).frame hf
           (fun o ho hm => hdisj o hm o (List.mem_flatMap.mpr ⟨x, hx, ho⟩) rfl) hv, hn₂⟩)
-    ⟨hs, hv, fun x hx => have ⟨hb, hd, ht⟩ := hp x.1 (List.of_mem_zip hx).1; ⟨hb, hz x hx, hd, ht⟩,
+    ⟨hs, hv, fun x hx => have ⟨hb, hd, ht⟩ := hp x.1 (List.of_mem_zip hx).1; ⟨hb, hz hx, hd, ht⟩,
       by rw [List.flatMap_def, hm]; exact hn⟩
   exact ⟨d, lowerM_bind_ok.mpr ⟨groups, c, ha, lowerM_bind_ok.mpr ⟨⟨⟩, d, hl, rfl⟩⟩, hs⟩
 
@@ -606,10 +602,10 @@ theorem functionValues_facts {c : WfIRContext OpCode} {body : List (ResolvedBloc
     · rw [functionValues_param he] at h
       exact BlockPtr.getArguments!_inBounds c.wellFormed.inBounds hb (Array.mem_of_getElem? h)
     · obtain ⟨_, _, _, hz, hv⟩ := by simpa using Array.mem_of_getElem? h
-      exact ((resolvesList_zip hd).1 _ hz).2 v hv
+      exact (hd.rel_of_mem_zip hz).2 v hv
   · cases id
     · rw [functionValues_param_type he, hty]; rfl
-    · rw [functionValues_inst_type hf (resolvesList_transfer hd fun _ _ _ h => h.1), hty]; rfl
+    · rw [functionValues_inst_type hf (ResolvesList.imp_right hd fun _ _ _ h => h.1), hty]; rfl
 
 /-- The function's blocks exist with the signatures the lowering gives them. -/
 structure Created (c : WfIRContext OpCode) (f : ResolvedFunction) (entry : BlockPtr)
@@ -681,24 +677,6 @@ theorem operandsDefined {k : Nat} {b : ResolvedBlock} (hv : ValidResolvedFunctio
       | (obtain ⟨ty, h⟩ := valid_ref hval.1; obtain ⟨_, h', _⟩ := hT _ _ h; simp [h'])
       | (obtain ⟨ty, h⟩ := valid_ref hval.2; obtain ⟨_, h', _⟩ := hT _ _ h; simp [h'])
 
-theorem resolvesList_of_map {g : α → γ} (h : ResolvesList R (xs.map g) ys) :
-    ResolvesList (fun x y => R (g x) y) xs ys := by
-  induction xs generalizing ys with
-  | nil => cases h; exact .nil
-  | cons x xs ih => cases h with | cons hr ht => exact .cons hr (ih ht)
-
-theorem resolvesList_transfer_mem (h : ResolvesList R xs ys)
-    (ht : ∀ x y, x ∈ xs → R x y → S x y) : ResolvesList S xs ys := by
-  induction h with
-  | nil => exact .nil
-  | cons hr _ ih => exact .cons (ht _ _ List.mem_cons_self hr) (ih fun x y hm => ht x y (List.mem_cons_of_mem _ hm))
-
-theorem resolvesList_zipIdx {xs : List α} (h : ResolvesList (fun x y => R x.1 y) (xs.zipIdx k) ys) :
-    ResolvesList R xs ys := by
-  induction xs generalizing k ys with
-  | nil => cases h; exact .nil
-  | cons x xs ih => cases h with | cons hr ht => exact .cons hr (ih ht)
-
 /-- The block plans built by `lowerFunction`. -/
 def plansOf (f : ResolvedFunction) (blocks : Array BlockPtr) : List Plan :=
   (f.blocks.toList.zip blocks.toList).zipIdx.map fun ((b, block), id) =>
@@ -728,7 +706,7 @@ theorem allocatedValues {blocks : Array BlockPtr} (hc : Created c f entry blocks
   have hbody : ResolvesList (fun (b, block) ops =>
       (blockDefinitions block 0 b.insts ops).map (typeOf c.raw) = b.insts.map (lowerType ∘ instructionType) ∧
         ∀ v ∈ blockDefinitions block 0 b.insts ops, v.InBounds c.raw) (f.blocks.toList.zip blocks.toList) groups :=
-    resolvesList_zipIdx (resolvesList_transfer_mem (resolvesList_of_map hr)
+    ResolvesList.of_zipIdx (ResolvesList.imp_left (ResolvesList.map_left_iff.mp hr)
     fun ⟨⟨b, block⟩, k⟩ _ hm ha => have ⟨hs, hd⟩ := zipIdx_get hm; defs_facts ha fun _ _ hj => blockArgs_ready hc hck hs hd hj)
   exact functionValues_facts (hc.bounds _ (Array.mem_of_getElem? hc.first)) hc.entryArgs
     (List.map_fst_zip (by simp [hc.size])) hbody
@@ -803,17 +781,6 @@ theorem createBlocks_ok
     obtain ⟨hf, hl⟩ := ih hs
     exact ⟨hg.trans hf, .cons ⟨hf.bounds (.block b) hi, (hf.arguments b hi).trans ht⟩ hl⟩
 
-theorem resolvesList_lookup (h : ResolvesList R xs ys) :
-    xs.length = ys.length ∧ ∀ (i : Nat) x y, xs[i]? = some x → ys[i]? = some y → R x y := by
-  induction h with
-  | nil => simp
-  | cons hr _ ih =>
-    refine ⟨by simp [ih.1], ?_⟩
-    intro i x y hx hy
-    cases i with
-    | zero => simp at hx hy; cases hx; cases hy; exact hr
-    | succ i => exact ih.2 i x y (by simpa using hx) (by simpa using hy)
-
 theorem created_of_tail {tail : List BlockPtr}
     (he : f.blocks[0]? = some entrySrc)
     (hb : entry.InBounds ctx.raw)
@@ -822,15 +789,15 @@ theorem created_of_tail {tail : List BlockPtr}
       p.getArgumentTypes! ctx.raw = (b.insts.filterMap (fun i => i.phiType.map lowerType)).toArray)
       (f.blocks.toList.drop 1) tail) : Created ctx f entry (entry :: tail).toArray := by
   have h0 : 0 < f.blocks.size := (Array.getElem?_eq_some_iff.mp he).1
-  have hlen := (resolvesList_lookup hl).1
+  have hlen := hl.length_eq
   refine ⟨by simp at hlen ⊢; omega, rfl, ?_, ht, ?_⟩
   · intro b hm
     simp only [List.mem_toArray, List.mem_cons] at hm
-    exact hm.elim (fun h => h ▸ hb) (fun h => (resolvesList_right_member hl h).choose_spec.1)
+    exact hm.elim (fun h => h ▸ hb) (fun h => (ResolvesList.mem_right hl h).choose_spec.2.1)
   · intro k b p hk hs hd
     rcases k with _ | k
     · contradiction
-    exact (resolvesList_lookup hl).2 k b p (by simpa [List.getElem?_drop, Nat.add_comm] using hs)
+    exact hl.getElem? (by simpa [List.getElem?_drop, Nat.add_comm] using hs)
       (by simpa using hd) |>.2
 
 theorem lowerFunction_total_of_checks (hs : AllocationSafe ctx.raw) (hb : parent.InBounds ctx.raw)
@@ -892,7 +859,7 @@ theorem lowerFunctions_total (hs : AllocationSafe ctx.raw) (hb : parent.InBounds
     (h : ResolvesList (LowersFunction specCtx) fs ops) :
     ∃ ctx', (fs.forM fun f => do let _ ← lowerFunction parent f).run ctx = .ok ((), ctx') :=
   lowerFunctions_total_of_checks hs hb fun _ hf =>
-    let ⟨_, h⟩ := resolvesList_mem_left h hf
+    let ⟨_, _, h⟩ := ResolvesList.mem_left h hf
     ⟨h.1, h.checkBlocks, LowersFunction.typed h⟩
 
 end Complete
@@ -924,7 +891,7 @@ theorem lowerModule_total (h : LowersModule ctx m root) :
     ∃ ctx₂ root₂, lowerModule m = .ok (ctx₂, root₂) := by
   obtain ⟨_, _, _, _, _, _, _, hfs⟩ := h
   exact lowerModule_total_of_checks fun f hf =>
-    let ⟨_, h⟩ := resolvesList_mem_left hfs hf
+    let ⟨_, _, h⟩ := ResolvesList.mem_left hfs hf
     ⟨h.1, h.checkBlocks, Complete.LowersFunction.typed h⟩
 
 theorem WellFormedResolvedFunction.block {f : ResolvedFunction} (h : WellFormedResolvedFunction f)
