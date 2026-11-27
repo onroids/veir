@@ -333,11 +333,9 @@ theorem blockArgs_agree {insts : List (ResolvedInst × Nat)}
     (h₁ : LowersBlockArgs ctx₁.raw values₁ f k insts d₁) (h₂ : LowersBlockArgs ctx₂.raw values₂ f k insts d₂)
     (hβ : β d₁ = some d₂) (hm : (.phi ty inc, i) ∈ insts) (hv₁ : values₁ (.inst i) = some v₁)
     (hv₂ : values₂ (.inst i) = some v₂) : renameValue? φ β v₁ = some v₂ := by
-  obtain ⟨phis, hf₁, hr₁⟩ := h₁; obtain ⟨_, hf₂, hr₂⟩ := h₂
-  obtain rfl := (FilterRel.eq_filter hf₂).trans (FilterRel.eq_filter hf₁).symm
-  obtain ⟨_, hp, rfl, _⟩ := hf₁.mem_of_matches hm ⟨_, rfl, by simp [ResolvedInst.phiType]⟩
   obtain ⟨_, _, ⟨_, _, _, _, ha₁, _⟩, ⟨_, _, _, _, ha₂, _⟩, hr⟩ :=
-    resolves_member3 hr₁ hr₂ (args_paired hβ ((resolves_length hr₁).symm.trans (resolves_length hr₂))) hp
+    resolves_member3 h₁ h₂ (args_paired hβ ((resolves_length h₁).symm.trans (resolves_length h₂)))
+      (List.mem_filter.mpr ⟨hm, by simp [ResolvedInst.phiType]⟩)
   cases hv₁.symm.trans ha₁; cases hv₂.symm.trans ha₂; exact hr
 
 theorem binResult_agree {blocks₁ blocks₂ : BlockMap}
@@ -527,7 +525,7 @@ theorem instTile_inner (h : LowersResolvedInstTile ctx values (inst, i) t) : ∀
 
 theorem argOps_inner {blocks : BlockMap} (h : LowersEdge ctx f blocks values src dst b args) :
     ∀ o ∈ argOps args, Inner ctx o := by
-  obtain ⟨_, _, _, _, _, _, hr⟩ := h
+  obtain ⟨_, _, _, _, hr⟩ := h
   obtain ⟨_, _, ho⟩ := phiArgs_inputs hr
   intro o hm
   obtain ⟨arg, ha, hm⟩ := List.mem_flatMap.mp hm
