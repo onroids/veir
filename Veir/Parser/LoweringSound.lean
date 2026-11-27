@@ -19,12 +19,11 @@ theorem createRegion_frame (h : WfRewriter.createRegion ctx = some (ctx', region
   have hr := createRegion_raw h
   have hn := WfRewriter.createRegion_new_not_inBounds h
   refine ⟨fun p hp => (WfRewriter.createRegion_genericPtr_mono (ptr := p) h).mpr (.inl hp),
-    fun v hv => ?_, fun b hb => ?_, fun _ hm => ?_, fun _ hm => ?_, fun o ho _ => ?_,
+    fun v hv => ?_, fun b hb => ?_, fun _ hm => ?_, fun o ho _ => ?_,
     fun _ hc => BlockPtr.opChain_rewriter_createRegion hc hr, fun _ hc => ?_⟩
   · cases v <;> grind (gen := 20) [OperationPtr.getProperties!]
   · apply Array.ext <;> grind (gen := 20) [OperationPtr.getProperties!]
   · simp only [MatchesOp, Prod.mk.injEq] at hm ⊢; refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> grind (gen := 20) [OperationPtr.getProperties!]
-  · simp only [MatchesTermOp, Prod.mk.injEq] at hm ⊢; refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> grind (gen := 20) [OperationPtr.getProperties!]
   · grind
   · apply RegionPtr.blockChain_unchanged hc <;> grind (gen := 20) [OperationPtr.getProperties!]
 
@@ -33,7 +32,7 @@ theorem createBlock_frame
     LoweringFrame ctx ctx' [] [] [r] := by
   have hr := createBlock_raw h
   have hg := Complete.wfCreateBlock_spec h
-  refine ⟨hg.1.bounds, fun v hv => ?_, hg.1.arguments, fun _ hm => hm.createBlock h, fun _ hm => ?_,
+  refine ⟨hg.1.bounds, fun v hv => ?_, hg.1.arguments, fun _ hm => hm.createBlock h,
     fun o ho _ => ?_, fun _ hc => BlockPtr.opChain_rewriter_createBlock hc hr, fun {other bs} hn hc => ?_⟩
   all_goals unfold Rewriter.createBlock at hr
   all_goals simp only [Option.bind_eq_bind, Option.bind] at hr
@@ -41,9 +40,6 @@ theorem createBlock_frame
   all_goals split at hr <;> try contradiction
   all_goals obtain ⟨rfl, rfl⟩ := (by simpa only [Option.some.injEq, Prod.mk.injEq] using hr : _ ∧ _)
   · cases v <;> grind (gen := 20) [OperationPtr.getProperties!]
-  · simp only [MatchesTermOp, Prod.mk.injEq, OperationPtr.getSuccessors!_def] at hm ⊢
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals grind (gen := 20) [OperationPtr.getProperties!, OperationPtr.getSuccessor!_def]
   · grind
   · rename_i middle fresh halloc _ _ hinsert
     let before := Rewriter.initBlockArguments middle fresh ts
@@ -252,7 +248,7 @@ theorem frameEdge {blocks : BlockMap}
 
 theorem MatchesTermOp.operands_inBounds {code : Llvm} {props : propertiesOf code}
     (h : MatchesTermOp ctx op code args bs props) : ∀ v ∈ args, v.InBounds ctx.raw := by
-  have he : op.getOperands! ctx.raw = args := by grind [MatchesTermOp]
+  have he : op.getOperands! ctx.raw = args := by grind [MatchesOp]
   exact he ▸ fun v hv => OperationPtr.getOperands!_inBounds ctx.wellFormed.inBounds h.1 hv
 
 theorem frameTerminator {blocks : BlockMap} {term : ResolvedTerminator}

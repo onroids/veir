@@ -140,11 +140,12 @@ variable (ctx : WfIRContext OpCode)
 def MatchesOp (op : OperationPtr)
     {Dialect : Type} [HasOpInfo Dialect] [HasDialect OpCode Dialect]
     (opcode : Dialect) (types : Array TypeAttr) (operands : Array ValuePtr)
-    (regions : Array RegionPtr) (properties : propertiesOf opcode) (attrs : DictionaryAttr := .empty) : Prop :=
+    (regions : Array RegionPtr) (properties : propertiesOf opcode) (attrs : DictionaryAttr := .empty)
+    (successors : Array BlockPtr := #[]) : Prop :=
   op.InBounds ctx.raw ∧ op.getProperties! ctx.raw opcode = properties ∧
   (op.getOpType! ctx.raw, op.getResultTypes! ctx.raw, op.getOperands! ctx.raw,
-    op.getRegions! ctx.raw, op.getNumSuccessors! ctx.raw, op.getAttributes! ctx.raw) =
-  (ofDialect OpCode opcode, types, operands, regions, 0, attrs)
+    op.getRegions! ctx.raw, op.getSuccessors! ctx.raw, op.getAttributes! ctx.raw) =
+  (ofDialect OpCode opcode, types, operands, regions, successors, attrs)
 
 def binOpcode : BinOp → Llvm
   | .and => .and
@@ -459,12 +460,10 @@ theorem functionValues_param_type {ctx : IRContext OpCode}
     simpa [BlockPtr.getArguments!, hs, hi, ResolvedFunction.valueType, typeOf] using hg
   · simp [BlockPtr.getArguments!, hs, hi, ResolvedFunction.valueType]
 
-def MatchesTermOp (ctx : WfIRContext OpCode) (op : OperationPtr) (code : Llvm)
+/-- A terminator is an operation with no results or regions and explicit successors. -/
+abbrev MatchesTermOp (ctx : WfIRContext OpCode) (op : OperationPtr) (code : Llvm)
     (args : Array ValuePtr) (successors : Array BlockPtr) (props : propertiesOf code) : Prop :=
-  op.InBounds ctx.raw ∧ op.getProperties! ctx.raw code = props ∧
-  (op.getOpType! ctx.raw, op.getResultTypes! ctx.raw, op.getOperands! ctx.raw,
-    op.getRegions! ctx.raw, op.getSuccessors! ctx.raw, op.getAttributes! ctx.raw) =
-    (ofDialect OpCode code, #[], args, #[], successors, .empty)
+  MatchesOp ctx op code #[] args #[] props .empty successors
 
 def LowersResolvedInstTile (ctx : WfIRContext OpCode) (values : ValueMap) :
     ResolvedInst × Nat → List OperationPtr → Prop
@@ -899,6 +898,15 @@ theorem opChain_createOp_atEnd
   apply (BlockPtr.operationList_iff_BlockPtr_OpChain (hctx := ctx'.wellFormed) (hblock := hb)).mpr
   simpa [InsertPoint.block!_atEnd_eq, InsertPoint.idxIn_atEnd_eq, hold] using hl
 
+theorem createOp_matches
+    (h : WfRewriter.createOp ctx opcode types operands successors regions properties ip
+      hoper hsucc hregions hins = some (ctx', op)) :
+    MatchesOp ctx' op opcode types operands regions properties .empty successors := by
+  have : op.getRegions! ctx'.raw = regions := by
+    apply Array.ext <;> grind
+  have := WfRewriter.createOp_new_inBounds op h
+  simp only [MatchesOp, Prod.mk.injEq]; simp_getset; grind
+
 theorem emitBranch_sound {code : Llvm} {props : propertiesOf code}
     (h : (emitBranch code operands successors props block).run ctx = .ok ((), ctx'))
     (hb : block.OpChain ctx.raw ops) :
@@ -912,27 +920,29 @@ theorem emitBranch_sound {code : Llvm} {props : propertiesOf code}
   rcases hc : WfRewriter.createOp ctx code #[] operands successors #[] props (some (.atEnd block))
     ho hs (by simp) (by simpa using hi) with _ | ⟨c, op⟩ <;> simp [hc] at h
   obtain rfl : c = ctx' := h
-  refine ⟨op, ?_, opChain_createOp_atEnd hb hc⟩
-  have hr : op.getRegions! c.raw = #[] := by apply Array.ext <;> grind
-  simp only [MatchesTermOp, Prod.mk.injEq]; simp_getset; grind
+  exact ⟨op, createOp_matches hc, opChain_createOp_atEnd hb hc⟩
 
-theorem createOp_matches
-    (h : WfRewriter.createOp ctx opcode types operands #[] regions properties ip
-      hoper hsucc hregions hins = some (ctx', op)) :
-    MatchesOp ctx' op opcode types operands regions properties := by
-  have : op.getRegions! ctx'.raw = regions := by
-    apply Array.ext <;> grind
-  have := WfRewriter.createOp_new_inBounds op h
-  simp only [MatchesOp, Prod.mk.injEq]; simp_getset; grind
+theorem createBlock_raw (h : WfRewriter.createBlock ctx ts ip hi = some (ctx', body)) :
+    Rewriter.createBlock ctx.raw ts ip (by grind) hi = some (ctx'.raw, body) := by
+  unfold WfRewriter.createBlock at h; split at h <;> grind
 
-theorem MatchesOp.createBlock (h : MatchesOp ctx op opcode types operands regions properties attrs)
+theorem MatchesOp.createBlock (h : MatchesOp ctx op opcode types operands regions properties attrs succs)
     (hc : WfRewriter.createBlock ctx ts ip hi = some (ctx', block)) :
-    MatchesOp ctx' op opcode types operands regions properties attrs := by
-  simp only [MatchesOp, Prod.mk.injEq] at h
-  cases ip <;> unfold WfRewriter.createBlock Rewriter.createBlock at hc <;> simp only [Option.bind_eq_bind, Option.bind, pure] at hc
-  all_goals have hr : op.getRegions! ctx'.raw = op.getRegions! ctx.raw := by apply Array.ext <;> grind (gen := 20)
-  all_goals simp only [MatchesOp, Prod.mk.injEq] at *; refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals grind (gen := 20) [OperationPtr.getProperties!, OperationPtr.getAttributes!]
+    MatchesOp ctx' op opcode types operands regions properties attrs succs := by
+  have hr : op.getRegions! ctx'.raw = op.getRegions! ctx.raw := by
+    cases ip <;> unfold WfRewriter.createBlock Rewriter.createBlock at hc <;>
+      simp only [Option.bind_eq_bind, Option.bind, pure] at hc
+    all_goals apply Array.ext <;> grind (gen := 20)
+  have hc := createBlock_raw hc
+  unfold Rewriter.createBlock at hc
+  simp only [Option.bind_eq_bind, Option.bind] at hc
+  split at hc <;> try contradiction
+  cases ip <;> (try split at hc) <;> try contradiction
+  all_goals (try split at hc) <;> try contradiction
+  all_goals try simp only [Option.some.injEq, Prod.mk.injEq] at hc
+  all_goals simp only [MatchesOp, Prod.mk.injEq] at h ⊢
+  all_goals grind (gen := 20) [OperationPtr.getProperties!, OperationPtr.getAttributes!,
+    OperationPtr.getSuccessors!_def, OperationPtr.getSuccessor!_def]
 
 theorem blockChain_singleton {r : RegionPtr} {b : BlockPtr} (hr : r.InBounds ctx.raw)
     (hf : r.getFirstBlock! ctx.raw = some b) (hl : r.getLastBlock! ctx.raw = some b) : r.BlockChain ctx.raw #[b] := by
@@ -940,10 +950,6 @@ theorem blockChain_singleton {r : RegionPtr} {b : BlockPtr} (hr : r.InBounds ctx
   have hinj := RegionPtr.BlockChain_array_injective hb 0 (bs.size - 1)
   have hs : bs = #[b] := by apply Array.ext <;> grind
   simpa [hs] using hb
-
-theorem createBlock_raw (h : WfRewriter.createBlock ctx ts ip hi = some (ctx', body)) :
-    Rewriter.createBlock ctx.raw ts ip (by grind) hi = some (ctx'.raw, body) := by
-  unfold WfRewriter.createBlock at h; split at h <;> grind
 
 theorem createBlock_spec
     (hb : WfRewriter.createBlock ctx ts (some (.atEnd region)) hi = some (ctx', body))
@@ -990,9 +996,9 @@ theorem setAttributes_inBounds (p : GenericPtr) :
 theorem setAttributes_opInBounds (o : OperationPtr) :
     o.InBounds (WfRewriter.setAttributes ctx op a ho).raw ↔ o.InBounds ctx.raw := setAttributes_inBounds (.operation o)
 
-theorem MatchesOp.setAttributes (h : MatchesOp ctx op opcode types operands regions properties attrs)
+theorem MatchesOp.setAttributes (h : MatchesOp ctx op opcode types operands regions properties attrs succs)
     (ho : op.InBounds ctx.raw) :
-    MatchesOp (WfRewriter.setAttributes ctx op a ho) op opcode types operands regions properties a := by
+    MatchesOp (WfRewriter.setAttributes ctx op a ho) op opcode types operands regions properties a succs := by
   simp only [MatchesOp, Prod.mk.injEq] at *; exact ⟨(setAttributes_opInBounds op).mpr ho, by grind⟩
 
 theorem createModule_sound (h : createModule = some (ctx, root)) :
@@ -1066,9 +1072,9 @@ theorem mapM_singleton [Inhabited β] {f : α → Option β} {ys : Array β}
   cases he : f a <;> simp_all [Array.mapM_eq_mapM_toList, totalMap]
 
 theorem MatchesOp.map {φ : OperationPtr → Option OperationPtr} {ρ : RegionPtr → Option RegionPtr}
-    {β : BlockPtr → Option BlockPtr} (h : MatchesOp ctx₁ o code ts vs rs props attrs)
+    {β : BlockPtr → Option BlockPtr} (h : MatchesOp ctx₁ o code ts vs rs props attrs succs)
     (he : OperationAgrees ctx₁ ctx₂ root φ ρ β o o') :
-    MatchesOp ctx₂ o' code ts (vs.map (renameValue (totalMap φ) (totalMap β))) (rs.map (totalMap ρ)) props attrs := by
+    MatchesOp ctx₂ o' code ts (vs.map (renameValue (totalMap φ) (totalMap β))) (rs.map (totalMap ρ)) props attrs (succs.map (totalMap β)) := by
   rcases he with ⟨hi, hi', hprops, hlabels, hvs, hss, hrs, _⟩
   have hv := array_mapM_map (fun _ _ => renameValue_total) hvs
   have hr := array_mapM_map (g := totalMap ρ) (fun a b h => by simp [totalMap, h]) hrs
@@ -1113,13 +1119,7 @@ theorem MatchesTermOp.map {code : Llvm} {props : propertiesOf code} (h : Matches
     (he : OperationAgrees ctx₁ ctx₂ root φ ρ β o o') :
     MatchesTermOp ctx₂ o' code (vs.map (renameValue (totalMap φ) (totalMap β)))
       (bs.map (totalMap β)) props := by
-  rcases he with ⟨_, hi, hp, hl, hv, hb, hr, _⟩
-  have hvs := array_mapM_map (fun _ _ => renameValue_total) hv
-  have hbs := array_mapM_map (g := totalMap β) (fun a b h => by simp [totalMap, h]) hb
-  have hrs := array_mapM_map (g := totalMap ρ) (fun a b h => by simp [totalMap, h]) hr
-  have hprops := properties_eq_of_global (code := code) (congrArg Prod.fst hl) hp
-  simp only [MatchesTermOp, Prod.mk.injEq] at *
-  grind
+  simpa using MatchesOp.map h he
 
 theorem mappedBlockArguments (ha : b'.getArgumentTypes! ctx₂.raw = b.getArgumentTypes! ctx₁.raw)
     (hb : β b = some b') :
@@ -1228,14 +1228,14 @@ theorem LowersTerminatorTile.map {blocks : BlockMap} {term : ResolvedTerminator}
   | br =>
     obtain ⟨b, args, op, he, ho, rfl⟩ := h
     have ha := hop _ _ (hd op (by simp))
-    have ht : op.getOperands! ctx₁.raw = argPtrs args := by grind [MatchesTermOp]
+    have ht : op.getOperands! ctx₁.raw = argPtrs args := by grind [MatchesOp]
     refine ⟨_, _, totalMap φ op, he.map hop (fun o hm => hd o (by simp [hm])) (fun a hm => typeOf_operand_map hop hblock ha ?_), ?_, by simp⟩
     · simp [ht, argPtrs, List.mem_map_of_mem hm]
     · simpa using ho.map ha
   | condBr =>
     obtain ⟨x, cs, y, n, ys, ns, op, hx, ht, hy, hn, ho, rfl⟩ := h
     have ha := hop _ _ (hd op (by simp))
-    have hv : op.getOperands! ctx₁.raw = #[x] ++ argPtrs ys ++ argPtrs ns := by grind [MatchesTermOp]
+    have hv : op.getOperands! ctx₁.raw = #[x] ++ argPtrs ys ++ argPtrs ns := by grind [MatchesOp]
     refine ⟨_, _, totalMap β y, totalMap β n, ys.map (renameArgTile φ β), ns.map (renameArgTile φ β), totalMap φ op, hx.map hop (fun o hm => hd o (by simp [hm])), (typeOf_operand_map hop hblock ha (by simp [hv])).trans ht, ?_, ?_, ?_, by simp [List.map_append]⟩
     · exact hy.map hop (fun o hm => hd o (by simp [hm])) (fun a hm => typeOf_operand_map hop hblock ha (by simp [hv, argPtrs, List.mem_map_of_mem hm]))
     · exact hn.map hop (fun o hm => hd o (by simp [hm])) (fun a hm => typeOf_operand_map hop hblock ha (by simp [hv, argPtrs, List.mem_map_of_mem hm]))
@@ -1340,8 +1340,8 @@ theorem LowersModule.of_iso (h : LowersModule ctx₁ m root) (his : RootedIso ct
 
 end Map
 
-theorem MatchesOp.properties_eq (h₁ : MatchesOp ctx₁ o₁ code ts₁ vs₁ rs₁ props as₁)
-    (h₂ : MatchesOp ctx₂ o₂ code ts₂ vs₂ rs₂ props as₂) (c : OpCode) :
+theorem MatchesOp.properties_eq (h₁ : MatchesOp ctx₁ o₁ code ts₁ vs₁ rs₁ props as₁ ss₁)
+    (h₂ : MatchesOp ctx₂ o₂ code ts₂ vs₂ rs₂ props as₂ ss₂) (c : OpCode) :
     o₁.getProperties! ctx₁.raw c = o₂.getProperties! ctx₂.raw c := by
   simp only [MatchesOp, Prod.mk.injEq] at h₁ h₂
   unfold OperationPtr.getOpType! at h₁ h₂
@@ -1647,9 +1647,9 @@ theorem getRegions_createOp_eq {code : Llvm} {props : propertiesOf code}
 
 theorem MatchesOp.createOp {D : Type} [HasOpInfo D] [HasDialect OpCode D]
     {opcode : D} {properties : propertiesOf opcode} {code : Llvm} {props : propertiesOf code}
-    (hm : MatchesOp ctx op opcode types operands regions properties attrs)
+    (hm : MatchesOp ctx op opcode types operands regions properties attrs succs)
     (hc : WfRewriter.createOp ctx code ts vs bs rs props ip ho hb hr hi = some (ctx', fresh)) :
-    MatchesOp ctx' op opcode types operands regions properties attrs := by
+    MatchesOp ctx' op opcode types operands regions properties attrs succs := by
   have hn : op ≠ fresh := fun he => WfRewriter.createOp_new_not_inBounds fresh hc (he ▸ hm.1)
   have hregions := getRegions_createOp_eq hc hn
   simp only [MatchesOp, Prod.mk.injEq] at *; simp_getset; grind
@@ -1658,10 +1658,7 @@ theorem MatchesTermOp.createOp {code newCode : Llvm}
     {props : propertiesOf code} {newProps : propertiesOf newCode}
     (hm : MatchesTermOp ctx op code args succs props)
     (hc : WfRewriter.createOp ctx newCode ts vs bs rs newProps ip ho hb hr hi = some (ctx', fresh)) :
-    MatchesTermOp ctx' op code args succs props := by
-  have hn : op ≠ fresh := fun he => WfRewriter.createOp_new_not_inBounds fresh hc (he ▸ hm.1)
-  have hregions := getRegions_createOp_eq hc hn
-  simp only [MatchesTermOp, Prod.mk.injEq] at *; simp_getset; grind
+    MatchesTermOp ctx' op code args succs props := MatchesOp.createOp hm hc
 
 /-- Observations that survive a sequence of lowering mutations. -/
 structure LoweringFrame (ctx ctx' : WfIRContext OpCode)
@@ -1670,25 +1667,27 @@ structure LoweringFrame (ctx ctx' : WfIRContext OpCode)
   valueTypes : ∀ v : ValuePtr, v.InBounds ctx.raw → v.getType! ctx'.raw = v.getType! ctx.raw
   arguments : ∀ b : BlockPtr, b.InBounds ctx.raw → b.getArgumentTypes! ctx'.raw = b.getArgumentTypes! ctx.raw
   fields : ∀ {D : Type} [HasOpInfo D] [HasDialect OpCode D] {code : D} {props : propertiesOf code}
-    {op : OperationPtr} {ts : Array TypeAttr} {vs : Array ValuePtr} {rs : Array RegionPtr} {attrs : DictionaryAttr},
-    op ∉ writes → MatchesOp ctx op code ts vs rs props attrs → MatchesOp ctx' op code ts vs rs props attrs
-  terminators : ∀ {code : Llvm} {props : propertiesOf code}
-    {op : OperationPtr} {vs : Array ValuePtr} {bs : Array BlockPtr},
-    op ∉ writes → MatchesTermOp ctx op code vs bs props → MatchesTermOp ctx' op code vs bs props
+    {op : OperationPtr} {ts : Array TypeAttr} {vs : Array ValuePtr} {rs : Array RegionPtr}
+    {attrs : DictionaryAttr} {ss : Array BlockPtr},
+    op ∉ writes → MatchesOp ctx op code ts vs rs props attrs ss → MatchesOp ctx' op code ts vs rs props attrs ss
   parents : ∀ o : OperationPtr, o.InBounds ctx.raw → o ∉ writes → o.getParent! ctx'.raw = o.getParent! ctx.raw
   opChains : ∀ {b : BlockPtr} {os : Array OperationPtr}, b ∉ inserts → b.OpChain ctx.raw os → b.OpChain ctx'.raw os
   blockChains : ∀ {r : RegionPtr} {bs : Array BlockPtr}, r ∉ extended → r.BlockChain ctx.raw bs → r.BlockChain ctx'.raw bs
 
+theorem LoweringFrame.terminators (h : LoweringFrame ctx ctx' ws ins ex)
+    {code : Llvm} {props : propertiesOf code} (hn : op ∉ ws)
+    (hm : MatchesTermOp ctx op code vs bs props) : MatchesTermOp ctx' op code vs bs props :=
+  h.fields hn hm
+
 theorem LoweringFrame.refl : LoweringFrame ctx ctx [] [] [] :=
-  ⟨fun _ h => h, fun _ _ => rfl, fun _ _ => rfl, fun _ h => h, fun _ h => h,
+  ⟨fun _ h => h, fun _ _ => rfl, fun _ _ => rfl, fun _ h => h,
     fun _ _ _ => rfl, fun _ h => h, fun _ h => h⟩
 
 theorem LoweringFrame.trans
     (h : LoweringFrame ctx ctx' ws ins ex) (h' : LoweringFrame ctx' ctx'' ws' ins' ex') :
     LoweringFrame ctx ctx'' (ws ++ ws') (ins ++ ins') (ex ++ ex') := by
   refine ⟨fun p hp => h'.bounds p (h.bounds p hp), fun v hv => ?_, fun b hb => ?_,
-    fun hw hm => h'.fields (by simp_all) (h.fields (by simp_all) hm),
-    fun hw hm => h'.terminators (by simp_all) (h.terminators (by simp_all) hm), ?_,
+    fun hw hm => h'.fields (by simp_all) (h.fields (by simp_all) hm), ?_,
     fun hi hb => h'.opChains (by simp_all) (h.opChains (by simp_all) hb),
     fun he hr => h'.blockChains (by simp_all) (h.blockChains (by simp_all) hr)⟩
   · exact (h'.valueTypes v (h.bounds (.value v) hv)).trans (h.valueTypes v hv)
@@ -1701,9 +1700,8 @@ theorem LoweringFrame.mono (h : LoweringFrame ctx ctx' ws ins ex)
     (hi : ∀ b ∈ ins, b ∈ ins' ∨ ¬b.InBounds ctx.raw)
     (he : ∀ r ∈ ex, r ∈ ex' ∨ ¬r.InBounds ctx.raw) :
     LoweringFrame ctx ctx' ws' ins' ex' := by
-  refine { h with fields := ?_, terminators := ?_, parents := ?_, opChains := ?_, blockChains := ?_ }
-  · intro _ _ _ _ _ op _ _ _ _ hn hm; exact h.fields (fun hmem => (hw op hmem).elim hn (· hm.1)) hm
-  · intro _ _ op _ _ hn hm; exact h.terminators (fun hmem => (hw op hmem).elim hn (· hm.1)) hm
+  refine { h with fields := ?_, parents := ?_, opChains := ?_, blockChains := ?_ }
+  · intro _ _ _ _ _ op _ _ _ _ _ hn hm; exact h.fields (fun hmem => (hw op hmem).elim hn (· hm.1)) hm
   · intro o ho hn; exact h.parents o ho (fun hmem => (hw o hmem).elim hn (· ho))
   · intro b _ hn hb; exact h.opChains (fun hmem => (hi b hmem).elim hn (· hb.blockInBounds)) hb
   · intro r _ hn hr; exact h.blockChains (fun hmem => (he r hmem).elim hn (· hr.inBounds)) hr
@@ -1718,8 +1716,7 @@ theorem LoweringFrame.createOp {code : Llvm} {props : propertiesOf code} {insert
     apply Array.ext (by grind); intro i hi hi'
     have := ValuePtr.getType!_WfRewriter_createOp (value := .blockArgument (b.getArgument i)) h
     grind
-  refine ⟨fun p hp => by grind, fun v hv => ?_, hargs, fun _ hm => hm.createOp h,
-    fun _ hm => hm.createOp h, fun o hoo _ => by grind, ?_, ?_⟩
+  refine ⟨fun p hp => by grind, fun v hv => ?_, hargs, fun _ hm => hm.createOp h, fun o hoo _ => by grind, ?_, ?_⟩
   · cases v <;> grind
   · intro b os hb hc
     apply BlockPtr.OpChain_unchanged hc <;> cases insert <;> simp_all <;> grind
@@ -2082,9 +2079,7 @@ theorem LowersEdge.frame {blocks : BlockMap}
 
 theorem MatchesOp.return_matchesTerm
     (h : MatchesOp ctx op Llvm.return #[] vs #[] ()) :
-    MatchesTermOp ctx op .return vs #[] () := by
-  have hs : op.getSuccessors! ctx.raw = #[] := Array.eq_empty_iff_size_eq_zero.mpr (by grind [MatchesOp])
-  grind [MatchesOp, MatchesTermOp]
+    MatchesTermOp ctx op .return vs #[] () := h
 
 theorem lowerReturn_spec {ty : LLType} {val : ResolvedValue}
     (h : (lowerReturn (lookupValue values) block ty val).run ctx = .ok (op, ctx'))
@@ -2280,20 +2275,18 @@ attribute [local simp] StateT.run StateT.bind StateT.get StateT.set StateT.pure 
 
 theorem MatchesOp.pushOperand {D : Type} [HasOpInfo D] [HasDialect OpCode D]
     {code : D} {props : propertiesOf code}
-    (h : MatchesOp ctx op code types operands regions props attrs)
+    (h : MatchesOp ctx op code types operands regions props attrs succs)
     (ho : target.InBounds ctx.raw) (hv : value.InBounds ctx.raw) :
     MatchesOp (WfRewriter.pushOperand ctx target value ho hv) op code types
-      (if op = target then operands.push value else operands) regions props attrs := by
+      (if op = target then operands.push value else operands) regions props attrs succs := by
   simp only [MatchesOp, Prod.mk.injEq, WfRewriter.pushOperand] at *; simp_getset; grind
 
 theorem LoweringFrame.pushOperand (ho : op.InBounds ctx.raw) (hv : v.InBounds ctx.raw) :
     LoweringFrame ctx (WfRewriter.pushOperand ctx op v ho hv) [op] [] [] := by
   refine ⟨fun _ _ => by grind [WfRewriter.pushOperand], fun _ _ => by grind [WfRewriter.pushOperand],
-    fun _ _ => ?_, fun hn hm => ?_, fun hn hm => ?_, fun _ _ _ => by grind [WfRewriter.pushOperand], ?_, ?_⟩
+    fun _ _ => ?_, fun hn hm => ?_, fun _ _ _ => by grind [WfRewriter.pushOperand], ?_, ?_⟩
   · apply Array.ext <;> grind [WfRewriter.pushOperand]
   · simpa [show _ ≠ op by simpa using hn] using hm.pushOperand ho hv
-  · simp only [MatchesTermOp, Prod.mk.injEq, WfRewriter.pushOperand] at *
-    simp_getset; grind
   · intro _ _ _ hc; exact BlockPtr.opChain_rewriter_pushOperand ctx.raw (by grind) op ho hc
   · intro _ _ _ hc; apply RegionPtr.blockChain_unchanged hc <;> grind [WfRewriter.pushOperand]
 
@@ -2308,15 +2301,11 @@ theorem LoweringFrame.insertOp {ho : op.InBounds ctx.raw} {hi : (InsertPoint.atE
     (hp : op.getParent! ctx.raw = none) :
     LoweringFrame ctx ctx' [op] [block] [] := by
   have hr := WfRewriter_insertOp_raw h
-  refine ⟨fun p hp => by grind, fun v hv => by grind, fun b hb => ?_, ?_,
-    ?_, fun p hp hn => by grind, ?_, ?_⟩
+  refine ⟨fun p hp => by grind, fun v hv => by grind, fun b hb => ?_, ?_, fun p hp hn => by grind, ?_, ?_⟩
   · apply Array.ext <;> grind
-  · intro _ _ _ _ _ o _ _ _ _ hn hm
+  · intro _ _ _ _ _ o _ _ _ _ _ hn hm
     have hreg : o.getRegions! ctx'.raw = o.getRegions! ctx.raw := by apply Array.ext <;> grind
     simp only [MatchesOp, Prod.mk.injEq] at *; simp_getset; grind
-  · intro _ _ o _ _ hn hm
-    have hreg : o.getRegions! ctx'.raw = o.getRegions! ctx.raw := by apply Array.ext <;> grind
-    simp only [MatchesTermOp, Prod.mk.injEq] at *; simp_getset; grind
   · intro b os hn hc; apply BlockPtr.OpChain_unchanged hc <;> grind
   · intro r bs _ hc; apply RegionPtr.blockChain_unchanged hc <;> grind
 
@@ -2415,9 +2404,9 @@ theorem opChain_insertOp_atEnd {ho : op.InBounds ctx.raw} {hi : (InsertPoint.atE
 
 theorem MatchesOp.insertOp {D : Type} [HasOpInfo D] [HasDialect OpCode D]
     {code : D} {props : propertiesOf code}
-    (hm : MatchesOp ctx op code types operands regions props attrs)
+    (hm : MatchesOp ctx op code types operands regions props attrs succs)
     (h : WfRewriter.insertOp ctx other ip ho hi = some ctx') :
-    MatchesOp ctx' op code types operands regions props attrs := by
+    MatchesOp ctx' op code types operands regions props attrs succs := by
   have hreg : op.getRegions! ctx'.raw = op.getRegions! ctx.raw := by apply Array.ext <;> grind
   simp only [MatchesOp, Prod.mk.injEq] at *; simp_getset; grind
 

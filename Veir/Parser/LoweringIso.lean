@@ -41,30 +41,23 @@ theorem Fields.agrees (h : Fields ctx₁ ctx₂ φ ρ β o o')
 abbrev Paired (φ : OperationPtr → Option OperationPtr) (o o' : OperationPtr) : Prop := φ o = some o'
 
 theorem MatchesOp.fields {D : Type} [HasOpInfo D] [HasDialect OpCode D] {code : D} {props : propertiesOf code}
-    (h₁ : MatchesOp ctx₁ o₁ code ts vs₁ rs₁ props attrs) (h₂ : MatchesOp ctx₂ o₂ code ts vs₂ rs₂ props attrs)
-    (hv : vs₁.mapM (renameValue? φ β) = some vs₂) (hr : rs₁.mapM ρ = some rs₂) :
-    Fields ctx₁ ctx₂ φ ρ β o₁ o₂ := by
+    (h₁ : MatchesOp ctx₁ o₁ code ts vs₁ rs₁ props attrs ss₁) (h₂ : MatchesOp ctx₂ o₂ code ts vs₂ rs₂ props attrs ss₂)
+    (hv : vs₁.mapM (renameValue? φ β) = some vs₂) (hr : rs₁.mapM ρ = some rs₂)
+    (hs : ss₁.mapM β = some ss₂ := by simp) : Fields ctx₁ ctx₂ φ ρ β o₁ o₂ := by
   have hp := h₁.properties_eq h₂
   simp only [MatchesOp, Prod.mk.injEq] at h₁ h₂
-  have hs : o₁.getSuccessors! ctx₁.raw = #[] ∧ o₂.getSuccessors! ctx₂.raw = #[] :=
-    ⟨Array.eq_empty_of_size_eq_zero (by grind), Array.eq_empty_of_size_eq_zero (by grind)⟩
-  refine ⟨h₁.1, h₂.1, hp, by grind, by grind, by simp [hs.1, hs.2], by grind⟩
+  refine ⟨h₁.1, h₂.1, hp, by grind, by grind, by grind, by grind⟩
 
 theorem MatchesTermOp.properties_eq {code : Llvm} {props : propertiesOf code}
     (h₁ : MatchesTermOp ctx₁ o₁ code vs₁ ss₁ props) (h₂ : MatchesTermOp ctx₂ o₂ code vs₂ ss₂ props)
-    (c : OpCode) : o₁.getProperties! ctx₁.raw c = o₂.getProperties! ctx₂.raw c := by
-  simp only [MatchesTermOp, Prod.mk.injEq] at h₁ h₂
-  unfold OperationPtr.getOpType! at h₁ h₂
-  unfold OperationPtr.getProperties! at *
-  grind [HasDialect.ofDialectProperties_toDialectProperties]
+    (c : OpCode) : o₁.getProperties! ctx₁.raw c = o₂.getProperties! ctx₂.raw c :=
+  MatchesOp.properties_eq h₁ h₂ c
 
 theorem MatchesTermOp.fields {code : Llvm} {props : propertiesOf code}
     (h₁ : MatchesTermOp ctx₁ o₁ code vs₁ ss₁ props) (h₂ : MatchesTermOp ctx₂ o₂ code vs₂ ss₂ props)
     (hv : vs₁.mapM (renameValue? φ β) = some vs₂) (hs : ss₁.mapM β = some ss₂) :
-    Fields ctx₁ ctx₂ φ ρ β o₁ o₂ := by
-  have hp := h₁.properties_eq h₂
-  simp only [MatchesTermOp, Prod.mk.injEq] at h₁ h₂
-  refine ⟨h₁.1, h₂.1, hp, by grind, by grind, by grind, by grind⟩
+    Fields ctx₁ ctx₂ φ ρ β o₁ o₂ :=
+  MatchesOp.fields h₁ h₂ hv (by simp) hs
 
 
 
@@ -444,7 +437,7 @@ theorem MatchesOp.inner {code : Llvm} {props : propertiesOf code} (h : MatchesOp
 
 theorem MatchesTermOp.inner {code : Llvm} {props : propertiesOf code} (h : MatchesTermOp ctx o code vs ss props)
     (hc : code ≠ .func) : Inner ctx o :=
-  llvm_inner (by grind [MatchesTermOp]) hc
+  llvm_inner (by grind [MatchesOp]) hc
 
 theorem OperandTile.inner (h : OperandTile ctx values ty v x cs) : ∀ c ∈ cs, Inner ctx c := by
   cases v with
