@@ -21,7 +21,7 @@ theorem lowerType_inj {a b : LLType} (h : lowerType a = lowerType b) : a = b := 
 theorem MatchesOp.typeOf_result {D : Type} [HasOpInfo D] [HasDialect OpCode D] {code : D}
     {props : propertiesOf code} (h : MatchesOp ctx op code #[t] vs rs props attrs) :
     typeOf ctx.raw (.opResult (op.getResult 0)) = t := by
-  have hts : op.getResultTypes! ctx.raw = #[t] := by grind [MatchesOp]
+  have hts := h.resultTypes_eq
   have hi : 0 < op.getNumResults! ctx.raw := by
     rw [← OperationPtr.getResultTypes!.size_eq_getNumResults!, hts]; simp
   simpa [typeOf, OperationPtr.getResultTypes!.getElem!_eq hi] using congrArg (·[0]!) hts
@@ -346,7 +346,7 @@ theorem lowerOperand_push_total {D : Type} [HasOpInfo D] [HasDialect OpCode D] {
   obtain ⟨os, hc⟩ := ctx.wellFormed.opChain block hb
   obtain ⟨c, v, hl, hs'⟩ := lowerOperand_total (ty := ty) hs hb hr
   obtain ⟨hf, hvi, _⟩ := lowerOperand_spec hl hc hv
-  have hp := pushValue_run (hf.bounds (.operation op) hm.1) hvi
+  have hp := pushValue_run (hf.bounds (.operation op) hm.inBounds) hvi
   obtain ⟨hf', hm', hd', _⟩ := lowerOperand_push_spec hm hc hd hl hp hv
   exact ⟨v, c, _, hl, hp, hs'.pushOperand, hf', hm', hd'⟩
 
@@ -360,7 +360,7 @@ theorem wireBinary_total (hs : AllocationSafe ctx.raw) (ha : BinaryAllocated ctx
     (fun id h => hr id (.inl h))
   obtain ⟨vr, e, g, hr', hq, hs, hg, hm, hd⟩ := lowerOperand_push_total (ty := ty) hs hm
     (hf.bounds (.block block) hb) hd (fun i v h => hf.bounds (.value v) (hv i v h)) (fun id h => hr id (.inr h))
-  obtain ⟨k, hk, hs, hh⟩ := attachInst_total hs hm.1 ((hf.trans hg).bounds (.block block) hb) hd
+  obtain ⟨k, hk, hs, hh⟩ := attachInst_total hs hm.inBounds ((hf.trans hg).bounds (.block block) hb) hd
   refine ⟨k, ?_, hs, ((hf.trans hg).trans hh).mono (by simp) (by simp) (by simp)⟩
   simp only [wireBinary, lowerM_bind_ok]
   exact ⟨vl, c, hl, (), d, hp, vr, e, hr', (), g, hq, hk⟩
@@ -848,8 +848,8 @@ theorem lowerModule_total_of_checks
     ∃ ctx₂ root₂, lowerModule m = .ok (ctx₂, root₂) := by
   obtain ⟨c, r, hc, hs⟩ := createModule_total
   obtain ⟨_, _, hm, _, _, _, _⟩ := createRawModule_sound hc
-  let d := WfRewriter.setAttributes c r defaultModuleAttrs hm.1
-  have hd : createModule = some (d, r) := by simp [createModule, hc, hm.1, d]
+  let d := WfRewriter.setAttributes c r defaultModuleAttrs hm.inBounds
+  have hd : createModule = some (d, r) := by simp [createModule, hc, hm.inBounds, d]
   obtain ⟨reg, b, hmod, hblocks, hchain, _, _⟩ := createModule_sound hd
   have hget : (r.getRegion! d.raw 0).getFirstBlock! d.raw = some b := by
     rw [← OperationPtr.getRegions!.getElem!_eq_getRegion!, hmod.regions_eq]

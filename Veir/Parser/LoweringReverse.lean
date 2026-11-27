@@ -73,10 +73,10 @@ theorem reverseOperand_tile {ctx : WfIRContext OpCode} (hI : IdsAgree ctx.raw f 
   | intConst n =>
     obtain ⟨w⟩ := ty
     obtain ⟨c, rfl, rfl, hm⟩ := h
-    have ht : c.getOpType! ctx.raw = .llvm .mlir__constant := congrArg Prod.fst hm.2.2
+    have ht : c.getOpType! ctx.raw = .llvm .mlir__constant := hm.opcode_eq
     have hn := hI.2 c ht
     simp only [OperationPtr.getResult] at hn
-    exact ⟨_, by simp [reverseOperand, hn, ht, hm.2.1, OperationPtr.getResult], normalize_ofInt w n⟩
+    exact ⟨_, by simp [reverseOperand, hn, ht, hm.properties_eq, OperationPtr.getResult], normalize_ofInt w n⟩
 
 
 /-! ## Instructions -/
@@ -87,7 +87,7 @@ theorem OperandTile.const {ctx : WfIRContext OpCode} (h : OperandTile ctx values
   | ref => simp [h.2]
   | intConst =>
     obtain ⟨w⟩ := ty; obtain ⟨c, rfl, -, hm⟩ := h
-    have ht : c.getOpType! ctx.raw = .llvm .mlir__constant := congrArg Prod.fst hm.2.2
+    have ht : c.getOpType! ctx.raw = .llvm .mlir__constant := hm.opcode_eq
     simpa using ht
 
 theorem reverseInst_const (h : c.getOpType! raw = .llvm .mlir__constant) :
@@ -106,13 +106,13 @@ theorem reverseInst_bin {ctx : WfIRContext OpCode}
     (hm : MatchesOp ctx op (binOpcode opc) #[lowerType ty] #[vl, vr] #[] default)
     (hl : val vl = .ok l) (hr : val vr = .ok r) :
     reverseInst ctx.raw val op = .ok (some (.bin (.bin opc ty l r))) := by
-  have ht : op.getOpType! ctx.raw = .llvm (binOpcode opc) := congrArg Prod.fst hm.2.2
-  have hts : op.getResultTypes! ctx.raw = #[lowerType ty] := congrArg (·.2.1) hm.2.2
-  have hos : op.getOperands! ctx.raw = #[vl, vr] := congrArg (·.2.2.1) hm.2.2
+  have ht : op.getOpType! ctx.raw = .llvm (binOpcode opc) := hm.opcode_eq
+  have hts : op.getResultTypes! ctx.raw = #[lowerType ty] := hm.resultTypes_eq
+  have hos : op.getOperands! ctx.raw = #[vl, vr] := hm.operands_eq
   cases opc
   all_goals simp only [reverseInst, ht, binOpcode, reverseBinOp, reverseBinary, hts, hos]
   case or =>
-    have hp : op.getProperties! ctx.raw Llvm.or = default := hm.2.1
+    have hp : op.getProperties! ctx.raw Llvm.or = default := hm.properties_eq
     have hd : (default : propertiesOf Llvm.or).disjoint = false := rfl
     simp [hp, hd, reverseIntType_lowerType, hl, hr]
   all_goals simp [reverseIntType_lowerType, hl, hr]
@@ -208,12 +208,6 @@ theorem reverseEdge_ok (hD : DecodeCtx ctx f body values ids blockIds)
   refine ⟨(dst, vals.toArray), ?_, rfl, ⟨target, ht, by simpa [phis] using hpa⟩, hl, hc⟩
   simp [reverseEdge, hD.blockIds dst b hb, hne, hl, hvals]
 
-theorem MatchesTermOp.eqs {code : Llvm} {props : propertiesOf code}
-    (h : MatchesTermOp ctx op code args succs props) :
-    op.getOpType! ctx.raw = .llvm code ∧ (op.getOperands! ctx.raw).toList = args.toList ∧
-      (op.getSuccessors! ctx.raw).toList = succs.toList ∧ op.getProperties! ctx.raw code = props :=
-  ⟨congrArg Prod.fst h.2.2, congrArg (·.2.2.1.toList) h.2.2, congrArg (·.2.2.2.2.1.toList) h.2.2, h.2.1⟩
-
 /-- A decoded terminator agrees with its source and lists one edge per successor. -/
 def TermDecodes (f : ResolvedFunction) (src : BlockId) (t : ResolvedTerminator) :
     ResolvedTerminator × List ReverseEdge → Prop
@@ -229,27 +223,28 @@ theorem reverseTerminator_tile (hD : DecodeCtx ctx f body values ids blockIds)
   cases t with
   | ret v =>
     obtain ⟨x, cs, op, ho, hm, rfl⟩ := h
-    obtain ⟨hty, hops, hsucc, -⟩ := MatchesTermOp.eqs hm
     obtain ⟨r, hr, hd⟩ := reverseOperand_tile hD.ids ho hv
     refine ⟨cs, op, rfl, OperandTile.const ho, (.ret r, []), ?_, ?_⟩
-    · simp [reverseTerminator, hty, hops, hsucc, hr]
+    · simp [reverseTerminator, ofDialect, HasDialect.inject, hm.opcode_eq,
+        hm.operands_eq, hm.successors_eq, hr]
     · exact ⟨by simpa [ResolvedTerminator.normalizeLiterals, Decodes] using hd, rfl, by simp⟩
   | br dst =>
     obtain ⟨b, args, op, he, hm, rfl⟩ := h
-    obtain ⟨hty, hops, hsucc, -⟩ := MatchesTermOp.eqs hm
     obtain ⟨e, hok, rfl, hea, -, hc⟩ := reverseEdge_ok hD he
     refine ⟨argOps args, op, rfl, hc, (.br e.1, [e]), ?_, ?_⟩
-    · simp [reverseTerminator, hty, hops, hsucc, argPtrs, hok]
+    · simp [reverseTerminator, ofDialect, HasDialect.inject, hm.opcode_eq,
+        hm.operands_eq, hm.successors_eq, argPtrs, hok]
     · exact ⟨rfl, rfl, by simpa using hea⟩
   | condBr c yes no =>
     obtain ⟨x, cs, y, n, ys, ns, op, hc, -, hy, hn, hm, rfl⟩ := h
-    obtain ⟨hty, hops, hsucc, hprops⟩ := MatchesTermOp.eqs hm
     obtain ⟨r, hr, hd⟩ := reverseOperand_tile hD.ids hc hv.1
     obtain ⟨e₁, hok₁, rfl, hea₁, hl₁, hc₁⟩ := reverseEdge_ok hD hy
     obtain ⟨e₂, hok₂, rfl, hea₂, hl₂, hc₂⟩ := reverseEdge_ok hD hn
     refine ⟨cs ++ argOps ys ++ argOps ns, op, rfl, by simp_all [or_imp, OperandTile.const hc],
       (.condBr r e₁.1 e₂.1, [e₁, e₂]), ?_, ?_⟩
-    · simp [reverseTerminator, hty, hops, hsucc, hprops, argPtrs, ← hl₁, ← hl₂, hok₁, hok₂, hr]
+    · simp [reverseTerminator, ofDialect, HasDialect.inject, hm.opcode_eq,
+        hm.operands_eq, hm.successors_eq, hm.properties_eq,
+        argPtrs, ← hl₁, ← hl₂, hok₁, hok₂, hr]
     · refine ⟨by simpa [ResolvedTerminator.normalizeLiterals, Decodes] using hd, rfl, by simp [hea₁, hea₂]⟩
 
 /-! ## Blocks -/
@@ -455,7 +450,7 @@ theorem tile_defs {ctx : WfIRContext OpCode} (h : LowersResolvedInstTile ctx val
   obtain ⟨inst | ⟨ty, incoming⟩, k⟩ := x
   · obtain ⟨opc, ty, l, r⟩ := inst
     obtain ⟨vl, vr, cl, cr, op, rfl, htl, htr, hval, hm⟩ := h
-    have ht : op.getOpType! ctx.raw = .llvm (binOpcode opc) := congrArg Prod.fst hm.2.2
+    have ht : op.getOpType! ctx.raw = .llvm (binOpcode opc) := hm.opcode_eq
     have hc : ∀ c ∈ cl ++ cr, binResult ctx.raw c = none := fun c hc =>
       binResult_const ((List.mem_append.mp hc).elim (OperandTile.const htl c) (OperandTile.const htr c))
     rw [List.filterMap_append, List.filterMap_eq_nil_iff.mpr hc]
@@ -517,12 +512,12 @@ theorem termTile_defs (h : LowersTerminatorTile ctx f blocks values src t tile) 
     obtain ⟨_, cs, op, ho, hm, rfl⟩ := h
     rcases List.mem_append.mp hc with hc | hc
     · exact binResult_const (OperandTile.const ho c hc)
-    · simp at hc; subst hc; simp [binResult, (MatchesTermOp.eqs hm).1, reverseBinOp]
+    · simp at hc; subst hc; simp [binResult, ofDialect, HasDialect.inject, hm.opcode_eq, reverseBinOp]
   | br =>
     obtain ⟨_, _, op, he, hm, rfl⟩ := h
     rcases List.mem_append.mp hc with hc | hc
     · exact binResult_const (LowersEdge.const he c hc)
-    · simp at hc; subst hc; simp [binResult, (MatchesTermOp.eqs hm).1, reverseBinOp]
+    · simp at hc; subst hc; simp [binResult, ofDialect, HasDialect.inject, hm.opcode_eq, reverseBinOp]
   | condBr =>
     obtain ⟨_, _, _, _, _, _, op, ho, _, hy, hn, hm, rfl⟩ := h
     simp only [List.mem_append, List.mem_singleton] at hc
@@ -530,7 +525,7 @@ theorem termTile_defs (h : LowersTerminatorTile ctx f blocks values src t tile) 
     · exact binResult_const (OperandTile.const ho c hc)
     · exact binResult_const (LowersEdge.const hy c hc)
     · exact binResult_const (LowersEdge.const hn c hc)
-    · simp [binResult, (MatchesTermOp.eqs hm).1, reverseBinOp]
+    · simp [binResult, ofDialect, HasDialect.inject, hm.opcode_eq, reverseBinOp]
 
 /-- The facts of `LowersFunction`, stated uniformly for the entry block and the others. -/
 structure FunctionShape (ctx : WfIRContext OpCode) (f : ResolvedFunction) (body : Array BlockPtr)
@@ -925,7 +920,7 @@ theorem reverseFunction_of_lowers (h : LowersFunction ctx f op) :
     cases hl : body.toList with
     | nil => simp [hl] at this
     | cons e rest => simp only [hl, List.getElem?_cons_zero, Option.some.injEq] at this; exact ⟨rest, this ▸ rfl⟩
-  have hT : op.getOpType! ctx.raw = .llvm .func := congrArg Prod.fst hm.2.2
+  have hT : op.getOpType! ctx.raw = .llvm .func := hm.opcode_eq
   have hR := reverseRegion_eq hm.regions_eq hchain
   have hE : (entry.getArgumentTypes! ctx.raw).toList.map Subtype.val =
       f.header.params.map fun p => (lowerType p.ty).val := by
@@ -940,7 +935,7 @@ theorem reverseFunction_of_lowers (h : LowersFunction ctx f op) :
     exact hok
   rw [hbody] at hR hdok hrok hB
   simp only [bind_pure_comp] at hrok
-  simp only [reverseFunction, hT, hm.2.1, fromUTF8?_toByteArray, reverseIntType_lowerType, hR, hE, hpar,
+  simp only [reverseFunction, hT, hm.properties_eq, fromUTF8?_toByteArray, reverseIntType_lowerType, hR, hE, hpar,
     String.toUTF8_eq_toByteArray, Array.toList_map, ok_bind, bind_pure_comp, beq_self_eq_true, ite_true,
     hB, hdok, hrok]
   simp only [Functor.map, Except.map]

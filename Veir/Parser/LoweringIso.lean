@@ -44,14 +44,13 @@ theorem MatchesOp.fields {D : Type} [HasOpInfo D] [HasDialect OpCode D] {code : 
     (h₁ : MatchesOp ctx₁ o₁ code ts vs₁ rs₁ props attrs ss₁) (h₂ : MatchesOp ctx₂ o₂ code ts vs₂ rs₂ props attrs ss₂)
     (hv : vs₁.mapM (renameValue? φ β) = some vs₂) (hr : rs₁.mapM ρ = some rs₂)
     (hs : ss₁.mapM β = some ss₂ := by simp) : Fields ctx₁ ctx₂ φ ρ β o₁ o₂ := by
-  have hp := h₁.properties_eq h₂
-  simp only [MatchesOp, Prod.mk.injEq] at h₁ h₂
-  refine ⟨h₁.1, h₂.1, hp, by grind, by grind, by grind, by grind⟩
-
-theorem MatchesTermOp.properties_eq {code : Llvm} {props : propertiesOf code}
-    (h₁ : MatchesTermOp ctx₁ o₁ code vs₁ ss₁ props) (h₂ : MatchesTermOp ctx₂ o₂ code vs₂ ss₂ props)
-    (c : OpCode) : o₁.getProperties! ctx₁.raw c = o₂.getProperties! ctx₂.raw c :=
-  MatchesOp.properties_eq h₁ h₂ c
+  have hp := h₁.properties_agree h₂
+  refine ⟨h₁.inBounds, h₂.inBounds, hp, ?_, ?_, ?_, ?_⟩
+  · simp only [h₁.opcode_eq, h₂.opcode_eq, h₁.resultTypes_eq, h₂.resultTypes_eq,
+      h₁.attributes_eq, h₂.attributes_eq]
+  · simpa only [h₁.operands_eq, h₂.operands_eq] using hv
+  · simpa only [h₁.successors_eq, h₂.successors_eq] using hs
+  · simpa only [h₁.regions_eq, h₂.regions_eq] using hr
 
 theorem MatchesTermOp.fields {code : Llvm} {props : propertiesOf code}
     (h₁ : MatchesTermOp ctx₁ o₁ code vs₁ ss₁ props) (h₂ : MatchesTermOp ctx₂ o₂ code vs₂ ss₂ props)
@@ -433,11 +432,11 @@ theorem llvm_inner {code : Llvm} (h : o.getOpType! ctx.raw = ofDialect OpCode co
 
 theorem MatchesOp.inner {code : Llvm} {props : propertiesOf code} (h : MatchesOp ctx o code ts vs rs props attrs)
     (hc : code ≠ .func) : Inner ctx o :=
-  llvm_inner (by grind [MatchesOp]) hc
+  llvm_inner h.opcode_eq hc
 
 theorem MatchesTermOp.inner {code : Llvm} {props : propertiesOf code} (h : MatchesTermOp ctx o code vs ss props)
     (hc : code ≠ .func) : Inner ctx o :=
-  llvm_inner (by grind [MatchesOp]) hc
+  llvm_inner h.opcode_eq hc
 
 theorem OperandTile.inner (h : OperandTile ctx values ty v x cs) : ∀ c ∈ cs, Inner ctx c := by
   cases v with
@@ -529,9 +528,9 @@ theorem module_nodup (hm : MatchesOp ctx root Builtin.module #[] #[] #[r] defaul
     (allOps ctx root fs).Nodup ∧ (allBlocks ctx b fs).Nodup ∧ (allRegions ctx r fs).Nodup := by
   have hv o (ho : o ∈ fs) : ∃ f values, FuncView ctx f o values := by
     obtain ⟨f, -, h⟩ := ResolvesList.mem_right hf ho; obtain ⟨v, hv⟩ := h.view; exact ⟨f, v, hv⟩
-  have ht : root.getOpType! ctx.raw = ofDialect OpCode Builtin.module := (Prod.mk.inj hm.2.2).1
+  have ht : root.getOpType! ctx.raw = ofDialect OpCode Builtin.module := hm.opcode_eq
   have hfo o (ho : o ∈ fs) : o.getOpType! ctx.raw = ofDialect OpCode Llvm.func := by
-    obtain ⟨_, _, h⟩ := hv o ho; exact (Prod.mk.inj h.1.2.2).1
+    obtain ⟨_, _, h⟩ := hv o ho; exact h.1.opcode_eq
   have hne o (ho : o ∈ fs) : o ≠ root := fun he => by
     have := hfo o ho; rw [he, ht] at this; simp [ofDialect, HasDialect.inject] at this
   have hreg o (ho : o ∈ fs) : (regOf ctx o).getParent! ctx.raw = some o := by

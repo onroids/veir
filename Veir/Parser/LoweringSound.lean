@@ -23,7 +23,7 @@ theorem createRegion_frame (h : WfRewriter.createRegion ctx = some (ctx', region
     fun _ hc => BlockPtr.opChain_rewriter_createRegion hc hr, fun _ hc => ?_⟩
   · cases v <;> grind (gen := 20) [OperationPtr.getProperties!]
   · apply Array.ext <;> grind (gen := 20) [OperationPtr.getProperties!]
-  · simp only [MatchesOp, Prod.mk.injEq] at hm ⊢; refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> grind (gen := 20) [OperationPtr.getProperties!]
+  · constructor <;> grind (gen := 20) [MatchesOp, OperationPtr.getProperties!]
   · grind
   · apply RegionPtr.blockChain_unchanged hc <;> grind (gen := 20) [OperationPtr.getProperties!]
 
@@ -166,8 +166,8 @@ theorem frameEdge {blocks : BlockMap}
 
 theorem MatchesTermOp.operands_inBounds {code : Llvm} {props : propertiesOf code}
     (h : MatchesTermOp ctx op code args bs props) : ∀ v ∈ args, v.InBounds ctx.raw := by
-  have he : op.getOperands! ctx.raw = args := by grind [MatchesOp]
-  exact he ▸ fun v hv => OperationPtr.getOperands!_inBounds ctx.wellFormed.inBounds h.1 hv
+  have he := h.operands_eq
+  exact he ▸ fun v hv => OperationPtr.getOperands!_inBounds ctx.wellFormed.inBounds h.inBounds hv
 
 theorem frameTerminator {blocks : BlockMap} {term : ResolvedTerminator}
     (h : LowersTerminatorTile ctx f blocks values src term tile)
@@ -550,8 +550,8 @@ theorem frameFunction (h : LowersFunction ctx f op)
     LowersFunction ctx' f op := by
   obtain ⟨hv, region, body, entry, values, hfun, hr, hs, he, hentry, hblocks⟩ := h
   have hne : op ≠ root := by
-    have h1 : op.getOpType! ctx.raw = ofDialect OpCode Llvm.func := by grind [MatchesOp]
-    have h2 : root.getOpType! ctx.raw = ofDialect OpCode Builtin.module := by grind [MatchesOp]
+    have h1 := hfun.opcode_eq
+    have h2 := hm.opcode_eq
     intro h; subst op; exact nomatch h1.symm.trans h2
   have ha : ∀ b ∈ body, b ∉ [parent] := by
     intro b hmem hparent
@@ -762,8 +762,8 @@ theorem reverseModule_eq_mapM {ops : List OperationPtr}
     (hm : MatchesOp ctx root Builtin.module #[] #[] #[r] default defaultModuleAttrs)
     (hr : RegionPtr.BlockChain r ctx.raw #[b]) (hb : BlockPtr.OpChain b ctx.raw ops.toArray) :
     reverseModule ctx root = ResolvedModule.mk <$> ops.mapM (reverseFunction ctx.raw) := by
-  have hroot : ctx.raw.operations.contains root = true := Std.HashMap.mem_iff_contains.mp hm.1
-  have hcode : root.getOpType! ctx.raw = .builtin .module := congrArg Prod.fst hm.2.2
+  have hroot : ctx.raw.operations.contains root = true := Std.HashMap.mem_iff_contains.mp hm.inBounds
+  have hcode : root.getOpType! ctx.raw = .builtin .module := hm.opcode_eq
   rw [reverseModule]
   simp [hroot, hcode, reverseRegion_eq hm.regions_eq hr, reverseBlockOps_eq hb, bind, Except.bind,
     pure, Except.pure, Functor.map, Except.map]
