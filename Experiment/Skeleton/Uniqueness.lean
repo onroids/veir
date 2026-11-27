@@ -1,18 +1,18 @@
-import Experiment.Skeleton.Schema
+import Experiment.Skeleton.Paths
 import Veir.IR.RootedIso
 
 /-!
-Experimental representation boundary, based on parser/simplify revision
-8f92a5cb0497e19b726e618718ec19505c82d255, Lean v4.35.0-rc4.
+Experimental representation boundary, Lean v4.35.0-rc4.
 
 The specification is independent of allocation and decoding. The proved result
 is representation uniqueness; it does not prove builder correctness or replace
 the existing LLVM frontend. Those are separate integration obligations.
 
-To check both files from this checkout:
+To check the representation uniqueness proof from this checkout:
   lake build Veir.IR.RootedIso
   mkdir -p .lake/build/lib/lean/Experiment/Skeleton
   lake env lean -o .lake/build/lib/lean/Experiment/Skeleton/Schema.olean Experiment/Skeleton/Schema.lean
+  lake env lean -o .lake/build/lib/lean/Experiment/Skeleton/Paths.olean Experiment/Skeleton/Paths.lean
   lake env lean Experiment/Skeleton/Uniqueness.lean
 -/
 
@@ -69,23 +69,17 @@ theorem array_mapM_mapped (xs : Array ι) (left : ι → α) (right : ι → β)
 
 variable {Code : Type} [IsOpCode Code]
 
-theorem at_append (s : Operation Code) (pre post : OpPath) :
-    s.at (pre ++ post) = (s.at pre).bind (fun op => op.at post) := by
-  induction pre generalizing s with
-  | nil => rfl
-  | cons step pre ih => simp [Operation.at, ih, Option.bind_assoc]
-
 theorem child_at {s : Operation Code} (hb : s.blockAt path = some block)
     (hi : block.operations[i]? = some op) : s.at (path.child i) = some op := by
   obtain ⟨region, hr, hb⟩ := Option.bind_eq_some_iff.mp hb
   obtain ⟨owner, ho, hr⟩ := Option.bind_eq_some_iff.mp hr
-  rw [BlockPath.child, at_append]
+  rw [BlockPath.child, Operation.at_append]
   simp [ho, Operation.at, hr, hb, hi]
 
 /-- A non-root operation has a final step identifying its owning block. -/
 theorem owning_block {s : Operation Code} (hpath : s.at path = some op) (hne : path ≠ []) :
     ∃ bp block i, s.blockAt bp = some block ∧ block.operations[i]? = some op ∧ bp.child i = path := by
-  rw [← List.dropLast_concat_getLast hne, at_append] at hpath
+  rw [← List.dropLast_concat_getLast hne, Operation.at_append] at hpath
   obtain ⟨owner, ho, hc⟩ := Option.bind_eq_some_iff.mp hpath
   obtain ⟨region, hr, hc⟩ := Option.bind_eq_some_iff.mp hc
   obtain ⟨block, hb, hc⟩ := Option.bind_eq_some_iff.mp hc

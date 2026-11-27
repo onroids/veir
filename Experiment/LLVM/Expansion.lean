@@ -4,16 +4,18 @@ import Veir.Parser.LLVMLowering
 /-! Checked pure expansion of the existing integer LLVM fragment.
 The output is the frozen generic skeleton, with all references expressed as paths.
 There is one flat source-definition location table and no graph allocation.
-Success on the explicit source domain is proved in Success.lean. Target-reference
-correspondence and correctness against LowersModule remain pending.
+Success on the explicit source domain is proved in Success.lean; definition types
+and reference bounds are proved in Correspondence.lean and Closure.lean. These
+preserve the existing lowering's permissive typing policy, not full LLVM legality.
+Equivalence to LowersModule and generic builder correctness remain pending.
 
 Reproduce after `lake build Veir.Parser.LoweringComplete`:
   mkdir -p .lake/build/lib/lean/Experiment/{Skeleton,LLVM}
-  lake env lean -o .lake/build/lib/lean/Experiment/Skeleton/Schema.olean Experiment/Skeleton/Schema.lean
-  lake env lean -o .lake/build/lib/lean/Experiment/LLVM/Expansion.olean Experiment/LLVM/Expansion.lean
-  lake env lean Experiment/LLVM/ExpansionTests.lean
-  lake env lean -o .lake/build/lib/lean/Experiment/LLVM/Domain.olean Experiment/LLVM/Domain.lean
-  lake env lean Experiment/LLVM/Success.lean
+  for module in Skeleton/Schema Skeleton/Paths LLVM/Expansion LLVM/ExpansionTests \
+    LLVM/Domain LLVM/Success LLVM/Growth LLVM/Layout LLVM/Correspondence \
+    LLVM/Checked LLVM/Bounds LLVM/Closure; do
+    lake env lean -o ".lake/build/lib/lean/Experiment/$module.olean" "Experiment/$module.lean" || exit
+  done
 -/
 
 namespace Veir.SkeletonPrototype.LLVMExpansion

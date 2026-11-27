@@ -6,7 +6,7 @@ correctness equivalence: representation is preserved under rooted isomorphism.
 Together with representation uniqueness, this is independent of the allocator.
 It does not yet establish materializer or LLVM expansion correctness.
 
-Reproduce after checking Schema.lean as described in Uniqueness.lean:
+Reproduce after compiling Schema and Paths as described in Uniqueness.lean:
   lake env lean -o .lake/build/lib/lean/Experiment/Skeleton/Uniqueness.olean Experiment/Skeleton/Uniqueness.lean
   lake env lean Experiment/Skeleton/Transport.lean
 -/
