@@ -712,7 +712,7 @@ theorem grows_lowerTypedOperand (hl : ∀ id, Grows (lookup id)) :
   grows_lowerOperand hl _ _ _ (lowerTypedOperand_ok.mp h).1
 
 theorem grows_lowerEdge (hl : ∀ id, Grows (lookup id)) : Grows (lowerEdge f blocks lookup block src dst) := by
-  rw [lowerEdge_eq]
+  unfold lowerEdge
   repeat' split
   all_goals first | exact Grows.throw | exact (Grows.mapM fun _ => grows_lowerTypedOperand hl).bind fun _ => Grows.pure
 
@@ -722,7 +722,7 @@ theorem grows_lowerTerminator (hl : ∀ id, Grows (lookup id)) :
   | ret => exact ((grows_lowerOperand hl).bind fun _ => Grows.emit).bind fun _ => Grows.pure
   | br => exact (grows_lowerEdge hl).bind fun _ => Grows.emitBranch
   | condBr =>
-    rw [lowerTerminator_condBr_eq]
+    simp only [lowerTerminator]
     exact (grows_lowerTypedOperand hl).bind fun _ => (grows_lowerEdge hl).bind fun _ =>
       (grows_lowerEdge hl).bind fun _ => Grows.emitBranch
 

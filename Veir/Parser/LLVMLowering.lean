@@ -363,16 +363,20 @@ def selectPhiInputs (src : BlockId) : List ResolvedInst → Option (List (LLType
     let value ← incoming.lookup src
     return (ty, value) :: (← selectPhiInputs src rest)
 
+def lowerTypedOperand (lookup : LookupValue) (block : BlockPtr) (err : LoweringError)
+    (ty : LLType) (value : ResolvedValue) : LowerM ValuePtr := do
+  let arg ← lowerOperand lookup block ty value
+  let ctx ← get
+  unless arg.getType! ctx.raw == lowerType ty do throw err
+  return arg
+
 def lowerEdge (f : ResolvedFunction) (blocks : Array BlockPtr) (lookup : LookupValue)
     (block : BlockPtr) (src dst : BlockId) : LowerM (BlockPtr × Array ValuePtr) := do
   let some target := f.blocks[dst]? | throw "invalid branch destination"
   let some ptr := blocks[dst]? | throw "missing branch destination block"
   let some inputs := selectPhiInputs src target.insts | throw "missing phi incoming value"
-  let args ← inputs.mapM fun (ty, input) => do
-    let arg ← lowerOperand lookup block ty input
-    let ctx ← get
-    unless arg.getType! ctx.raw == lowerType ty do throw "phi incoming value has the wrong type"
-    return arg
+  let args ← inputs.mapM fun (ty, input) =>
+    lowerTypedOperand lookup block "phi incoming value has the wrong type" ty input
   return (ptr, args.toArray)
 
 def lowerTerminator (f : ResolvedFunction) (blocks : Array BlockPtr) (lookup : LookupValue)
@@ -383,9 +387,7 @@ def lowerTerminator (f : ResolvedFunction) (blocks : Array BlockPtr) (lookup : L
     let (b, args) ← lowerEdge f blocks lookup block src dst
     emitBranch .br args #[b] { loop_annotation := none } block
   | .condBr c yes no => do
-    let x ← lowerOperand lookup block (.int 1) c
-    let ctx ← get
-    unless x.getType! ctx.raw == lowerType (.int 1) do throw "branch condition must be i1"
+    let x ← lowerTypedOperand lookup block "branch condition must be i1" (.int 1) c
     let (y, ys) ← lowerEdge f blocks lookup block src yes
     let (n, ns) ← lowerEdge f blocks lookup block src no
     emitBranch .cond_br (#[x] ++ ys ++ ns) #[y, n]
@@ -1904,13 +1906,6 @@ theorem OperandTile.constant_type {w : Nat}
   have hi : 0 < c.getNumResults! ctx.raw := by rw [← OperationPtr.getResultTypes!.size_eq_getNumResults!, hts]; simp
   simpa [typeOf, OperationPtr.getResultTypes!.getElem!_eq hi] using congrArg (·[0]!) hts
 
-def lowerTypedOperand (lookup : LookupValue) (block : BlockPtr) (err : LoweringError)
-    (ty : LLType) (value : ResolvedValue) : LowerM ValuePtr := do
-  let arg ← lowerOperand lookup block ty value
-  let ctx ← get
-  unless arg.getType! ctx.raw == lowerType ty do throw err
-  return arg
-
 theorem lowerTypedOperand_ok {ty : LLType} {value : ResolvedValue} :
     (lowerTypedOperand lookup block err ty value).run ctx = .ok (v, ctx') ↔
       (lowerOperand lookup block ty value).run ctx = .ok (v, ctx') ∧ typeOf ctx'.raw v = lowerType ty := by
@@ -1989,15 +1984,6 @@ theorem lowerTypedOperands_total {inputs : List (LLType × ResolvedValue)}
       exact ⟨v, he, (hf.valueTypes v (hv id v he)).trans hty⟩)
     exact ⟨d, v :: vs, by rw [List.mapM_cons]; exact lowerM_bind_ok.mpr ⟨v, c, hv', lowerM_bind_ok.mpr ⟨vs, d, hd, rfl⟩⟩, ha⟩
 
-theorem lowerEdge_eq {f : ResolvedFunction} {blocks : Array BlockPtr} :
-    lowerEdge f blocks lookup block src dst = (do
-      let some target := f.blocks[dst]? | throw "invalid branch destination"
-      let some ptr := blocks[dst]? | throw "missing branch destination block"
-      let some inputs := selectPhiInputs src target.insts | throw "missing phi incoming value"
-      let args ← inputs.mapM fun (ty, val) => lowerTypedOperand lookup block
-        "phi incoming value has the wrong type" ty val
-      return (ptr, args.toArray)) := rfl
-
 theorem lowerEdge_spec {f : ResolvedFunction} {blocks : Array BlockPtr}
     (h : (lowerEdge f blocks (lookupValue values) block src dst).run ctx = .ok ((b, vs), ctx'))
     (hd : dst ≠ 0) (hc : block.OpChain ctx.raw os)
@@ -2005,7 +1991,7 @@ theorem lowerEdge_spec {f : ResolvedFunction} {blocks : Array BlockPtr}
     LoweringFrame ctx ctx' [] [block] [] ∧ ∃ args,
       LowersEdge ctx' f (fun i => blocks[i]?) values src dst b args ∧ argPtrs args = vs ∧
       (∀ v ∈ vs, v.InBounds ctx'.raw) ∧ block.OpChain ctx'.raw (os ++ (argOps args).toArray) := by
-  rw [lowerEdge_eq] at h
+  unfold lowerEdge at h
   cases ht : f.blocks[dst]? <;> try simp [ht] at h
   rename_i target
   cases hp : blocks[dst]? <;> try simp [hp] at h
@@ -2036,7 +2022,7 @@ theorem lowerEdge_total {f : ResolvedFunction} {blocks : Array BlockPtr}
       AllocationSafe ctx'.raw := by
   obtain ⟨c, vs, he, hsafe⟩ := lowerTypedOperands_total (err := "phi incoming value has the wrong type") hs hc hv hty
   refine ⟨c, vs.toArray, ?_, hsafe⟩
-  simp only [lowerEdge_eq, ht, hb, hi]
+  simp only [lowerEdge, ht, hb, hi]
   exact lowerM_bind_ok.mpr ⟨vs, c, he, rfl⟩
 
 theorem selectPhiInputs_exists {insts : List ResolvedInst}
@@ -2135,24 +2121,6 @@ theorem lowerTerminator_br_spec {f : ResolvedFunction} {blocks : Array BlockPtr}
     by simpa only [List.append_toArray, Array.push_eq_append, Array.append_assoc] using hchain'⟩
 
 
-theorem lowerTerminator_condBr_eq {f : ResolvedFunction} {blocks : Array BlockPtr} {yes no : BlockId}
-    {cond : ResolvedValue} :
-    lowerTerminator f blocks lookup block src (.condBr cond yes no) = (do
-      let x ← lowerTypedOperand lookup block "branch condition must be i1" (.int 1) cond
-      let (y, ys) ← lowerEdge f blocks lookup block src yes
-      let (n, ns) ← lowerEdge f blocks lookup block src no
-      emitBranch .cond_br (#[x] ++ ys ++ ns) #[y, n]
-        { branch_weights := ⟨.signless 32, #[]⟩
-          loop_annotation := none
-          operandSegmentSizes := ⟨.signless 32, #[1, Int.ofNat ys.size, Int.ofNat ns.size]⟩ } block) := by
-  funext c
-  cases he : lowerOperand lookup block (.int 1) cond c with
-  | error => simp [lowerTerminator, lowerTypedOperand, he]
-  | ok p =>
-    rcases p with ⟨v, d⟩
-    by_cases ht : v.getType! d.raw = lowerType (.int 1) <;>
-      simp [lowerTerminator, lowerTypedOperand, he, ht]
-
 theorem lowerTerminator_condBr_spec {cond : ResolvedValue} {f : ResolvedFunction} {blocks : Array BlockPtr} {yes no : BlockId}
     (h : (lowerTerminator f blocks (lookupValue values) block src (.condBr cond yes no)).run ctx = .ok ((), ctx'))
     (hy : yes ≠ 0) (hn : no ≠ 0) (hc : block.OpChain ctx.raw os)
@@ -2160,7 +2128,7 @@ theorem lowerTerminator_condBr_spec {cond : ResolvedValue} {f : ResolvedFunction
     LoweringFrame ctx ctx' [] [block] [] ∧ ∃ tile,
       LowersTerminatorTile ctx' f (fun i => blocks[i]?) values src (.condBr cond yes no) tile ∧
       block.OpChain ctx'.raw (os ++ tile.toArray) := by
-  rw [lowerTerminator_condBr_eq, lowerM_bind_ok] at h
+  rw [lowerTerminator, lowerM_bind_ok] at h
   obtain ⟨x, c, hx, h⟩ := h
   obtain ⟨⟨y, yvs⟩, d, hy', h⟩ := lowerM_bind_ok.mp h
   obtain ⟨⟨n, nvs⟩, e, hn', h⟩ := lowerM_bind_ok.mp h
@@ -2277,7 +2245,7 @@ theorem lowerTerminator_condBr_total {f : ResolvedFunction} {blocks : Array Bloc
       operandSegmentSizes := ⟨.signless 32, #[1, Int.ofNat ys.size, Int.ofNat ns.size]⟩ }
   obtain ⟨g, he, hsafe⟩ := emitBranch_total (code := .cond_br) (props := props)
     hs hchain.blockInBounds hargs hdest
-  exact ⟨g, by rw [lowerTerminator_condBr_eq]; exact lowerM_bind_ok.mpr ⟨x, c, hx,
+  exact ⟨g, by simp only [lowerTerminator]; exact lowerM_bind_ok.mpr ⟨x, c, hx,
     lowerM_bind_ok.mpr ⟨(y, ys), d, hy', lowerM_bind_ok.mpr ⟨(n, ns), e, hn', he⟩⟩⟩, hsafe⟩
 
 end EdgeLowering
