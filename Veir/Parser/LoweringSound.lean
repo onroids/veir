@@ -282,14 +282,6 @@ theorem frameInstTiles {insts : List (ResolvedInst × Nat)}
   | phi => exact h
   | bin => exact LowersInstTile.frame_avoiding h hf fun o ho => hw o (List.mem_flatten.mpr ⟨tile, hm, ho⟩)
 
-theorem lowerM_forIn_unit {xs : List α} (act : α → LowerM Unit) :
-    forIn xs () (fun x _ => act x >>= fun _ => pure (.yield ())) = xs.forM act := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    rw [List.forIn_cons, List.forM_eq_forM, List.forM_cons]
-    simp only [bind_assoc, pure_bind, ih, List.forM_eq_forM]
-
 /-- The operations of a block, including the constants materialised for its terminator. -/
 def LowersBlockCode (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : BlockMap)
     (values : ValueMap) (src offset : Nat) (b : ResolvedBlock) (block : BlockPtr) : Prop :=
@@ -331,42 +323,7 @@ theorem wireBlock_spec {blocks : Array BlockPtr} {b : ResolvedBlock}
   rw [Array.empty_append] at hchain
   rw [he, ← List.append_toArray]; exact hchain
 
-/-- A block's position and flattened instruction offset in the source function. -/
-structure IndexedBlock where
-  source : ResolvedBlock
-  target : BlockPtr
-  index : Nat
-  offset : Nat
-
-def indexBlocks : List (ResolvedBlock × BlockPtr) → Nat → Nat → List IndexedBlock
-  | [], _, _ => []
-  | (b, block) :: body, index, offset =>
-    ⟨b, block, index, offset⟩ :: indexBlocks body (index + 1) (offset + b.insts.length)
-
-def IndexedBlock.plan (row : IndexedBlock) : BlockLoweringPlan (BlockId × ResolvedTerminator) :=
-  ⟨row.target, row.source.insts.filterMap ResolvedInst.binary, (row.index, row.source.terminator)⟩
-
-theorem indexBlocks_plans (body : List (ResolvedBlock × BlockPtr)) (index offset : Nat) :
-    (indexBlocks body index offset).map IndexedBlock.plan =
-      (body.zipIdx index).map fun ((b, block), i) =>
-        ⟨block, b.insts.filterMap ResolvedInst.binary, (i, b.terminator)⟩ := by
-  induction body generalizing index offset with
-  | nil => rfl
-  | cons pair body ih => obtain ⟨b, block⟩ := pair; simp [indexBlocks, IndexedBlock.plan, List.zipIdx_cons, ih]
-
-theorem indexBlocks_targets (body : List (ResolvedBlock × BlockPtr)) (index offset : Nat) :
-    (indexBlocks body index offset).map IndexedBlock.target = body.map Prod.snd := by
-  induction body generalizing index offset with
-  | nil => rfl
-  | cons pair body ih => obtain ⟨b, block⟩ := pair; simp [indexBlocks, ih]
-
-def wireRow (f : ResolvedFunction) (blocks : Array BlockPtr) (values : ValueMap)
-    (entry : IndexedBlock × List OperationPtr) : LowerM Unit := do
-  let (row, ops) := entry
-  ((row.source.insts.filterMap ResolvedInst.binary).zip ops).forM (wireBinary (lookupValue values) row.target)
-  lowerTerminator f blocks (lookupValue values) row.target row.index row.source.terminator
-
-def RowAllocated (ctx : WfIRContext OpCode) (values : ValueMap) (row : IndexedBlock)
+def RowAllocated (ctx : WfIRContext OpCode) (values : ValueMap) (row : BlockLoweringPlan)
     (ops : List OperationPtr) : Prop :=
   ResolvesList (BinaryAllocated ctx) (row.source.insts.filterMap ResolvedInst.binary) ops ∧
   ∀ p ∈ (binaryEntries row.source.insts row.offset).zip ops, values (.inst p.1.2) = some (allocatedResult p.2)
@@ -384,16 +341,17 @@ theorem allocRows_detached (h : ResolvesList (RowAllocated ctx values) rows grou
   obtain ⟨inst, -, hi⟩ := ResolvesList.mem_right hr.1 ho
   cases inst; exact hi.2
 
-theorem wireRows_spec {blocks : Array BlockPtr} {rows : List IndexedBlock}
-    (h : ((rows.zip groups).forM (wireRow f blocks values)).run ctx = .ok ((), ctx'))
+theorem wireRows_spec {blocks : Array BlockPtr} {rows : List BlockLoweringPlan}
+    (h : ((rows.zip groups).forM (wirePlan (lookupValue values) fun values p =>
+      lowerTerminator f blocks values p.block p.index p.source.terminator)).run ctx = .ok ((), ctx'))
     (ha : ResolvesList (RowAllocated ctx values) rows groups)
-    (hop : groups.flatten.Nodup) (hblocks : (rows.map IndexedBlock.target).Nodup)
-    (hempty : ∀ row ∈ rows, row.target.OpChain ctx.raw #[])
+    (hop : groups.flatten.Nodup) (hblocks : (rows.map BlockLoweringPlan.block).Nodup)
+    (hempty : ∀ row ∈ rows, row.block.OpChain ctx.raw #[])
     (hv : ∀ id v, values id = some v → v.InBounds ctx.raw)
     (hd : ∀ row ∈ rows, ∀ dst ∈ row.source.terminator.successors, dst ≠ 0) :
-    LoweringFrame ctx ctx' groups.flatten (rows.map IndexedBlock.target) [] ∧
+    LoweringFrame ctx ctx' groups.flatten (rows.map BlockLoweringPlan.block) [] ∧
       ∀ row ∈ rows, LowersBlockCode ctx' f (fun i => blocks[i]?) values
-        row.index row.offset row.source row.target := by
+        row.index row.offset row.source row.block := by
   induction rows generalizing ctx ctx' groups with
   | nil => cases ha; cases h; exact ⟨LoweringFrame.refl, by simp⟩
   | cons row rows ih =>
@@ -405,7 +363,7 @@ theorem wireRows_spec {blocks : Array BlockPtr} {rows : List IndexedBlock}
     have ⟨hnew, hblocks⟩ := List.nodup_cons.mp hblocks
     obtain ⟨hf, hrow⟩ := wireBlock_spec hw hr.1 hr.2 hn (hempty _ List.mem_cons_self) hv (hd _ List.mem_cons_self)
     have ha' := allocRows_frame ha hf (fun op hm ho => hdisj op ho op hm rfl)
-    have hkeep r (hm : r ∈ rows) : r.target ∉ [row.target] :=
+    have hkeep r (hm : r ∈ rows) : r.block ∉ [row.block] :=
       fun he => hnew ((List.mem_singleton.mp he) ▸ List.mem_map_of_mem hm)
     obtain ⟨hg, hrows⟩ := ih ht ha' htail hblocks (fun r hm => hf.opChains (hkeep r hm) (hempty _ (List.mem_cons_of_mem _ hm)))
       (fun i v h => hf.bounds (.value v) (hv i v h)) (fun r hm => hd _ (List.mem_cons_of_mem _ hm))
@@ -420,7 +378,7 @@ theorem indexedBlock_results
     (hlen : ResolvesList (fun (p : ResolvedBlock × BlockPtr) (ops : List OperationPtr) =>
       ops.length = (p.1.insts.filterMap ResolvedInst.binary).length) body groups)
     (hrow : (row, ops) ∈ (indexBlocks body start offset).zip groups)
-    (hvalue : (blockDefinitions row.target 0 row.source.insts ops)[i]? = some v) :
+    (hvalue : (blockDefinitions row.block 0 row.source.insts ops)[i]? = some v) :
     (instructionResults body groups)[(row.offset + i) - offset]? = some v ∧ offset ≤ row.offset := by
   induction hlen generalizing start offset with
   | nil => simp [indexBlocks] at hrow
@@ -440,7 +398,7 @@ theorem indexedBlock_results
           row.offset + i - (offset + b.insts.length) := by omega
       exact ⟨he.symm ▸ hv, by omega⟩
 
-theorem indexedBlock_keys {row : IndexedBlock}
+theorem indexedBlock_keys {row : BlockLoweringPlan}
     (hlen : ResolvesList (fun (p : ResolvedBlock × BlockPtr) (ops : List OperationPtr) =>
       ops.length = (p.1.insts.filterMap ResolvedInst.binary).length) body groups)
     (hrow : (row, ops) ∈ (indexBlocks body 0 0).zip groups)
@@ -448,133 +406,69 @@ theorem indexedBlock_keys {row : IndexedBlock}
     (hp : p ∈ (binaryEntries row.source.insts row.offset).zip ops) :
     functionValues f entry body groups (.inst p.1.2) = some (allocatedResult p.2) := by
   obtain ⟨k, hk, helem⟩ := List.mem_iff_getElem.mp hp
-  have ⟨hv, ho⟩ := blockDefinitions_binary (block := row.target) (arg := 0) he
+  have ⟨hv, ho⟩ := blockDefinitions_binary (block := row.block) (arg := 0) he
     (List.getElem?_eq_some_iff.mpr ⟨hk, helem⟩)
   have h := (indexedBlock_results (i := p.1.2 - row.offset) hlen hrow hv).1
   change row.offset ≤ p.1.2 at ho
   rw [Nat.sub_zero, Nat.add_sub_of_le ho] at h
   simpa [functionValues, instructionResults] using h
 
-theorem indexBlocks_pairs (body : List (ResolvedBlock × BlockPtr)) (index offset : Nat) :
-    (indexBlocks body index offset).map (fun row => (row.source, row.target)) = body := by
-  induction body generalizing index offset with
-  | nil => rfl
-  | cons pair body ih => obtain ⟨b, block⟩ := pair; simp [indexBlocks, ih]
-
-theorem indexBlocks_getElem? {body : List (ResolvedBlock × BlockPtr)} :
-    (indexBlocks body start offset)[k]? = some row ↔
-      body[k]? = some (row.source, row.target) ∧ row.index = start + k ∧
-      row.offset = offset + ((body.take k).map fun p => p.1.insts.length).sum := by
-  induction body generalizing start offset k with
-  | nil => simp [indexBlocks]
-  | cons pair body ih =>
-    obtain ⟨b, block⟩ := pair
-    cases k <;> simp_all [indexBlocks, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] <;> cases row <;> grind
-
 theorem resolvePlanRows {body : List (ResolvedBlock × BlockPtr)}
     (ha : ResolvesList (fun p ops => ResolvesList (BinaryAllocated ctx) p.insts ops)
-      ((indexBlocks body 0 0).map IndexedBlock.plan) groups) :
+      (indexBlocks body 0 0) groups) :
     ResolvesList (RowAllocated ctx (functionValues f entry body groups)) (indexBlocks body 0 0) groups := by
-  have hrows := ResolvesList.map_left_iff.mp ha
-  have hl : ResolvesList (fun (row : IndexedBlock) ops =>
+  have hl : ResolvesList (fun (row : BlockLoweringPlan) ops =>
       ops.length = (row.source.insts.filterMap ResolvedInst.binary).length) (indexBlocks body 0 0) groups :=
-    ResolvesList.imp_right hrows fun _ _ _ h => h.length_eq.symm
-  have hlen := (ResolvesList.map_left_iff (g := fun row : IndexedBlock => (row.source, row.target))
+    ResolvesList.imp_right ha fun _ _ _ h => h.length_eq.symm
+  have hlen := (ResolvesList.map_left_iff (g := fun row : BlockLoweringPlan => (row.source, row.block))
     (R := fun pair (ops : List OperationPtr) => ops.length = (pair.1.insts.filterMap ResolvedInst.binary).length)).mpr hl
   rw [indexBlocks_pairs] at hlen
-  have h := ResolvesList.and_of_mem_zip hrows (S := fun row ops =>
+  exact ResolvesList.and_of_mem_zip ha (S := fun row ops =>
     ∀ p ∈ (binaryEntries row.source.insts row.offset).zip ops,
       functionValues f entry body groups (.inst p.1.2) = some (allocatedResult p.2))
       (fun row ops hrow _ hm => indexedBlock_keys hlen hrow
-        (hrows.rel_of_mem_zip hrow).length_eq.symm hm)
-  exact h
-
-theorem wirePlans_eq {body : List (ResolvedBlock × BlockPtr)} {blocks : Array BlockPtr}
-    {groups : List (List OperationPtr)} :
-    (forIn (((indexBlocks body 0 0).map IndexedBlock.plan).zip groups) () fun x _ => do
-      (x.1.insts.zip x.2).forM (wireBinary (lookupValue values) x.1.block)
-      lowerTerminator f blocks (lookupValue values) x.1.block x.1.terminator.1 x.1.terminator.2
-      pure (.yield ())) =
-      ((indexBlocks body 0 0).zip groups).forM (wireRow f blocks values) := by
-  rw [List.zip_map_left, List.forIn_map]
-  let act := wireRow f blocks values
-  have he : (fun (x : IndexedBlock × List OperationPtr) (_ : Unit) => do
-      let p := (Prod.map IndexedBlock.plan id x).1
-      let ops := (Prod.map IndexedBlock.plan id x).2
-      (p.insts.zip ops).forM (wireBinary (lookupValue values) p.block)
-      lowerTerminator f blocks (lookupValue values) p.block p.terminator.1 p.terminator.2
-      pure (ForInStep.yield ())) = (fun x _ => act x >>= fun _ => pure (ForInStep.yield ())) := by
-    funext x u; rcases x with ⟨_, _⟩; simp [act, wireRow, IndexedBlock.plan]
-  rw [he, lowerM_forIn_unit]
-
-def functionRows (f : ResolvedFunction) (blocks : Array BlockPtr) : List IndexedBlock :=
-  indexBlocks (f.blocks.toList.zip blocks.toList) 0 0
-
-theorem functionRows_targets {blocks : Array BlockPtr} (hs : blocks.size = f.blocks.size) :
-    (functionRows f blocks).map IndexedBlock.target = blocks.toList := by
-  simp [functionRows, indexBlocks_targets, List.map_snd_zip, hs]
-
-theorem functionRows_get {blocks : Array BlockPtr} :
-    (functionRows f blocks)[k]? = some row ↔
-      f.blocks[k]? = some row.source ∧ blocks[k]? = some row.target ∧ row.index = k ∧
-      row.offset = ((f.blocks.toList.take k).map (·.insts.length)).sum := by
-  have hoff (h : f.blocks[k]? = some row.source) (hb : blocks[k]? = some row.target) :
-      (((f.blocks.toList.zip blocks.toList).take k).map fun p => p.1.insts.length).sum =
-        ((f.blocks.toList.take k).map (·.insts.length)).sum := by
-    simp only [List.zip_eq_zipWith, List.take_zipWith]; rw [← List.zip_eq_zipWith]
-    congr 1
-    change List.map ((fun b : ResolvedBlock => b.insts.length) ∘ Prod.fst) _ = _
-    rw [← List.map_map, List.map_fst_zip]
-    simp [Nat.le_of_lt (Array.getElem?_eq_some_iff.mp h).1, Nat.le_of_lt (Array.getElem?_eq_some_iff.mp hb).1]
-  simp only [functionRows, indexBlocks_getElem?, List.getElem?_zip_eq_some, Array.getElem?_toList, Nat.zero_add]
-  exact ⟨fun ⟨⟨h, hb⟩, hi, ho⟩ => ⟨h, hb, hi, ho.trans (hoff h hb)⟩,
-    fun ⟨h, hb, hi, ho⟩ => ⟨⟨h, hb⟩, hi, ho.trans (hoff h hb).symm⟩⟩
+        (ha.rel_of_mem_zip hrow).length_eq.symm hm)
 
 theorem lowerBlocks_body_spec {blocks : Array BlockPtr} {region : RegionPtr}
-    (h : (lowerBlocks (Complete.plansOf f blocks)
+    (h : (lowerBlocks (plansOf f blocks)
       (fun groups => lookupValue (functionValues f entry (f.blocks.toList.zip blocks.toList) groups))
-      fun values p => lowerTerminator f blocks values p.block p.terminator.1 p.terminator.2).run ctx = .ok ((), ctx'))
+      fun values p => lowerTerminator f blocks values p.block p.index p.source.terminator).run ctx = .ok ((), ctx'))
     (hc : Complete.Created ctx f entry blocks) (hck : checkBlocks f = .ok ())
     (hchain : region.BlockChain ctx.raw blocks)
     (he : ∀ b ∈ blocks, b.OpChain ctx.raw #[]) :
     LoweringFrame ctx ctx' [] blocks.toList [] ∧ ∃ groups,
       ResolvesList (fun (p : ResolvedBlock × BlockPtr) ops => ops.length =
         (p.1.insts.filterMap ResolvedInst.binary).length) (f.blocks.toList.zip blocks.toList) groups ∧
-      ∀ row ∈ functionRows f blocks, LowersBlockCode ctx' f (fun i => blocks[i]?)
+      ∀ row ∈ plansOf f blocks, LowersBlockCode ctx' f (fun i => blocks[i]?)
         (functionValues f entry (f.blocks.toList.zip blocks.toList) groups)
-        row.index row.offset row.source row.target := by
-  simp only [lowerBlocks, lowerM_bind_ok, lowerM_pure_ok, Prod.mk.injEq] at h
-  obtain ⟨groups, c, ha, ⟨⟩, d, hw, _, rfl⟩ := h
+        row.index row.offset row.source row.block := by
+  simp only [lowerBlocks, lowerM_bind_ok] at h
+  obtain ⟨groups, c, ha, hw⟩ := h
   obtain ⟨hf, halloc, hop, hfresh⟩ := Complete.allocGroups_spec ha
   obtain ⟨hv, _⟩ := Complete.allocatedValues (hc.frame hf) hck halloc
-  have hp : (functionRows f blocks).map IndexedBlock.plan = Complete.plansOf f blocks :=
-    indexBlocks_plans _ _ _
-  rw [← hp] at halloc hw
-  unfold functionRows at hw
-  rw [wirePlans_eq] at hw
-  have htarget := functionRows_targets hc.size
+  have htarget := plansOf_targets hc.size
   have hnd : blocks.toList.Nodup := List.nodup_iff_eq_of_getElem_eq.mpr fun i j hi hj h =>
     Classical.byContradiction fun hn => RegionPtr.BlockChain_array_injective hchain i j hi hj hn h
-  have hnd' : ((functionRows f blocks).map IndexedBlock.target).Nodup := by rwa [htarget]
+  have hnd' : ((plansOf f blocks).map BlockLoweringPlan.block).Nodup := by rwa [htarget]
   obtain ⟨hg, hrows⟩ := wireRows_spec hw (resolvePlanRows halloc) hop hnd'
     (fun row hm => hf.opChains (by simp) (he _ (by
-      exact Array.mem_toList_iff.mp (htarget ▸ List.mem_map_of_mem (f := IndexedBlock.target) hm))))
+      exact Array.mem_toList_iff.mp (htarget ▸ List.mem_map_of_mem (f := BlockLoweringPlan.block) hm))))
     hv (fun row hm => by
       obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp hm
-      have hs := (functionRows_get.mp (List.getElem?_eq_some_iff.mpr ⟨hk, hget⟩)).1
+      have hs := (plansOf_get.mp (List.getElem?_eq_some_iff.mpr ⟨hk, hget⟩)).1
       intro dst hd
       exact ((checkBlocks_accepts_iff.mp hck).2.1 _ (Complete.mem_of_get hs) _ hd).1)
-  rw [hp] at halloc
-  unfold Complete.plansOf at halloc
-  have hl := ResolvesList.of_zipIdx (R := fun (p : ResolvedBlock × BlockPtr) ops =>
-    ResolvesList (BinaryAllocated c) (p.1.insts.filterMap ResolvedInst.binary) ops)
-    ((ResolvesList.map_left_iff (g := fun x : (ResolvedBlock × BlockPtr) × Nat => match x with
-      | ((b, block), id) => (⟨block, b.insts.filterMap ResolvedInst.binary, (id, b.terminator)⟩ : Complete.Plan))).mp halloc)
+  have hl : ResolvesList (fun (p : ResolvedBlock × BlockPtr) (ops : List OperationPtr) =>
+      ops.length = (p.1.insts.filterMap ResolvedInst.binary).length)
+      (f.blocks.toList.zip blocks.toList) groups := by
+    rw [← indexBlocks_pairs (f.blocks.toList.zip blocks.toList) 0 0]
+    apply ResolvesList.map_left_iff.mpr
+    exact ResolvesList.imp_right halloc fun _ _ _ h => h.length_eq.symm
   refine ⟨(hf.trans hg).mono (fun op hm => .inr (hfresh op (by simpa using hm))) ?_ (by simp),
-    groups, ResolvesList.imp_right hl (fun _ _ _ h => h.length_eq.symm), hrows⟩
+    groups, hl, hrows⟩
   intro block hm
   refine .inl ?_
-  change block ∈ (functionRows f blocks).map IndexedBlock.target at hm
+  change block ∈ (plansOf f blocks).map BlockLoweringPlan.block at hm
   rwa [htarget] at hm
 
 theorem instructionResults_length
@@ -657,25 +551,25 @@ theorem phi_valid {blocks : BlockMap} {incoming : List (BlockId × ResolvedValue
     obtain ⟨ptr, hr, _⟩ := Complete.LowersEdge.ref_typed he hb hm ha hv
     exact hvalid id ptr hr
 
-theorem functionRows_code {blocks : Array BlockPtr}
-    (h : ∀ row ∈ functionRows f blocks, LowersBlockCode ctx f (fun i => blocks[i]?) values
-      row.index row.offset row.source row.target)
+theorem plansOf_code {blocks : Array BlockPtr}
+    (h : ∀ row ∈ plansOf f blocks, LowersBlockCode ctx f (fun i => blocks[i]?) values
+      row.index row.offset row.source row.block)
     (hs : f.blocks[k]? = some source) (hb : blocks[k]? = some target) :
     LowersBlockCode ctx f (fun i => blocks[i]?) values k
       ((f.blocks.toList.take k).map (·.insts.length)).sum source target := by
-  let row := IndexedBlock.mk source target k ((f.blocks.toList.take k).map (·.insts.length)).sum
-  exact h row (List.mem_of_getElem? (functionRows_get.mpr ⟨hs, hb, rfl, rfl⟩))
+  let row := BlockLoweringPlan.mk source target k ((f.blocks.toList.take k).map (·.insts.length)).sum
+  exact h row (List.mem_of_getElem? (plansOf_get.mpr ⟨hs, hb, rfl, rfl⟩))
 
 theorem loweredFunction_valid {blocks : Array BlockPtr}
     (hsize : blocks.size = f.blocks.size)
     (hck : checkBlocks f = .ok ())
-    (h : ∀ row ∈ functionRows f blocks, LowersBlockCode ctx f (fun i => blocks[i]?) values
-      row.index row.offset row.source row.target)
+    (h : ∀ row ∈ plansOf f blocks, LowersBlockCode ctx f (fun i => blocks[i]?) values
+      row.index row.offset row.source row.block)
     (hvalid : ∀ id ptr, values id = some ptr →
       ValidResolvedValue f.header.params.length (f.blocks.toList.flatMap (·.insts)).length (.ref id)) :
     ValidResolvedFunction f := by
   have hcode k b (hs : f.blocks[k]? = some b) :=
-    functionRows_code h hs (Array.getElem?_eq_getElem (show k < blocks.size by rw [hsize]; exact (Array.getElem?_eq_some_iff.mp hs).1))
+    plansOf_code h hs (Array.getElem?_eq_getElem (show k < blocks.size by rw [hsize]; exact (Array.getElem?_eq_some_iff.mp hs).1))
   have ht k (b : ResolvedBlock) (hs : f.blocks[k]? = some b) :
       ∃ tile, LowersTerminatorTile ctx f (fun i => blocks[i]?) values k b.terminator tile := by
     obtain ⟨_, tile, _, ht, _⟩ := hcode k b hs
@@ -746,13 +640,13 @@ theorem constructBlockArgs {blocks : Array BlockPtr} {b : ResolvedBlock}
     LowersBlockArgs ctx.raw (functionValues f entry (f.blocks.toList.zip blocks.toList) groups) f k
       (b.insts.zipIdx ((f.blocks.toList.take k).map (·.insts.length)).sum) block := by
   let offset := ((f.blocks.toList.take k).map (·.insts.length)).sum
-  let row := IndexedBlock.mk b block k offset
-  have hrow : (functionRows f blocks)[k]? = some row := functionRows_get.mpr ⟨hs, hb, rfl, rfl⟩
+  let row := BlockLoweringPlan.mk b block k offset
+  have hrow : (plansOf f blocks)[k]? = some row := plansOf_get.mpr ⟨hs, hb, rfl, rfl⟩
   have hsrc : (f.blocks.toList.zip blocks.toList)[k]? = some (b, block) :=
     List.getElem?_zip_eq_some.mpr ⟨by simpa using hs, by simpa using hb⟩
   have hi : k < groups.length := hg.length_eq ▸ (List.getElem?_eq_some_iff.mp hsrc).1
   have hops := hg.getElem? hsrc (List.getElem?_eq_getElem hi)
-  have hzip : (row, groups[k]) ∈ (functionRows f blocks).zip groups :=
+  have hzip : (row, groups[k]) ∈ (plansOf f blocks).zip groups :=
     List.mem_of_getElem? (List.getElem?_zip_eq_some.mpr ⟨hrow, List.getElem?_eq_getElem hi⟩)
   have hvalues j v (hv : (blockDefinitions block 0 b.insts groups[k])[j]? = some v) :
       functionValues f entry (f.blocks.toList.zip blocks.toList) groups (.inst (offset + j)) = some v := by
@@ -844,9 +738,9 @@ theorem assembleFunction {blocks : Array BlockPtr}
     (hcheck : checkBlocks f = .ok ())
     (hg : ResolvesList (fun (p : ResolvedBlock × BlockPtr) ops => ops.length =
       (p.1.insts.filterMap ResolvedInst.binary).length) (f.blocks.toList.zip blocks.toList) groups)
-    (hcode : ∀ row ∈ functionRows f blocks, LowersBlockCode ctx f (fun i => blocks[i]?)
+    (hcode : ∀ row ∈ plansOf f blocks, LowersBlockCode ctx f (fun i => blocks[i]?)
       (functionValues f entry (f.blocks.toList.zip blocks.toList) groups)
-      row.index row.offset row.source row.target)
+      row.index row.offset row.source row.block)
     (hm : MatchesOp ctx op Llvm.func #[] #[] #[region]
       (LLVMFuncProperties.mk ⟨f.header.name.toUTF8⟩
           { inputs := f.header.params.toArray.map (fun p => (lowerType p.ty).val)
@@ -855,13 +749,13 @@ theorem assembleFunction {blocks : Array BlockPtr}
   obtain ⟨⟨src, hsrc, hnone⟩, _, hphis⟩ := checkBlocks_accepts_iff.mp hcheck
   have hv := loweredFunction_valid hc.size hcheck hcode (fun _ _ => validMappedRef hc.size hg)
   refine ⟨hv, region, blocks, entry, functionValues f entry (f.blocks.toList.zip blocks.toList) groups, hm, hregion, hc.size, hc.first, ?_, ?_⟩
-  · obtain ⟨tiles, term, ht, hterm, hchain⟩ := functionRows_code hcode hsrc hc.first
+  · obtain ⟨tiles, term, ht, hterm, hchain⟩ := plansOf_code hcode hsrc hc.first
     exact ⟨src, tiles, term, hsrc, hc.first, hc.entryArgs, fun _ => functionValues_param hc.entryArgs,
       hnone, by simpa using ht, hterm, hchain⟩
   · intro k block hk hb
     have hs : k < f.blocks.size := hc.size ▸ (Array.getElem?_eq_some_iff.mp hb).1
     have hsrc := Array.getElem?_eq_getElem hs
-    obtain ⟨tiles, term, ht, hterm, hchain⟩ := functionRows_code hcode hsrc hb
+    obtain ⟨tiles, term, ht, hterm, hchain⟩ := plansOf_code hcode hsrc hb
     have hmem : (f.blocks[k], k) ∈ f.blocks.toList.zipIdx := List.mk_mem_zipIdx_iff_getElem?.mpr (by
       simpa only [Array.getElem?_toList] using hsrc)
     have horder := (hphis _ k hmem).1
@@ -907,11 +801,11 @@ theorem lowerFunction_spec (h : (lowerFunction parent f).run ctx = .ok (op, ctx'
   intro row hm
   refine (hrows row hm).frame hf ?_ (by simp)
   intro heq
-  have hmem : row.target ∈ blocks := by
-    have hh := List.mem_map_of_mem (f := IndexedBlock.target) hm
-    rw [functionRows_targets hc.size] at hh
+  have hmem : row.block ∈ blocks := by
+    have hh := List.mem_map_of_mem (f := BlockLoweringPlan.block) hm
+    rw [plansOf_targets hc.size] at hh
     exact Array.mem_toList_iff.mp hh
-  have he : row.target = parent := List.mem_singleton.mp heq
+  have he : row.block = parent := List.mem_singleton.mp heq
   subst parent
   exact hnew _ hmem hp.blockInBounds
 

@@ -104,20 +104,88 @@ def wireBinary (lookup : LookupValue) (block : BlockPtr) : ResolvedBinary × Ope
       pushValue op (← lowerOperand lookup block ty rhs)
       attachInst block op
 
-structure BlockLoweringPlan (α : Type) where
+/-- A source block and its target, shared by execution and the lowering proofs.
+`offset` counts all preceding instructions, including phi nodes. -/
+structure BlockLoweringPlan where
+  source : ResolvedBlock
   block : BlockPtr
-  insts : List ResolvedBinary
-  terminator : α
+  index : Nat
+  offset : Nat
+
+def indexBlocks : List (ResolvedBlock × BlockPtr) → Nat → Nat → List BlockLoweringPlan
+  | [], _, _ => []
+  | (b, block) :: body, index, offset =>
+    ⟨b, block, index, offset⟩ :: indexBlocks body (index + 1) (offset + b.insts.length)
+
+/-- The binary instructions requiring operation allocation; phi nodes become block arguments. -/
+abbrev BlockLoweringPlan.insts (p : BlockLoweringPlan) : List ResolvedBinary :=
+  p.source.insts.filterMap ResolvedInst.binary
+
+theorem indexBlocks_targets (body : List (ResolvedBlock × BlockPtr)) (index offset : Nat) :
+    (indexBlocks body index offset).map BlockLoweringPlan.block = body.map Prod.snd := by
+  induction body generalizing index offset with
+  | nil => rfl
+  | cons pair body ih => obtain ⟨b, block⟩ := pair; simp [indexBlocks, ih]
+
+theorem indexBlocks_pairs (body : List (ResolvedBlock × BlockPtr)) (index offset : Nat) :
+    (indexBlocks body index offset).map (fun row => (row.source, row.block)) = body := by
+  induction body generalizing index offset with
+  | nil => rfl
+  | cons pair body ih => obtain ⟨b, block⟩ := pair; simp [indexBlocks, ih]
+
+theorem indexBlocks_getElem? {body : List (ResolvedBlock × BlockPtr)} :
+    (indexBlocks body start offset)[k]? = some row ↔
+      body[k]? = some (row.source, row.block) ∧ row.index = start + k ∧
+      row.offset = offset + ((body.take k).map fun p => p.1.insts.length).sum := by
+  induction body generalizing start offset k with
+  | nil => simp [indexBlocks]
+  | cons pair body ih =>
+    obtain ⟨b, block⟩ := pair
+    cases k <;> simp_all [indexBlocks, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] <;> cases row <;> grind
+
+def plansOf (f : ResolvedFunction) (blocks : Array BlockPtr) : List BlockLoweringPlan :=
+  indexBlocks (f.blocks.toList.zip blocks.toList) 0 0
+
+theorem plansOf_targets {f : ResolvedFunction} {blocks : Array BlockPtr} (hs : blocks.size = f.blocks.size) :
+    (plansOf f blocks).map BlockLoweringPlan.block = blocks.toList := by
+  simp [plansOf, indexBlocks_targets, List.map_snd_zip, hs]
+
+theorem plansOf_get {f : ResolvedFunction} {blocks : Array BlockPtr} :
+    (plansOf f blocks)[k]? = some row ↔
+      f.blocks[k]? = some row.source ∧ blocks[k]? = some row.block ∧ row.index = k ∧
+      row.offset = ((f.blocks.toList.take k).map (·.insts.length)).sum := by
+  have hoff (h : f.blocks[k]? = some row.source) (hb : blocks[k]? = some row.block) :
+      (((f.blocks.toList.zip blocks.toList).take k).map fun p => p.1.insts.length).sum =
+        ((f.blocks.toList.take k).map (·.insts.length)).sum := by
+    simp only [List.zip_eq_zipWith, List.take_zipWith]; rw [← List.zip_eq_zipWith]
+    congr 1
+    change List.map ((fun b : ResolvedBlock => b.insts.length) ∘ Prod.fst) _ = _
+    rw [← List.map_map, List.map_fst_zip]
+    simp [Nat.le_of_lt (Array.getElem?_eq_some_iff.mp h).1, Nat.le_of_lt (Array.getElem?_eq_some_iff.mp hb).1]
+  simp only [plansOf, indexBlocks_getElem?, List.getElem?_zip_eq_some, Array.getElem?_toList, Nat.zero_add]
+  exact ⟨fun ⟨⟨h, hb⟩, hi, ho⟩ => ⟨h, hb, hi, ho.trans (hoff h hb)⟩,
+    fun ⟨h, hb, hi, ho⟩ => ⟨⟨h, hb⟩, hi, ho.trans (hoff h hb).symm⟩⟩
+
+theorem mem_plansOf {f : ResolvedFunction} {blocks : Array BlockPtr}
+    (h : p ∈ plansOf f blocks) :
+    f.blocks[p.index]? = some p.source ∧ blocks[p.index]? = some p.block := by
+  obtain ⟨k, hk, he⟩ := List.mem_iff_getElem.mp h
+  obtain ⟨hs, hb, hi, _⟩ := plansOf_get.mp (List.getElem?_eq_some_iff.mpr ⟨hk, he⟩)
+  simpa [hi] using And.intro hs hb
+
+/-- Wire the binary instructions in a plan, then emit its terminator. -/
+def wirePlan (lookup : LookupValue) (terminate : LookupValue → BlockLoweringPlan → LowerM Unit)
+    (entry : BlockLoweringPlan × List OperationPtr) : LowerM Unit := do
+  let (p, ops) := entry
+  (p.insts.zip ops).forM (wireBinary lookup p.block)
+  terminate lookup p
 
 /-- Allocate function-wide results first, then wire each block and lower its terminator. -/
-def lowerBlocks (plans : List (BlockLoweringPlan α))
+def lowerBlocks (plans : List BlockLoweringPlan)
     (lookup : List (List OperationPtr) → LookupValue)
-    (terminate : LookupValue → BlockLoweringPlan α → LowerM Unit) : LowerM Unit := do
+    (terminate : LookupValue → BlockLoweringPlan → LowerM Unit) : LowerM Unit := do
   let groups ← plans.mapM fun p => p.insts.mapM (lowerInst p.block)
-  let values := lookup groups
-  for (p, ops) in plans.zip groups do
-    (p.insts.zip ops).forM (wireBinary values p.block)
-    terminate values p
+  (plans.zip groups).forM (wirePlan (lookup groups) terminate)
 
 def lowerReturn (lookup : LookupValue) (block : BlockPtr) (ty : LLType) (value : ResolvedValue) :
     LowerM OperationPtr := do
@@ -327,11 +395,10 @@ def lowerFunction (parent : BlockPtr) (f : ResolvedFunction) : LowerM OperationP
     createBlock region (b.insts.filterMap (fun i => i.phiType.map lowerType)).toArray
   let blocks := (entry :: tail).toArray
   let body := f.blocks.toList.zip blocks.toList
-  let plans := body.zipIdx.map fun ((b, block), id) =>
-    ⟨block, b.insts.filterMap ResolvedInst.binary, (id, b.terminator)⟩
+  let plans := plansOf f blocks
   let lookup groups := lookupValue (functionValues f entry body groups)
   lowerBlocks plans lookup fun values p =>
-    lowerTerminator f blocks values p.block p.terminator.1 p.terminator.2
+    lowerTerminator f blocks values p.block p.index p.source.terminator
   emit .func #[] #[] #[region]
     { sym_name := ⟨f.header.name.toUTF8⟩
       function_type := { inputs := inputs.map Subtype.val, outputs := #[(lowerType f.header.retType).val] }
