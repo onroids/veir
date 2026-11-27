@@ -80,6 +80,17 @@ def lowerInst (block : BlockPtr) : ResolvedBinary → LowerM OperationPtr
       | .or => emit .or #[lowerType ty] #[] #[] { disjoint := false } block false
       | .xor => emit .xor #[lowerType ty] #[] #[] () block false
 
+def allocatedResult (op : OperationPtr) : ValuePtr := .opResult (op.getResult 0)
+
+/-- Phi results are existing block arguments; binary results are freshly allocated. -/
+def allocateDefinitions (block : BlockPtr) : List ResolvedInst → Nat → LowerM (List ValuePtr)
+  | [], _ => pure []
+  | .phi .. :: rest, arg => do
+    return .blockArgument ⟨block, arg⟩ :: (← allocateDefinitions block rest (arg + 1))
+  | .bin inst :: rest, arg => do
+    let op ← lowerInst block inst
+    return allocatedResult op :: (← allocateDefinitions block rest arg)
+
 def pushValue (op : OperationPtr) (v : ValuePtr) : LowerM Unit := do
   let ctx ← get
   if ho : op.InBounds ctx.raw then
@@ -103,6 +114,12 @@ def wireBinary (lookup : LookupValue) (block : BlockPtr) : ResolvedBinary × Ope
       pushValue op (← lowerOperand lookup block ty lhs)
       pushValue op (← lowerOperand lookup block ty rhs)
       attachInst block op
+
+/-- The source and allocated definition lists have the same shape. -/
+def wireDefinition (lookup : LookupValue) (block : BlockPtr) : ResolvedInst × ValuePtr → LowerM Unit
+  | (.phi .., _) => pure ()
+  | (.bin inst, .opResult result) => wireBinary lookup block (inst, result.op)
+  | (.bin _, .blockArgument _) => throw "invalid allocated instruction"
 
 /-- A source block and its target, shared by execution and the lowering proofs.
 `offset` counts all preceding instructions, including phi nodes. -/
@@ -173,18 +190,18 @@ theorem mem_plansOf {f : ResolvedFunction} {blocks : Array BlockPtr}
   obtain ⟨hs, hb, hi, _⟩ := plansOf_get.mp (List.getElem?_eq_some_iff.mpr ⟨hk, he⟩)
   simpa [hi] using And.intro hs hb
 
-/-- Wire the binary instructions in a plan, then emit its terminator. -/
+/-- Wire each source instruction with its allocated definition, then emit the terminator. -/
 def wirePlan (lookup : LookupValue) (terminate : LookupValue → BlockLoweringPlan → LowerM Unit)
-    (entry : BlockLoweringPlan × List OperationPtr) : LowerM Unit := do
-  let (p, ops) := entry
-  (p.insts.zip ops).forM (wireBinary lookup p.block)
+    (entry : BlockLoweringPlan × List ValuePtr) : LowerM Unit := do
+  let (p, defs) := entry
+  (p.source.insts.zip defs).forM (wireDefinition lookup p.block)
   terminate lookup p
 
-/-- Allocate function-wide results first, then wire each block and lower its terminator. -/
+/-- Allocate all definitions before wiring, so references may precede their definitions. -/
 def lowerBlocks (plans : List BlockLoweringPlan)
-    (lookup : List (List OperationPtr) → LookupValue)
+    (lookup : List (List ValuePtr) → LookupValue)
     (terminate : LookupValue → BlockLoweringPlan → LowerM Unit) : LowerM Unit := do
-  let groups ← plans.mapM fun p => p.insts.mapM (lowerInst p.block)
+  let groups ← plans.mapM fun p => allocateDefinitions p.block p.source.insts 0
   (plans.zip groups).forM (wirePlan (lookup groups) terminate)
 
 def lowerReturn (lookup : LookupValue) (block : BlockPtr) (ty : LLType) (value : ResolvedValue) :
@@ -333,20 +350,9 @@ def emitBranch (code : Llvm) (operands : Array ValuePtr) (successors : Array Blo
     else throw "invalid branch destination"
   else throw "invalid branch operand"
 
-/-- List the block's results in instruction order. -/
-def blockDefinitions (block : BlockPtr) (arg : Nat) :
-    List ResolvedInst → List OperationPtr → List ValuePtr
-  | [], _ => []
-  | .phi .. :: rest, ops =>
-    .blockArgument { block, index := arg } :: blockDefinitions block (arg + 1) rest ops
-  | .bin _ :: rest, op :: ops =>
-    .opResult (op.getResult 0) :: blockDefinitions block arg rest ops
-  | .bin .. :: _, [] => []
-
-def functionValues (f : ResolvedFunction) (entry : BlockPtr)
-    (blocks : List (ResolvedBlock × BlockPtr)) (groups : List (List OperationPtr)) : ValueMap :=
-  let defs := ((blocks.zip groups).flatMap fun ((b, block), ops) =>
-    blockDefinitions block 0 b.insts ops).toArray
+/-- Source instruction IDs index the allocated definitions directly. -/
+def functionValues (f : ResolvedFunction) (entry : BlockPtr) (groups : List (List ValuePtr)) : ValueMap :=
+  let defs := groups.flatten.toArray
   fun
     | .param i => if i < f.header.params.length then some (.blockArgument ⟨entry, i⟩) else none
     | .inst i => defs[i]?
@@ -402,10 +408,7 @@ def lowerFunction (parent : BlockPtr) (f : ResolvedFunction) : LowerM OperationP
   let tail ← f.blocks.toList.drop 1 |>.mapM fun b =>
     createBlock region (b.insts.filterMap (fun i => i.phiType.map lowerType)).toArray
   let blocks := (entry :: tail).toArray
-  let body := f.blocks.toList.zip blocks.toList
-  let plans := plansOf f blocks
-  let lookup groups := lookupValue (functionValues f entry body groups)
-  lowerBlocks plans lookup fun values p =>
+  lowerBlocks (plansOf f blocks) (fun groups => lookupValue (functionValues f entry groups)) fun values p =>
     lowerTerminator f blocks values p.block p.index p.source.terminator
   emit .func #[] #[] #[region]
     { sym_name := ⟨f.header.name.toUTF8⟩
@@ -429,73 +432,31 @@ def typeOf (ctx : IRContext OpCode) (arg : ValuePtr) : TypeAttr := arg.getType! 
 def instructionType : ResolvedInst → LLType
   | .bin (.bin _ ty _ _) | .phi ty _ => ty
 
-def binaryType : ResolvedBinary → LLType
-  | .bin _ ty _ _ => ty
-
-def allocatedResult (op : OperationPtr) : ValuePtr := .opResult (op.getResult 0)
-
-/-- Binary results and phi block arguments establish a pointwise fact about every source definition. -/
-theorem blockDefinitions_spec {R : ResolvedInst → ValuePtr → Prop}
-    {insts : List ResolvedInst} {ops : List OperationPtr} {arg : Nat}
-    (hops : ResolvesList (fun i op => R (.bin i) (allocatedResult op))
-      (insts.filterMap ResolvedInst.binary) ops)
-    (hargs : ∀ j ty, (insts.filterMap ResolvedInst.phiType)[j]? = some ty →
-      ∀ incoming, R (.phi ty incoming) (.blockArgument ⟨block, arg + j⟩)) :
-    ResolvesList R insts (blockDefinitions block arg insts ops) := by
-  induction insts generalizing ops arg with
-  | nil => exact .nil
-  | cons inst rest ih =>
-    cases inst with
-    | bin inst =>
-      cases hops with
-      | cons head tail =>
-        exact .cons head (ih tail (by simpa [List.filterMap_cons, ResolvedInst.phiType] using hargs))
-    | phi ty incoming =>
-      exact .cons (by simpa using hargs 0 ty rfl incoming)
-        (ih hops fun j t hj inc => by
-          simpa [Nat.add_assoc, Nat.add_comm j 1] using hargs (j + 1) t hj inc)
-
 theorem functionValues_param {ctx : IRContext OpCode}
     (ht : entry.getArgumentTypes! ctx = f.header.params.toArray.map (lowerType ·.ty)) :
-    functionValues f entry blocks groups (.param i) = (entry.getArguments! ctx)[i]? := by
+    functionValues f entry groups (.param i) = (entry.getArguments! ctx)[i]? := by
   by_cases hi : i < f.header.params.length <;>
     simp [functionValues, BlockPtr.getArguments!, BlockPtr.getArgument,
       ← BlockPtr.getArgumentTypes!.size_eq_getNumArguments!, ht, hi]
 
 
-theorem blockDefinitions_typeOf_zip {ctx : IRContext OpCode}
-    {blocks : List (ResolvedBlock × BlockPtr)} {groups : List (List OperationPtr)}
-    (h : ResolvesList (fun (b, block) ops =>
-      (blockDefinitions block 0 b.insts ops).map (typeOf ctx) =
-        b.insts.map (lowerType ∘ instructionType)) blocks groups) :
-    ((blocks.zip groups).flatMap fun ((b, block), ops) =>
-      blockDefinitions block 0 b.insts ops).map (typeOf ctx) =
-      (blocks.flatMap (·.1.insts)).map (lowerType ∘ instructionType) := by
-  induction h with
-  | nil => rfl
-  | @cons x ops xs groups h _ ih =>
-    rcases x with ⟨b, block⟩
-    simp [h, ih]
-
 theorem functionValues_inst_type {ctx : IRContext OpCode}
-    {blocks : List (ResolvedBlock × BlockPtr)} {groups : List (List OperationPtr)}
-    (hf : blocks.map Prod.fst = f.blocks.toList)
-    (h : ResolvesList (fun (b, block) ops =>
-      (blockDefinitions block 0 b.insts ops).map (typeOf ctx) =
-        b.insts.map (lowerType ∘ instructionType)) blocks groups) :
-    (functionValues f entry blocks groups (.inst i)).map (typeOf ctx) =
+    (h : ResolvesList (fun (b : ResolvedBlock) (defs : List ValuePtr) =>
+      defs.map (typeOf ctx) = b.insts.map (lowerType ∘ instructionType)) f.blocks.toList groups) :
+    (functionValues f entry groups (.inst i)).map (typeOf ctx) =
       (f.valueType (.inst i)).map lowerType := by
-  have ht := blockDefinitions_typeOf_zip h
-  have hblocks : blocks.flatMap (·.1.insts) = f.blocks.toList.flatMap (·.insts) := by
-    rw [← hf, List.flatMap_map]
-  rw [hblocks] at ht
-  have ht' := congrArg (fun ts : List TypeAttr => ts[i]?) ht
-  have he : (f.valueType (.inst i)) = ((f.blocks.toList.flatMap (·.insts))[i]?).map instructionType := rfl
-  simpa [functionValues, he, Function.comp_def] using ht'
+  have ht : groups.flatten.map (typeOf ctx) =
+      (f.blocks.toList.flatMap (·.insts)).map (lowerType ∘ instructionType) := by
+    simpa [List.map_flatMap, List.flatMap_def, List.map_map, Function.comp_def] using
+      congrArg List.flatten (h.map_eq fun _ _ hi => hi.symm).symm
+  have he : f.valueType (.inst i) = ((f.blocks.toList.flatMap (·.insts))[i]?).map instructionType := rfl
+  have hi := congrArg (fun ts : List TypeAttr => ts[i]?) ht
+  simp only [List.getElem?_map] at hi
+  simpa [functionValues, he, Function.comp_def] using hi
 
 theorem functionValues_param_type {ctx : IRContext OpCode}
     (ht : entry.getArgumentTypes! ctx = f.header.params.toArray.map (lowerType ·.ty)) :
-    (functionValues f entry blocks groups (.param i)).map (typeOf ctx) =
+    (functionValues f entry groups (.param i)).map (typeOf ctx) =
       (f.valueType (.param i)).map lowerType := by
   rw [functionValues_param ht]
   have hs : entry.getNumArguments! ctx = f.header.params.length := by
@@ -2406,31 +2367,6 @@ theorem wireBinary_spec {inst : ResolvedBinary} {id : ValueId}
     ⟨vl, vr, cl, cr, op, rfl, htl, htr, hid, hm⟩, hchain⟩
 
 
-theorem allocateBinaryList_spec {insts : List ResolvedBinary}
-    (h : (insts.mapM (lowerInst block)).run ctx = .ok (ops, ctx')) :
-    LoweringFrame ctx ctx' [] [] [] ∧ ResolvesList (BinaryAllocated ctx') insts ops ∧ ops.Nodup ∧
-      ∀ op ∈ ops, ¬op.InBounds ctx.raw := by
-  induction insts generalizing ctx ops with
-  | nil => cases h; exact ⟨LoweringFrame.refl, .nil, List.nodup_nil, by simp⟩
-  | cons inst insts ih =>
-    simp only [List.mapM_cons, lowerM_bind_ok, lowerM_pure_ok, Prod.mk.injEq] at h
-    obtain ⟨o, c, ho, tail, d, hd, rfl, rfl⟩ := h
-    obtain ⟨hf, ha, hn⟩ := lowerInst_spec ho
-    obtain ⟨hg, hs, hnodup, hnew⟩ := ih hd
-    exact ⟨hf.trans hg, .cons (ha.frame hg (by simp)) hs,
-      List.nodup_cons.mpr ⟨fun hm => hnew o hm ha.inBounds, hnodup⟩,
-      List.forall_mem_cons.mpr ⟨hn, fun p hp hi => hnew p hp (hf.bounds (.operation p) hi)⟩⟩
-
-theorem allocateBinaryList_total {insts : List ResolvedBinary} (hs : AllocationSafe ctx.raw) :
-    ∃ ctx' ops, (insts.mapM (lowerInst block)).run ctx = .ok (ops, ctx') ∧ AllocationSafe ctx'.raw := by
-  induction insts generalizing ctx with
-  | nil => exact ⟨ctx, [], rfl, hs⟩
-  | cons inst insts ih =>
-    obtain ⟨c, op, ho, hsafe⟩ := lowerInst_total (inst := inst) (block := block) hs
-    obtain ⟨d, ops, ht, hsafe⟩ := ih hsafe
-    exact ⟨d, op :: ops, by rw [List.mapM_cons]; exact lowerM_bind_ok.mpr ⟨op, c, ho,
-      lowerM_bind_ok.mpr ⟨ops, d, ht, rfl⟩⟩, hsafe⟩
-
 theorem LowersInstTile.frame_avoiding {id : ValueId}
     (h : LowersInstTile ctx values id inst tile)
     (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ o ∈ tile, o ∉ ws) :
@@ -2440,37 +2376,176 @@ theorem LowersInstTile.frame_avoiding {id : ValueId}
   exact ⟨vl, vr, cl, cr, op, rfl, hl.frame_avoiding hf (by grind), hr.frame_avoiding hf (by grind),
     hv, hf.fields (by grind) ho⟩
 
-theorem wireBinaryList_spec {entries : List (ResolvedBinary × κ)} (keyOf : κ → ValueId)
-    (h : (((entries.map Prod.fst).zip ops).forM (wireBinary (lookupValue values) block)).run ctx = .ok ((), ctx'))
-    (ha : ResolvesList (fun (inst, id) op => BinaryAllocated ctx inst op ∧
-      values (keyOf id) = some (.opResult (op.getResult 0))) entries ops)
-    (hn : ops.Nodup) (hc : block.OpChain ctx.raw os)
+/-- Operations allocated for definitions; phi block arguments require no operation. -/
+def definitionOps (defs : List ValuePtr) : List OperationPtr :=
+  defs.filterMap fun v => match v with | .opResult r => some r.op | .blockArgument _ => none
+
+/-- Every source instruction has one definition, with phis in block-argument order. -/
+inductive DefinitionsAllocated (ctx : WfIRContext OpCode) (block : BlockPtr) :
+    Nat → List ResolvedInst → List ValuePtr → Prop where
+  | nil : DefinitionsAllocated ctx block arg [] []
+  | phi : DefinitionsAllocated ctx block (arg + 1) rest defs →
+      DefinitionsAllocated ctx block arg (.phi ty incoming :: rest) (.blockArgument ⟨block, arg⟩ :: defs)
+  | bin : BinaryAllocated ctx inst op → DefinitionsAllocated ctx block arg rest defs →
+      DefinitionsAllocated ctx block arg (.bin inst :: rest) (allocatedResult op :: defs)
+
+theorem DefinitionsAllocated.length (h : DefinitionsAllocated ctx block arg insts defs) :
+    defs.length = insts.length := by induction h <;> simp_all
+
+theorem DefinitionsAllocated.pointwise {R : ResolvedInst → ValuePtr → Prop}
+    (h : DefinitionsAllocated ctx block arg insts defs)
+    (hb : ∀ inst op, BinaryAllocated ctx inst op → R (.bin inst) (allocatedResult op))
+    (hp : ∀ j ty, (insts.filterMap ResolvedInst.phiType)[j]? = some ty →
+      ∀ incoming, R (.phi ty incoming) (.blockArgument ⟨block, arg + j⟩)) :
+    ResolvesList R insts defs := by
+  induction h with
+  | nil => exact .nil
+  | bin ha _ ih => exact .cons (hb _ _ ha) (ih (by simpa [List.filterMap_cons, ResolvedInst.phiType] using hp))
+  | phi _ ih =>
+    exact .cons (by simpa using hp 0 _ rfl _) (ih fun j ty hj incoming => by
+      simpa [Nat.add_assoc, Nat.add_comm j 1] using hp (j + 1) ty hj incoming)
+
+theorem DefinitionsAllocated.frame (h : DefinitionsAllocated ctx block arg insts defs)
+    (hf : LoweringFrame ctx ctx' ws ins ex) (hn : ∀ o ∈ definitionOps defs, o ∉ ws) :
+    DefinitionsAllocated ctx' block arg insts defs := by
+  induction h with
+  | nil => exact .nil
+  | phi _ ih => exact .phi (ih (by simpa [definitionOps] using hn))
+  | @bin inst op arg rest defs ha ht ih =>
+    exact .bin (ha.frame hf (hn op (by simp [definitionOps, allocatedResult, OperationPtr.getResult])))
+      (ih fun o ho => hn o (by simp [definitionOps, allocatedResult, OperationPtr.getResult] at ho ⊢; exact .inr ho))
+
+/-- Allocation preserves existing observations and gives distinct, fresh binary results. -/
+theorem allocateDefinitions_spec {insts : List ResolvedInst}
+    (h : (allocateDefinitions block insts arg).run ctx = .ok (defs, ctx')) :
+    LoweringFrame ctx ctx' [] [] [] ∧ DefinitionsAllocated ctx' block arg insts defs ∧
+      (definitionOps defs).Nodup ∧ ∀ op ∈ definitionOps defs, ¬op.InBounds ctx.raw := by
+  induction insts generalizing arg ctx defs with
+  | nil => cases h; exact ⟨LoweringFrame.refl, .nil, List.nodup_nil, by simp [definitionOps]⟩
+  | cons inst rest ih =>
+    cases inst with
+    | phi =>
+      simp only [allocateDefinitions, lowerM_bind_ok, lowerM_pure_ok, Prod.mk.injEq] at h
+      obtain ⟨tail, c, ht, rfl, rfl⟩ := h
+      obtain ⟨hf, ha, hn, hnew⟩ := ih ht
+      exact ⟨hf, .phi ha, hn, hnew⟩
+    | bin inst =>
+      simp only [allocateDefinitions, lowerM_bind_ok, lowerM_pure_ok, Prod.mk.injEq] at h
+      obtain ⟨op, c, ho, tail, d, ht, rfl, rfl⟩ := h
+      obtain ⟨hf, ha, hnew⟩ := lowerInst_spec ho
+      obtain ⟨hg, ht, hn, hfresh⟩ := ih ht
+      refine ⟨hf.trans hg, .bin (ha.frame hg (by simp)) ht, ?_, ?_⟩
+      · simpa [definitionOps, allocatedResult, OperationPtr.getResult] using
+          List.nodup_cons.mpr ⟨fun hm => hfresh op hm ha.inBounds, hn⟩
+      · simp only [definitionOps, List.filterMap_cons, allocatedResult, OperationPtr.getResult, List.forall_mem_cons]
+        exact ⟨hnew, fun o ho hi => hfresh o ho (hf.bounds (.operation o) hi)⟩
+
+theorem DefinitionsAllocated.operation (h : DefinitionsAllocated ctx block arg insts defs)
+    (ho : op ∈ definitionOps defs) : ∃ inst, BinaryAllocated ctx inst op := by
+  induction h with
+  | nil => simp [definitionOps] at ho
+  | phi _ ih => exact ih ho
+  | @bin inst fresh _ _ tail ha _ ih =>
+    have hm : op = fresh ∨ op ∈ definitionOps tail := by
+      simpa [definitionOps, allocatedResult, OperationPtr.getResult] using ho
+    exact hm.elim (fun he => he ▸ ⟨inst, ha⟩) ih
+
+theorem DefinitionsAllocated.detached (h : DefinitionsAllocated ctx block arg insts defs)
+    (ho : op ∈ definitionOps defs) : op.getParent! ctx.raw = none := by
+  obtain ⟨inst, hi⟩ := h.operation ho
+  cases inst; exact hi.2
+
+/-- Wiring produces a tile for every instruction directly, including empty phi tiles. -/
+theorem wireDefinitions_spec {insts : List ResolvedInst}
+    (h : ((insts.zip defs).forM (wireDefinition (lookupValue values) block)).run ctx = .ok ((), ctx'))
+    (ha : DefinitionsAllocated ctx block arg insts defs)
+    (hkeys : ∀ j v, defs[j]? = some v → values (.inst (offset + j)) = some v)
+    (hn : (definitionOps defs).Nodup) (hc : block.OpChain ctx.raw os)
     (hv : ∀ id v, values id = some v → v.InBounds ctx.raw) :
-    LoweringFrame ctx ctx' ops [block] [] ∧ ∃ tiles,
-      ResolvesList (fun (inst, id) tile => LowersInstTile ctx' values (keyOf id) inst tile) entries tiles ∧
+    LoweringFrame ctx ctx' (definitionOps defs) [block] [] ∧ ∃ tiles,
+      ResolvesList (LowersResolvedInstTile ctx' values) (insts.zipIdx offset) tiles ∧
       block.OpChain ctx'.raw (os ++ tiles.flatten.toArray) := by
-  induction entries generalizing ops ctx os with
+  induction insts generalizing ctx arg defs offset os with
   | nil =>
-    cases ha
-    cases h
+    cases ha; cases h
     exact ⟨LoweringFrame.refl.mono (by simp) (by simp) (by simp), [], .nil, by simpa using hc⟩
-  | cons entry entries ih =>
-    cases ha
-    rename_i op ops hfirst htail
-    rcases entry with ⟨inst, key⟩
-    simp only [List.map_cons, List.zip_cons_cons, List.forM_eq_forM, List.forM_cons, lowerM_bind_ok] at h
-    obtain ⟨_, c, hwire, hrest⟩ := h
-    obtain ⟨hf, tile, ht, hchain⟩ := wireBinary_spec hwire hfirst.1 hc hfirst.2 hv
-    obtain ⟨hne, hnd⟩ := List.nodup_cons.mp hn
-    have htail' := ResolvesList.imp_right htail (S := fun e o => BinaryAllocated c e.1 o ∧ values (keyOf e.2) = some (.opResult (o.getResult 0)))
-      (fun e o hm ho => ⟨ho.1.frame hf (fun he => hne (List.mem_singleton.mp he ▸ hm)), ho.2⟩)
-    obtain ⟨hg, tiles, htiles, hchain'⟩ := ih hrest htail' hnd hchain (fun i v h => hf.bounds (.value v) (hv i v h))
-    have htile := ht.frame_avoiding hg (fun o ho hm => by
-      obtain ⟨e, -, he⟩ := ResolvesList.mem_right htail' hm
-      exact not_mem_ops_of_detached hchain (by cases e with | mk i _ => cases i; exact he.1.2)
-        (by simp [ho]))
-    exact ⟨(hf.trans hg).mono (fun _ h => .inl h) (by simp) (by simp), tile :: tiles, .cons htile htiles,
-      by simpa [Array.append_assoc] using hchain'⟩
+  | cons inst rest ih =>
+    cases inst with
+    | phi ty incoming =>
+      cases ha with
+      | phi htail =>
+        change ((rest.zip _).forM (wireDefinition (lookupValue values) block)).run ctx = _ at h
+        obtain ⟨hf, tiles, ht, hc⟩ := ih (offset := offset + 1) h htail
+          (fun j v he => by simpa [Nat.add_assoc, Nat.add_comm j 1] using hkeys (j + 1) v he) hn hc hv
+        exact ⟨hf, [] :: tiles, .cons rfl ht, by simpa using hc⟩
+    | bin inst =>
+      cases ha with
+      | @bin _ op _ _ tail hop htail =>
+        change (wireBinary (lookupValue values) block (inst, op) >>= fun _ =>
+          (rest.zip tail).forM (wireDefinition (lookupValue values) block)).run ctx = _ at h
+        obtain ⟨_, c, hw, hr⟩ := lowerM_bind_ok.mp h
+        have ⟨hne, hnd⟩ := List.nodup_cons.mp
+          (show (op :: definitionOps tail).Nodup from hn)
+        obtain ⟨hf, tile, ht, hc'⟩ := wireBinary_spec hw hop hc (by simpa [allocatedResult] using hkeys 0 _ rfl) hv
+        have htail' := htail.frame hf fun o ho he => hne (List.mem_singleton.mp he ▸ ho)
+        obtain ⟨hg, tiles, htiles, hchain⟩  := ih (offset := offset + 1) hr htail'
+          (fun j v he => by simpa [Nat.add_assoc, Nat.add_comm j 1] using hkeys (j + 1) v he) hnd hc'
+          (fun id v he => hf.bounds (.value v) (hv id v he))
+        have ht' := ht.frame_avoiding hg fun o ho hm =>
+          not_mem_ops_of_detached hc' (htail'.detached hm) (by simp [ho])
+        refine ⟨(hf.trans hg).mono (fun _ ho => .inl ho)
+          (by simp) (by simp), tile :: tiles, .cons ht' htiles, ?_⟩
+        simpa [Array.append_assoc] using hchain
+
+theorem DefinitionsAllocated.phiArgs {insts : List ResolvedInst} {block : BlockPtr} {values : ValueMap}
+    (ha : DefinitionsAllocated ctx block arg insts defs)
+    (hvalues : ∀ (j : Nat) v, defs[j]? = some v →
+      values (.inst (offset + j)) = some v)
+    (htypes : ∀ (j : Nat) ty, (insts.filterMap ResolvedInst.phiType)[j]? = some ty →
+      typeOf raw (block.getArgument (arg + j)) = lowerType ty)
+    (hphi : ∀ ty incoming, .phi ty incoming ∈ insts →
+      PhiInputsAgree incoming ∧ HasPredEdges f dst (incoming.map Prod.fst)) :
+    ResolvesList (fun (inst, i) v => ∃ ty incoming, inst = .phi ty incoming ∧
+      typeOf raw v = lowerType ty ∧ values (.inst i) = some v ∧ PhiInputsAgree incoming ∧
+      ∀ src, incoming.countP (fun pair => pair.1 = src) =
+        ((f.blocks[src]?.map (·.terminator.successors)).getD []).count dst)
+      ((insts.zipIdx offset).filter fun i => i.1.phiType ≠ none)
+      ((List.range' arg (insts.filterMap ResolvedInst.phiType).length).map
+        (fun j => ValuePtr.blockArgument (block.getArgument j))) := by
+  induction ha generalizing offset with
+  | nil => exact .nil
+  | @bin inst op arg rest defs hop htail ih =>
+    simpa [List.zipIdx_cons, List.filter_cons, List.filterMap_cons, ResolvedInst.phiType] using
+      ih (offset := offset + 1)
+        (fun j v h => by simpa [Nat.add_assoc, Nat.add_comm j 1] using hvalues (j + 1) v h)
+        htypes (fun ty incoming h => hphi ty incoming (List.mem_cons_of_mem _ h))
+  | @phi arg rest defs ty incoming htail ih =>
+    have hr := ih (offset := offset + 1)
+      (fun j v h => by simpa [Nat.add_assoc, Nat.add_comm j 1] using hvalues (j + 1) v h)
+      (fun j t h => by simpa [Nat.add_assoc, Nat.add_comm j 1] using htypes (j + 1) t h)
+      (fun t ins h => hphi t ins (List.mem_cons_of_mem _ h))
+    have ⟨hp, hc⟩ := hphi ty incoming List.mem_cons_self
+    have he src : incoming.countP (fun pair => pair.1 = src) =
+        ((f.blocks[src]?.map (·.terminator.successors)).getD []).count dst := by
+      cases hh : f.blocks[src]? <;>
+        simpa [hh, List.count_eq_countP, Bool.beq_eq_decide_eq, Function.comp_def] using hc src
+    simp only [List.zipIdx_cons, List.filter_cons, ResolvedInst.phiType, List.filterMap_cons]
+    exact .cons ⟨ty, incoming, rfl, htypes 0 ty rfl, hvalues 0 _ rfl, hp, he⟩ hr
+
+theorem allocateDefinitions_total {insts : List ResolvedInst} (hs : AllocationSafe ctx.raw) :
+    ∃ ctx' defs, (allocateDefinitions block insts arg).run ctx = .ok (defs, ctx') ∧ AllocationSafe ctx'.raw := by
+  induction insts generalizing ctx arg with
+  | nil => exact ⟨ctx, [], rfl, hs⟩
+  | cons inst rest ih =>
+    cases inst with
+    | phi =>
+      obtain ⟨c, defs, h, hs⟩ := ih (arg := arg + 1) hs
+      exact ⟨c, _ :: defs, lowerM_bind_ok.mpr ⟨defs, c, h, rfl⟩, hs⟩
+    | bin inst =>
+      obtain ⟨c, op, ho, hs⟩ := lowerInst_total (inst := inst) (block := block) hs
+      obtain ⟨d, defs, ht, hs⟩ := ih (arg := arg) hs
+      exact ⟨d, allocatedResult op :: defs, lowerM_bind_ok.mpr ⟨op, c, ho,
+        lowerM_bind_ok.mpr ⟨defs, d, ht, rfl⟩⟩, hs⟩
 
 end BinaryLowering
 
