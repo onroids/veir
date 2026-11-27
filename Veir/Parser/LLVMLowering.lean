@@ -1728,10 +1728,13 @@ theorem MatchesTermOp.createOp {code newCode : Llvm}
 Existing pointers stay valid, and their value types and block signatures stay fixed.
 `writes` lists operations whose fields or parent may change; `inserts` lists blocks
 whose operation chains may change; `extended` lists regions whose block chains may
-change. Fresh allocations are permitted. This describes the observations needed by
+change; `attached` lists regions whose owning operation may change.
+Only observations of previously allocated objects are preserved; fresh allocations
+are permitted. This describes the observations needed by
 the lowering proofs, rather than equality of the entire underlying context. -/
 structure LoweringFrame (ctx ctx' : WfIRContext OpCode)
-    (writes : List OperationPtr) (inserts : List BlockPtr) (extended : List RegionPtr) : Prop where
+    (writes : List OperationPtr) (inserts : List BlockPtr) (extended : List RegionPtr)
+    (attached : List RegionPtr := []) : Prop where
   bounds : ∀ p : GenericPtr, p.InBounds ctx.raw → p.InBounds ctx'.raw
   valueTypes : ∀ v : ValuePtr, v.InBounds ctx.raw → v.getType! ctx'.raw = v.getType! ctx.raw
   arguments : ∀ b : BlockPtr, b.InBounds ctx.raw → b.getArgumentTypes! ctx'.raw = b.getArgumentTypes! ctx.raw
@@ -1742,50 +1745,57 @@ structure LoweringFrame (ctx ctx' : WfIRContext OpCode)
   parents : ∀ o : OperationPtr, o.InBounds ctx.raw → o ∉ writes → o.getParent! ctx'.raw = o.getParent! ctx.raw
   opChains : ∀ {b : BlockPtr} {os : Array OperationPtr}, b ∉ inserts → b.OpChain ctx.raw os → b.OpChain ctx'.raw os
   blockChains : ∀ {r : RegionPtr} {bs : Array BlockPtr}, r ∉ extended → r.BlockChain ctx.raw bs → r.BlockChain ctx'.raw bs
+  regionParents : ∀ r : RegionPtr, r.InBounds ctx.raw → r ∉ attached →
+    r.getParent! ctx'.raw = r.getParent! ctx.raw
 
-theorem LoweringFrame.terminators (h : LoweringFrame ctx ctx' ws ins ex)
+theorem LoweringFrame.terminators (h : LoweringFrame ctx ctx' ws ins ex ats)
     {code : Llvm} {props : propertiesOf code} (hn : op ∉ ws)
     (hm : MatchesTermOp ctx op code vs bs props) : MatchesTermOp ctx' op code vs bs props :=
   h.fields hn hm
 
 theorem LoweringFrame.refl : LoweringFrame ctx ctx [] [] [] :=
   ⟨fun _ h => h, fun _ _ => rfl, fun _ _ => rfl, fun _ h => h,
-    fun _ _ _ => rfl, fun _ h => h, fun _ h => h⟩
+    fun _ _ _ => rfl, fun _ h => h, fun _ h => h, fun _ _ _ => rfl⟩
 
 theorem LoweringFrame.trans
-    (h : LoweringFrame ctx ctx' ws ins ex) (h' : LoweringFrame ctx' ctx'' ws' ins' ex') :
-    LoweringFrame ctx ctx'' (ws ++ ws') (ins ++ ins') (ex ++ ex') := by
+    (h : LoweringFrame ctx ctx' ws ins ex ats) (h' : LoweringFrame ctx' ctx'' ws' ins' ex' ats') :
+    LoweringFrame ctx ctx'' (ws ++ ws') (ins ++ ins') (ex ++ ex') (ats ++ ats') := by
   refine ⟨fun p hp => h'.bounds p (h.bounds p hp), fun v hv => ?_, fun b hb => ?_,
     fun hw hm => h'.fields (by simp_all) (h.fields (by simp_all) hm), ?_,
     fun hi hb => h'.opChains (by simp_all) (h.opChains (by simp_all) hb),
-    fun he hr => h'.blockChains (by simp_all) (h.blockChains (by simp_all) hr)⟩
+    fun he hr => h'.blockChains (by simp_all) (h.blockChains (by simp_all) hr), ?_⟩
   · exact (h'.valueTypes v (h.bounds (.value v) hv)).trans (h.valueTypes v hv)
   · exact (h'.arguments b (h.bounds (.block b) hb)).trans (h.arguments b hb)
   · intro op ho hw
     exact (h'.parents op (h.bounds (.operation op) ho) (by simp_all)).trans (h.parents op ho (by simp_all))
+  · intro r hr hn
+    exact (h'.regionParents r (h.bounds (.region r) hr) (by simp_all)).trans
+      (h.regionParents r hr (by simp_all))
 
-theorem LoweringFrame.mono (h : LoweringFrame ctx ctx' ws ins ex)
+theorem LoweringFrame.mono (h : LoweringFrame ctx ctx' ws ins ex ats)
     (hw : ∀ o ∈ ws, o ∈ ws' ∨ ¬o.InBounds ctx.raw)
     (hi : ∀ b ∈ ins, b ∈ ins' ∨ ¬b.InBounds ctx.raw)
-    (he : ∀ r ∈ ex, r ∈ ex' ∨ ¬r.InBounds ctx.raw) :
-    LoweringFrame ctx ctx' ws' ins' ex' := by
-  refine { h with fields := ?_, parents := ?_, opChains := ?_, blockChains := ?_ }
+    (he : ∀ r ∈ ex, r ∈ ex' ∨ ¬r.InBounds ctx.raw)
+    (ha : ∀ r ∈ ats, r ∈ ats' ∨ ¬r.InBounds ctx.raw := by simp_all) :
+    LoweringFrame ctx ctx' ws' ins' ex' ats' := by
+  refine { h with fields := ?_, parents := ?_, opChains := ?_, blockChains := ?_, regionParents := ?_ }
   · intro _ _ _ _ _ op _ _ _ _ _ hn hm; exact h.fields (fun hmem => (hw op hmem).elim hn (· hm.inBounds)) hm
   · intro o ho hn; exact h.parents o ho (fun hmem => (hw o hmem).elim hn (· ho))
   · intro b _ hn hb; exact h.opChains (fun hmem => (hi b hmem).elim hn (· hb.blockInBounds)) hb
   · intro r _ hn hr; exact h.blockChains (fun hmem => (he r hmem).elim hn (· hr.inBounds)) hr
+  · intro r hr hn; exact h.regionParents r hr (fun hm => (ha r hm).elim hn (· hr))
 
 theorem LoweringFrame.createOp {code : Llvm} {props : propertiesOf code} {insert : Bool}
     {hi : (if insert then some (InsertPoint.atEnd block) else none).maybe InsertPoint.InBounds ctx.raw}
     (h : WfRewriter.createOp ctx code ts vs bs rs props
       (if insert then some (.atEnd block) else none) ho hb hr hi = some (ctx', fresh)) :
-    LoweringFrame ctx ctx' [] (if insert then [block] else []) [] := by
+    LoweringFrame ctx ctx' [] (if insert then [block] else []) [] rs.toList := by
   have hn := WfRewriter.createOp_new_not_inBounds fresh h
   have hargs (b : BlockPtr) (_ : b.InBounds ctx.raw) : b.getArgumentTypes! ctx'.raw = b.getArgumentTypes! ctx.raw := by
     apply Array.ext (by grind); intro i hi hi'
     have := ValuePtr.getType!_WfRewriter_createOp (value := .blockArgument (b.getArgument i)) h
     grind
-  refine ⟨fun p hp => by grind, fun v hv => ?_, hargs, fun _ hm => hm.createOp h, fun o hoo _ => by grind, ?_, ?_⟩
+  refine ⟨fun p hp => by grind, fun v hv => ?_, hargs, fun _ hm => hm.createOp h, fun o hoo _ => by grind, ?_, ?_, ?_⟩
   · cases v <;> grind
   · intro b os hb hc
     apply BlockPtr.OpChain_unchanged hc <;> cases insert <;> simp_all <;> grind
@@ -1794,6 +1804,10 @@ theorem LoweringFrame.createOp {code : Llvm} {props : propertiesOf code} {insert
         (if insert then some (.atEnd block) else none) ho hb hr hi (by grind) = some (ctx'.raw, fresh) := by
       unfold WfRewriter.createOp at h; split at h <;> grind
     apply RegionPtr.blockChain_unchanged hc <;> grind
+  · intro r _ hn
+    rw [RegionPtr.getParent!_WfRewriter_createOp h]
+    simp at hn
+    simp [hn]
 
 
 section Emit
@@ -1835,7 +1849,7 @@ theorem emitBranch_total {code : Llvm} {props : propertiesOf code}
 
 theorem emit_spec {code : Llvm} {props : propertiesOf code} {insert : Bool}
     (h : (emit code types operands regions props block insert).run ctx = .ok (op, ctx')) :
-    LoweringFrame ctx ctx' [] (if insert then [block] else []) [] ∧
+    LoweringFrame ctx ctx' [] (if insert then [block] else []) [] regions.toList ∧
       MatchesOp ctx' op code types operands regions props ∧ ¬op.InBounds ctx.raw ∧
       (insert = false → op.getParent! ctx'.raw = none) ∧
       ∀ os, block.OpChain ctx.raw os → block.OpChain ctx'.raw (if insert then os.push op else os) := by
@@ -1859,7 +1873,7 @@ theorem LoweringFrame.trans_block
   apply (h.trans h').mono <;> simp
 
 theorem OperandTile.frame (h : OperandTile ctx values ty val v cs)
-    (hf : LoweringFrame ctx ctx' [] ins ex) : OperandTile ctx' values ty val v cs := by
+    (hf : LoweringFrame ctx ctx' [] ins ex ats) : OperandTile ctx' values ty val v cs := by
   cases val with
   | ref => exact h
   | intConst =>
@@ -2085,7 +2099,7 @@ theorem HasPredEdges.phiInput {f : ResolvedFunction} {target : ResolvedBlock}
 
 theorem PhiPassesArg.frame {phi : ResolvedInst} {arg : ArgTile}
     (h : PhiPassesArg ctx values src phi arg)
-    (hf : LoweringFrame ctx ctx' [] ins ex) : PhiPassesArg ctx' values src phi arg := by
+    (hf : LoweringFrame ctx ctx' [] ins ex ats) : PhiPassesArg ctx' values src phi arg := by
   cases phi with
   | bin => exact h
   | phi =>
@@ -2095,7 +2109,7 @@ theorem PhiPassesArg.frame {phi : ResolvedInst} {arg : ArgTile}
 
 theorem LowersEdge.frame {blocks : BlockMap}
     (h : LowersEdge ctx f blocks values src dst b args)
-    (hf : LoweringFrame ctx ctx' [] ins ex)
+    (hf : LoweringFrame ctx ctx' [] ins ex ats)
     (hv : ∀ v ∈ argPtrs args, v.InBounds ctx.raw) :
     LowersEdge ctx' f blocks values src dst b args := by
   obtain ⟨hn, hb, block, he, ha⟩ := h
@@ -2198,7 +2212,7 @@ structure EdgeReady (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : 
 
 theorem EdgeReady.frame {blocks : Array BlockPtr}
     (hr : EdgeReady ctx f blocks values src dst)
-    (hf : LoweringFrame ctx ctx' ws ins ex)
+    (hf : LoweringFrame ctx ctx' ws ins ex ats)
     (hv : ∀ id v, values id = some v → v.InBounds ctx.raw) :
     EdgeReady ctx' f blocks values src dst := by
   obtain ⟨target, ptr, inputs, ht, hp, hi, hs, hty⟩ := hr.target
@@ -2296,11 +2310,12 @@ theorem MatchesOp.pushOperand {D : Type} [HasOpInfo D] [HasDialect OpCode D]
 theorem LoweringFrame.pushOperand (ho : op.InBounds ctx.raw) (hv : v.InBounds ctx.raw) :
     LoweringFrame ctx (WfRewriter.pushOperand ctx op v ho hv) [op] [] [] := by
   refine ⟨fun _ _ => by grind [WfRewriter.pushOperand], fun _ _ => by grind [WfRewriter.pushOperand],
-    fun _ _ => ?_, fun hn hm => ?_, fun _ _ _ => by grind [WfRewriter.pushOperand], ?_, ?_⟩
+    fun _ _ => ?_, fun hn hm => ?_, fun _ _ _ => by grind [WfRewriter.pushOperand], ?_, ?_, ?_⟩
   · apply Array.ext <;> grind [WfRewriter.pushOperand]
   · simpa [show _ ≠ op by simpa using hn] using hm.pushOperand ho hv
   · intro _ _ _ hc; exact BlockPtr.opChain_rewriter_pushOperand ctx.raw (by grind) op ho hc
   · intro _ _ _ hc; apply RegionPtr.blockChain_unchanged hc <;> grind [WfRewriter.pushOperand]
+  · intro r _ _; simp [WfRewriter.pushOperand]
 
 theorem WfRewriter_insertOp_raw
     (h : WfRewriter.insertOp ctx op ip ho hi = some ctx') :
@@ -2313,13 +2328,14 @@ theorem LoweringFrame.insertOp {ho : op.InBounds ctx.raw} {hi : (InsertPoint.atE
     (hp : op.getParent! ctx.raw = none) :
     LoweringFrame ctx ctx' [op] [block] [] := by
   have hr := WfRewriter_insertOp_raw h
-  refine ⟨fun p hp => by grind, fun v hv => by grind, fun b hb => ?_, ?_, fun p hp hn => by grind, ?_, ?_⟩
+  refine ⟨fun p hp => by grind, fun v hv => by grind, fun b hb => ?_, ?_, fun p hp hn => by grind, ?_, ?_, ?_⟩
   · apply Array.ext <;> grind
   · intro _ _ _ _ _ o _ _ _ _ _ hn hm
     have hreg : o.getRegions! ctx'.raw = o.getRegions! ctx.raw := by apply Array.ext <;> grind
     constructor <;> (try simp_getset) <;> grind [MatchesOp]
   · intro b os hn hc; apply BlockPtr.OpChain_unchanged hc <;> grind
   · intro r bs _ hc; apply RegionPtr.blockChain_unchanged hc <;> grind
+  · intro r _ _; exact RegionPtr.getParent!_wfRewriter_insertOp h
 
 
 def BinaryAllocated (ctx : WfIRContext OpCode) : ResolvedBinary → OperationPtr → Prop
@@ -2331,7 +2347,7 @@ theorem BinaryAllocated.inBounds (h : BinaryAllocated ctx inst op) : op.InBounds
   exact h.1.inBounds
 
 theorem BinaryAllocated.frame (h : BinaryAllocated ctx inst op)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hn : op ∉ ws) : BinaryAllocated ctx' inst op := by
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hn : op ∉ ws) : BinaryAllocated ctx' inst op := by
   cases inst
   exact ⟨hf.fields hn h.1, (hf.parents op h.1.inBounds hn).trans h.2⟩
 
@@ -2367,7 +2383,7 @@ theorem attachInst_ok (h : (attachInst block op).run ctx = .ok ((), ctx')) :
   exact ⟨ho, hb, h ▸ hi⟩
 
 theorem OperandTile.frame_avoiding (h : OperandTile ctx values ty val v cs)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ c ∈ cs, c ∉ ws) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ c ∈ cs, c ∉ ws) :
     OperandTile ctx' values ty val v cs := by
   cases val with
   | ref => exact h
@@ -2465,7 +2481,7 @@ theorem wireBinary_spec {inst : ResolvedBinary} {id : ValueId}
 
 theorem LowersInstTile.frame_avoiding {id : ValueId}
     (h : LowersInstTile ctx values id inst tile)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ o ∈ tile, o ∉ ws) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ o ∈ tile, o ∉ ws) :
     LowersInstTile ctx' values id inst tile := by
   cases inst
   obtain ⟨vl, vr, cl, cr, op, rfl, hl, hr, hv, ho⟩ := h
@@ -2505,7 +2521,7 @@ theorem DefinitionsAllocated.pointwise {R : ResolvedInst → ValuePtr → Prop}
       simpa [Nat.add_assoc, Nat.add_comm j 1] using hp (j + 1) ty hj incoming)
 
 theorem DefinitionsAllocated.frame (h : DefinitionsAllocated ctx block arg insts defs)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hn : ∀ o ∈ definitionOps defs, o ∉ ws) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hn : ∀ o ∈ definitionOps defs, o ∉ ws) :
     DefinitionsAllocated ctx' block arg insts defs := by
   induction h with
   | nil => exact .nil

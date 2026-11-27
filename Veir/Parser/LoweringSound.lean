@@ -20,7 +20,11 @@ theorem createRegion_frame (h : WfRewriter.createRegion ctx = some (ctx', region
   have hn := WfRewriter.createRegion_new_not_inBounds h
   refine ⟨fun p hp => (WfRewriter.createRegion_genericPtr_mono (ptr := p) h).mpr (.inl hp),
     fun v hv => ?_, fun b hb => ?_, fun _ hm => ?_, fun o ho _ => ?_,
-    fun _ hc => BlockPtr.opChain_rewriter_createRegion hc hr, fun _ hc => ?_⟩
+    fun _ hc => BlockPtr.opChain_rewriter_createRegion hc hr, fun _ hc => ?_,
+    fun r hold _ => by
+      rw [RegionPtr.getParent!_createRegion hr]
+      have hne : r ≠ region := fun he => hn (he ▸ hold)
+      simp [hne]⟩
   · cases v <;> grind (gen := 20) [OperationPtr.getProperties!]
   · apply Array.ext <;> grind (gen := 20) [OperationPtr.getProperties!]
   · constructor <;> grind (gen := 20) [MatchesOp, OperationPtr.getProperties!]
@@ -33,7 +37,7 @@ theorem createBlock_frame
   have hr := createBlock_raw h
   have hg := Complete.wfCreateBlock_spec h
   refine ⟨hg.1.bounds, fun v hv => ?_, hg.1.arguments, fun _ hm => hm.createBlock h,
-    fun o ho _ => ?_, fun _ hc => BlockPtr.opChain_rewriter_createBlock hc hr, fun {other bs} hn hc => ?_⟩
+    fun o ho _ => ?_, fun _ hc => BlockPtr.opChain_rewriter_createBlock hc hr, fun {other bs} hn hc => ?_, fun other hold _ => hg.1.regions other hold⟩
   all_goals unfold Rewriter.createBlock at hr
   all_goals simp only [Option.bind_eq_bind, Option.bind] at hr
   all_goals split at hr <;> try contradiction
@@ -144,7 +148,7 @@ theorem createBlocks_spec {xs : List α} (h : (xs.mapM (createBlock r ∘ types)
 
 theorem framePhiPassesArg {phi : ResolvedInst} {arg : ArgTile}
     (h : PhiPassesArg ctx values src phi arg)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ op ∈ arg.2, op ∉ ws) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ op ∈ arg.2, op ∉ ws) :
     PhiPassesArg ctx' values src phi arg := by
   cases phi with
   | bin => exact h
@@ -154,7 +158,7 @@ theorem framePhiPassesArg {phi : ResolvedInst} {arg : ArgTile}
 
 theorem frameEdge {blocks : BlockMap}
     (h : LowersEdge ctx f blocks values src dst b args)
-    (hf : LoweringFrame ctx ctx' ws ins ex)
+    (hf : LoweringFrame ctx ctx' ws ins ex ats)
     (hw : ∀ op ∈ argOps args, op ∉ ws)
     (hv : ∀ v ∈ argPtrs args, v.InBounds ctx.raw) :
     LowersEdge ctx' f blocks values src dst b args := by
@@ -171,7 +175,7 @@ theorem MatchesTermOp.operands_inBounds {code : Llvm} {props : propertiesOf code
 
 theorem frameTerminator {blocks : BlockMap} {term : ResolvedTerminator}
     (h : LowersTerminatorTile ctx f blocks values src term tile)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ op ∈ tile, op ∉ ws) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ op ∈ tile, op ∉ ws) :
     LowersTerminatorTile ctx' f blocks values src term tile := by
   cases term with
   | ret =>
@@ -193,7 +197,7 @@ theorem frameTerminator {blocks : BlockMap} {term : ResolvedTerminator}
 
 theorem frameInstTiles {insts : List (ResolvedInst × Nat)}
     (h : ResolvesList (LowersResolvedInstTile ctx values) insts tiles)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ op ∈ tiles.flatten, op ∉ ws) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ op ∈ tiles.flatten, op ∉ ws) :
     ResolvesList (LowersResolvedInstTile ctx' values) insts tiles := by
   refine ResolvesList.imp_right h fun ⟨inst, _⟩ tile hm h => ?_
   cases inst with
@@ -202,7 +206,7 @@ theorem frameInstTiles {insts : List (ResolvedInst × Nat)}
 
 theorem frameBlockCode {blocks : BlockMap}
     (h : LowersBlockCode ctx f blocks values src offset b block)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hb : block ∉ ins)
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hb : block ∉ ins)
     (hd : ∀ op ∈ ws, op.getParent! ctx.raw = none) :
     LowersBlockCode ctx' f blocks values src offset b block := by
   obtain ⟨_, ⟨tiles, term, ht, hl, rfl⟩, hc⟩ := h
@@ -235,7 +239,7 @@ def RowAllocated (ctx : WfIRContext OpCode) (values : ValueMap) (row : BlockLowe
   ∀ j v, defs[j]? = some v → values (.inst (row.offset + j)) = some v
 
 theorem allocRows_frame (h : ResolvesList (RowAllocated ctx values) rows groups)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ o ∈ groups.flatMap definitionOps, o ∉ ws) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ o ∈ groups.flatMap definitionOps, o ∉ ws) :
     ResolvesList (RowAllocated ctx' values) rows groups := by
   exact h.imp_right fun _ defs hm ⟨ha, hk⟩ =>
     ⟨ha.frame hf (fun o ho => hw o (List.mem_flatMap.mpr ⟨defs, hm, ho⟩)), hk⟩
@@ -501,7 +505,7 @@ theorem constructBlockArgs {blocks : Array BlockPtr} {b : ResolvedBlock}
     simp
   simpa [LowersBlockArgs, BlockPtr.getArguments!, hn, List.range_eq_range', offset] using hr
 
-theorem frame_arguments {block : BlockPtr} (hf : LoweringFrame ctx ctx' ws ins ex) (hb : block.InBounds ctx.raw) :
+theorem frame_arguments {block : BlockPtr} (hf : LoweringFrame ctx ctx' ws ins ex ats) (hb : block.InBounds ctx.raw) :
     block.getArguments! ctx'.raw = block.getArguments! ctx.raw := by
   have he := congrArg Array.size (hf.arguments block hb)
   rw [BlockPtr.getArgumentTypes!.size_eq_getNumArguments!, BlockPtr.getArgumentTypes!.size_eq_getNumArguments!] at he
@@ -509,7 +513,7 @@ theorem frame_arguments {block : BlockPtr} (hf : LoweringFrame ctx ctx' ws ins e
 
 theorem frameBlockArgs {insts : List (ResolvedInst × Nat)}
     (h : LowersBlockArgs ctx.raw values f k insts block)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hb : block.InBounds ctx.raw) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hb : block.InBounds ctx.raw) :
     LowersBlockArgs ctx'.raw values f k insts block := by
   unfold LowersBlockArgs at *
   rw [frame_arguments hf hb]
@@ -519,7 +523,7 @@ theorem frameBlockArgs {insts : List (ResolvedInst × Nat)}
 
 theorem frameEntry {blocks : BlockMap}
     (h : LowersEntry ctx f blocks values block)
-    (hf : LoweringFrame ctx ctx' [] ins ex) (hb : block ∉ ins) :
+    (hf : LoweringFrame ctx ctx' [] ins ex ats) (hb : block ∉ ins) :
     LowersEntry ctx' f blocks values block := by
   obtain ⟨src, hs, hl, hargs, hvals, hp, hc⟩ := h
   refine ⟨src, hs, hl, (hf.arguments block hc.inBounds).trans hargs,
@@ -528,7 +532,7 @@ theorem frameEntry {blocks : BlockMap}
 
 theorem frameBlock {blocks : BlockMap}
     (h : LowersBlock ctx f blocks values k block)
-    (hf : LoweringFrame ctx ctx' [] ins ex) (hb : block ∉ ins) :
+    (hf : LoweringFrame ctx ctx' [] ins ex ats) (hb : block ∉ ins) :
     LowersBlock ctx' f blocks values k block := by
   obtain ⟨src, hs, hl, ho, ha, hc⟩ := h
   exact ⟨src, hs, hl, ho, frameBlockArgs ha hf hc.inBounds, frameBlockCode hc hf hb (by simp)⟩
@@ -560,7 +564,7 @@ theorem emit_function_spec
                            outputs := #[(lowerType f.header.retType).val] }
         extra := defaultFuncExtra } parent).run ctx = .ok (op, ctx'))
     (hp : parent.OpChain ctx.raw ops) :
-    LoweringFrame ctx ctx' [] [parent] [] ∧ parent.OpChain ctx'.raw (ops.push op) ∧
+    LoweringFrame ctx ctx' [] [parent] [] [region] ∧ parent.OpChain ctx'.raw (ops.push op) ∧
       MatchesOp ctx' op Llvm.func #[] #[] #[region]
         (LLVMFuncProperties.mk ⟨f.header.name.toUTF8⟩
           { inputs := f.header.params.toArray.map (fun p => (lowerType p.ty).val)
@@ -631,7 +635,9 @@ theorem lowerFunction_spec (h : (lowerFunction parent f).run ctx = .ok (op, ctx'
     intro b hm
     exact .inr (hnew b (Array.mem_toList_iff.mp hm))
   obtain ⟨hf, hp', hmatch⟩ := emit_function_spec hf (hframeBefore.opChains (by simp) hp)
-  refine ⟨hframeBefore.trans hf, hp', assembleFunction ((hc.frame hwf).frame hf)
+  have hwhole : LoweringFrame ctx ctx' [] [parent] [] :=
+    (hframeBefore.trans hf).mono (by simp) (by simp) (by simp) (by simpa using hnewRegion)
+  refine ⟨hwhole, hp', assembleFunction ((hc.frame hwf).frame hf)
     (hf.blockChains (by simp) (hwf.blockChains (by simp) hreg)) hck hgroups ?_ hmatch⟩
   intro row hm
   refine frameBlockCode (hrows row hm) hf ?_ (by simp)

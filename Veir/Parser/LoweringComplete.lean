@@ -167,78 +167,22 @@ theorem LowersFunction.typed (h : LowersFunction ctx f op) : PhiTyped f ∧ Cond
 
 variable {ctx ctx' ctx'' : WfIRContext OpCode}
 
-/-- Lowering steps keep pointers allocated, block signatures fixed, and region owners unchanged. -/
+/-- The observations needed by completeness: existing pointers stay allocated,
+with the same block signatures and region owners. -/
 structure Grew (ctx ctx' : WfIRContext OpCode) : Prop where
   bounds : ∀ p : GenericPtr, p.InBounds ctx.raw → p.InBounds ctx'.raw
   arguments : ∀ b : BlockPtr, b.InBounds ctx.raw → b.getArgumentTypes! ctx'.raw = b.getArgumentTypes! ctx.raw
-  regions : ∀ r : RegionPtr, r.getParent! ctx'.raw = r.getParent! ctx.raw
+  regions : ∀ r : RegionPtr, r.InBounds ctx.raw → r.getParent! ctx'.raw = r.getParent! ctx.raw
 
-theorem Grew.refl : Grew ctx ctx := ⟨fun _ h => h, fun _ _ => rfl, fun _ => rfl⟩
+theorem Grew.refl : Grew ctx ctx := ⟨fun _ h => h, fun _ _ => rfl, fun _ _ => rfl⟩
 
 theorem Grew.trans (h : Grew ctx ctx') (h' : Grew ctx' ctx'') : Grew ctx ctx'' :=
   ⟨fun p hp => h'.bounds p (h.bounds p hp), fun b hb => (h'.arguments b (h.bounds (.block b) hb)).trans
-    (h.arguments b hb), fun r => (h'.regions r).trans (h.regions r)⟩
+    (h.arguments b hb), fun r hr => (h'.regions r (h.bounds (.region r) hr)).trans (h.regions r hr)⟩
 
-theorem Grew.of (hf : LoweringFrame ctx ctx' ws ins ex)
-    (hr : ∀ r : RegionPtr, r.getParent! ctx'.raw = r.getParent! ctx.raw) : Grew ctx ctx' :=
-  ⟨hf.bounds, hf.arguments, hr⟩
-
-/-- Every successful run of `x` grows the context. -/
-def Grows (x : LowerM α) : Prop := ∀ ctx a ctx', x.run ctx = .ok (a, ctx') → Grew ctx ctx'
-
-theorem Grows.pure {a : α} : Grows (pure a : LowerM α) := fun _ _ _ h => by
-  cases lowerM_pure_ok.mp h; exact Grew.refl
-
-theorem Grows.bind {x : LowerM α} {k : α → LowerM β} (hx : Grows x) (hk : ∀ a, Grows (k a)) :
-    Grows (x >>= k) := fun _ _ _ h =>
-  have ⟨_, _, h₁, h₂⟩ := lowerM_bind_ok.mp h; (hx _ _ _ h₁).trans (hk _ _ _ _ h₂)
-
-theorem Grows.mapM {xs : List α} {g : α → LowerM β} (hg : ∀ x, Grows (g x)) : Grows (xs.mapM g) := by
-  induction xs with
-  | nil => exact Grows.pure
-  | cons x xs ih => rw [List.mapM_cons]; exact (hg x).bind fun _ => ih.bind fun _ => Grows.pure
-
-theorem Grows.forM {xs : List α} {g : α → LowerM Unit} (hg : ∀ x, Grows (g x)) : Grows (xs.forM g) := by
-  induction xs with
-  | nil => exact Grows.pure
-  | cons x xs ih => exact (hg x).bind fun _ => ih
-
-section Primitives
-
-attribute [local simp] StateT.run StateT.bind StateT.get StateT.set StateT.pure StateT.lift
-  bind pure get getThe MonadState.get MonadStateOf.get set MonadStateOf.set
-  Except.pure Except.bind throw throwThe MonadExceptOf.throw
-
-theorem emit_regions {code : Llvm} {props : propertiesOf code} {insert : Bool}
-    (h : (emit code types operands regions props block insert).run ctx = .ok (op, ctx'))
-    (r : RegionPtr) (hr : r ∉ regions) : r.getParent! ctx'.raw = r.getParent! ctx.raw := by
-  obtain ⟨_, _, _, hc⟩ := emit_ok_iff.mp h
-  rw [RegionPtr.getParent!_WfRewriter_createOp hc]
-  simp [hr]
-
-theorem Grows.emit {code : Llvm} {props : propertiesOf code} {insert : Bool} :
-    Grows (emit code types operands #[] props block insert) := fun _ _ _ h =>
-  .of (emit_spec h).1 fun r => emit_regions h r (by simp)
-
-theorem Grows.emitBranch {code : Llvm} {props : propertiesOf code} :
-    Grows (emitBranch code operands successors props block) := fun ctx _ ctx' h => by
-  refine .of (emitBranch_frame h) fun r => ?_
-  obtain ⟨_, _, _, _, hc⟩ := emitBranch_ok_iff.mp h
-  rw [RegionPtr.getParent!_WfRewriter_createOp hc]; simp
-
-theorem Grows.pushValue : Grows (pushValue op v) := fun _ _ _ h => by
-  obtain ⟨ho, hv, rfl⟩ := pushValue_ok h
-  exact .of (LoweringFrame.pushOperand ho hv) fun r => by simp [WfRewriter.pushOperand]
-
-theorem Grows.attachInst : Grows (attachInst block op) := fun ctx _ _ h => by
-  obtain ⟨ho, hi, hc⟩ := attachInst_ok h
-  have hr := WfRewriter_insertOp_raw hc
-  exact ⟨fun p hp => by grind, fun b hb => by apply Array.ext <;> grind,
-    fun r => RegionPtr.getParent!_wfRewriter_insertOp hc⟩
-
-theorem Grows.throw : Grows (throw e : LowerM α) := fun _ _ _ h => by simp at h
-
-end Primitives
+/-- The completeness proof needs only this projection of the shared frame. -/
+theorem Grew.of (hf : LoweringFrame ctx ctx' ws ins ex) : Grew ctx ctx' :=
+  ⟨hf.bounds, hf.arguments, fun r hr => hf.regionParents r hr (by simp)⟩
 
 theorem wfCreateBlock_spec
     (h : WfRewriter.createBlock ctx ts (some (.atEnd region)) hi = some (ctx', b)) :
@@ -249,7 +193,7 @@ theorem wfCreateBlock_spec
   split at hbr <;> try contradiction
   split at hbr <;> try contradiction
   simp only [Option.some.injEq, Prod.mk.injEq] at hbr; rcases hbr with ⟨hc, rfl⟩
-  refine ⟨⟨hm, fun b hb => ?_, fun r => ?_⟩, by grind, Array.ext (by grind (gen := 20)) (by grind (gen := 20))⟩
+  refine ⟨⟨hm, fun b hb => ?_, fun r _ => ?_⟩, by grind, Array.ext (by grind (gen := 20)) (by grind (gen := 20))⟩
   · apply Array.ext <;> grind (gen := 20)
   · rw [← hc]; simp_getset; grind
 
@@ -292,7 +236,7 @@ theorem createBody_ok (h : (createBody ts).run ctx = .ok ((region, entry), ctx')
     unfold WfRewriter.createRegion at hcr; split at hcr <;> grind
   obtain ⟨hg, hb, ht⟩ := wfCreateBlock_spec hc
   exact ⟨fun p hp => hg.bounds p (by grind), hg.bounds (.region _) (by grind),
-    (hg.regions _).trans (by grind), hb, ht⟩
+    (hg.regions _ (by grind)).trans (by grind), hb, ht⟩
 
 theorem createBody_total (hs : AllocationSafe ctx.raw) :
     ∃ p ctx', (createBody ts).run ctx = .ok (p, ctx') ∧ AllocationSafe ctx'.raw := by
@@ -401,7 +345,7 @@ def TermReady (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : Array 
       ∀ id, c = .ref id → ∃ v, values id = some v ∧ typeOf ctx.raw v = lowerType (.int 1)
 
 theorem TermReady.frame {blocks : Array BlockPtr} (h : TermReady ctx f blocks values src t)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hv : ∀ id v, values id = some v → v.InBounds ctx.raw) :
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hv : ∀ id v, values id = some v → v.InBounds ctx.raw) :
     TermReady ctx' f blocks values src t := by
   cases t with
   | ret => exact h
@@ -439,7 +383,7 @@ def PlanReady (ctx : WfIRContext OpCode) (f : ResolvedFunction) (blocks : Array 
     (∀ i ∈ p.insts, OperandsDefined values i) ∧ TermReady ctx f blocks values p.index p.source.terminator
 
 theorem PlanReady.frame {blocks : Array BlockPtr} (h : PlanReady ctx f blocks values p defs)
-    (hf : LoweringFrame ctx ctx' ws ins ex) (hw : ∀ o ∈ definitionOps defs, o ∉ ws)
+    (hf : LoweringFrame ctx ctx' ws ins ex ats) (hw : ∀ o ∈ definitionOps defs, o ∉ ws)
     (hv : ∀ id v, values id = some v → v.InBounds ctx.raw) : PlanReady ctx' f blocks values p defs :=
   ⟨hf.bounds (.block _) h.1, h.2.1.frame hf hw,
     h.2.2.1, h.2.2.2.frame hf hv⟩
@@ -505,27 +449,27 @@ theorem lowerBlocks_total {plans : List BlockLoweringPlan} {V : List (List Value
         TermReady c f blocks (V groups) p.index p.source.terminator) :
     ∃ ctx', (lowerBlocks plans (fun g => lookupValue (V g)) fun values p =>
       lowerTerminator f blocks values p.block p.index p.source.terminator).run ctx = .ok ((), ctx') ∧
-        AllocationSafe ctx'.raw := by
+        AllocationSafe ctx'.raw ∧ Grew ctx ctx' := by
   obtain ⟨groups, c, ha, hs⟩ := mapM_total (xs := plans) (g := fun p => allocateDefinitions p.block p.source.insts 0)
     (fun c => AllocationSafe c.raw) (fun p _ hs => have ⟨c, o, h, hs⟩ := allocateDefinitions_total hs; ⟨o, c, h, hs⟩) hs
   obtain ⟨hf, hr, hn, _⟩ := allocGroups_spec ha
   obtain ⟨hv, hp⟩ := hready groups c hf hr
   have hz {p} (hp) := hr.rel_of_mem_zip (p := p) hp
   have hm := hr.zip_snd
-  obtain ⟨d, hl, hs, _⟩ := forM_total (ctx := c) (xs := plans.zip groups)
+  obtain ⟨d, hl, hs, _, _, _, hg⟩ := forM_total (ctx := c) (xs := plans.zip groups)
     (g := wirePlan (lookupValue (V groups)) fun values p =>
       lowerTerminator f blocks values p.block p.index p.source.terminator) (fun rest d =>
       AllocationSafe d.raw ∧ (∀ id v, V groups id = some v → v.InBounds d.raw) ∧
-      (∀ x ∈ rest, PlanReady d f blocks (V groups) x.1 x.2) ∧ (rest.flatMap (definitionOps ∘ Prod.snd)).Nodup)
-    (fun ⟨p, ops⟩ rest d ⟨hs, hv, hp, hn⟩ => by
+      (∀ x ∈ rest, PlanReady d f blocks (V groups) x.1 x.2) ∧ (rest.flatMap (definitionOps ∘ Prod.snd)).Nodup ∧ Grew c d)
+    (fun ⟨p, ops⟩ rest d ⟨hs, hv, hp, hn, hg⟩ => by
       obtain ⟨hn₁, hn₂, hdisj⟩ := List.nodup_append.mp (by simpa using hn)
       obtain ⟨e, he, hs, hf⟩ := plan_total hs hv (hp _ List.mem_cons_self) hn₁
       refine ⟨e, he, hs,
         fun i v h => hf.bounds (.value v) (hv i v h), fun x hx => (hp x (List.mem_cons_of_mem _ hx)).frame hf
-          (fun o ho hm => hdisj o hm o (List.mem_flatMap.mpr ⟨x, hx, ho⟩) rfl) hv, hn₂⟩)
+          (fun o ho hm => hdisj o hm o (List.mem_flatMap.mpr ⟨x, hx, ho⟩) rfl) hv, hn₂, hg.trans (Grew.of hf)⟩)
     ⟨hs, hv, fun x hx => have ⟨hb, hd, ht⟩ := hp x.1 (List.of_mem_zip hx).1; ⟨hb, hz hx, hd, ht⟩,
-      by rw [← hm] at hn; simpa only [List.flatMap_map, Function.comp_def] using hn⟩
-  exact ⟨d, lowerM_bind_ok.mpr ⟨groups, c, ha, hl⟩, hs⟩
+      by rw [← hm] at hn; simpa only [List.flatMap_map, Function.comp_def] using hn, Grew.refl⟩
+  exact ⟨d, lowerM_bind_ok.mpr ⟨groups, c, ha, hl⟩, hs, (Grew.of hf).trans hg⟩
 
 /-! ## Function values -/
 
@@ -588,7 +532,7 @@ structure Created (c : WfIRContext OpCode) (f : ResolvedFunction) (entry : Block
   args : ∀ k b block, k ≠ 0 → f.blocks[k]? = some b → blocks[k]? = some block →
     block.getArgumentTypes! c.raw = (b.insts.filterMap fun i => i.phiType.map lowerType).toArray
 
-theorem Created.frame (h : Created ctx f entry blocks) (hf : LoweringFrame ctx ctx' ws ins ex) :
+theorem Created.frame (h : Created ctx f entry blocks) (hf : LoweringFrame ctx ctx' ws ins ex ats) :
     Created ctx' f entry blocks := by
   have hb b (hm : b ∈ blocks) := h.bounds b hm
   have he := hb _ (Array.mem_of_getElem? h.first)
@@ -690,62 +634,6 @@ theorem hready_of {blocks : Array BlockPtr} (hc : Created c f entry blocks) (hv 
   exact ⟨hc.bounds _ (Array.mem_of_getElem? hd), fun i hi => operandsDefined hv hT hs hi,
     termReady hc hT hP hC hv hck hs⟩
 
-theorem grows_lookupValue {id : ValueId} : Grows (lookupValue values id) := fun _ _ _ h => by
-  cases (lookupValue_ok.mp h).2; exact Grew.refl
-
-theorem grows_lowerOperand (hl : ∀ id, Grows (lookup id)) : Grows (lowerOperand lookup block ty v) := by
-  cases v with
-  | ref id => exact hl id
-  | intConst => cases ty; exact Grows.emit.bind fun _ => Grows.pure
-
-theorem grows_wireBinary (hl : ∀ id, Grows (lookup id)) : Grows (wireBinary lookup block x) := by
-  rcases x with ⟨⟨_, _, _, _⟩, _⟩
-  exact (grows_lowerOperand hl).bind fun _ => Grows.pushValue.bind fun _ =>
-    (grows_lowerOperand hl).bind fun _ => Grows.pushValue.bind fun _ => Grows.attachInst
-
-theorem grows_lowerTypedOperand (hl : ∀ id, Grows (lookup id)) :
-    Grows (lowerTypedOperand lookup block err ty v) := fun _ _ _ h =>
-  grows_lowerOperand hl _ _ _ (lowerTypedOperand_ok.mp h).1
-
-theorem grows_lowerEdge (hl : ∀ id, Grows (lookup id)) : Grows (lowerEdge f blocks lookup block src dst) := by
-  unfold lowerEdge
-  repeat' split
-  all_goals first | exact Grows.throw | exact (Grows.mapM fun _ => grows_lowerTypedOperand hl).bind fun _ => Grows.pure
-
-theorem grows_lowerTerminator (hl : ∀ id, Grows (lookup id)) :
-    Grows (lowerTerminator f blocks lookup block src t) := by
-  cases t with
-  | ret => exact ((grows_lowerOperand hl).bind fun _ => Grows.emit).bind fun _ => Grows.pure
-  | br => exact (grows_lowerEdge hl).bind fun _ => Grows.emitBranch
-  | condBr =>
-    simp only [lowerTerminator]
-    exact (grows_lowerTypedOperand hl).bind fun _ => (grows_lowerEdge hl).bind fun _ =>
-      (grows_lowerEdge hl).bind fun _ => Grows.emitBranch
-
-theorem grows_lowerInst : Grows (lowerInst block inst) := by
-  rcases inst with ⟨_ | _ | _, _, _, _⟩ <;> exact Grows.emit
-
-theorem grows_allocateDefinitions : Grows (allocateDefinitions block insts arg) := by
-  induction insts generalizing arg with
-  | nil => exact Grows.pure
-  | cons inst rest ih =>
-    cases inst with
-    | phi => exact (ih (arg := arg + 1)).bind fun _ => Grows.pure
-    | bin => exact grows_lowerInst.bind fun _ => (ih (arg := arg)).bind fun _ => Grows.pure
-
-theorem grows_wireDefinition (hl : ∀ id, Grows (lookup id)) :
-    Grows (wireDefinition lookup block x) := by
-  rcases x with ⟨_ | _, _ | _⟩
-  · exact grows_wireBinary (x := (_, _)) hl
-  · exact Grows.throw
-  all_goals exact Grows.pure
-
-theorem grows_lowerBlocks (hl : ∀ groups id, Grows (lookup groups id))
-    (ht : ∀ values p, (∀ id, Grows (values id)) → Grows (terminate values p)) :
-    Grows (lowerBlocks plans lookup terminate) :=
-  (Grows.mapM fun _ => grows_allocateDefinitions).bind fun _ =>
-    Grows.forM fun (_, _) => (Grows.forM fun _ => grows_wireDefinition (hl _)).bind fun _ => ht _ _ (hl _)
-
 theorem createBlocks_ok
     (h : (xs.mapM (createBlock region ∘ ts)).run ctx = .ok (blocks, ctx')) :
     Grew ctx ctx' ∧ ResolvesList (fun x b => b.InBounds ctx'.raw ∧ b.getArgumentTypes! ctx'.raw = ts x)
@@ -795,13 +683,11 @@ theorem lowerFunction_total_of_checks (hs : AllocationSafe ctx.raw) (hb : parent
   have hcreated := created_of_tail he (hg.bounds (.block entry) hent) ((hg.arguments entry hent).trans htypes) hl
   let blocks := (entry :: tail).toArray
   let V := functionValues f entry
-  obtain ⟨e, hw, hs⟩ := lowerBlocks_total (V := V) (plans := plansOf f blocks) hs
+  obtain ⟨e, hw, hs, hg'⟩ := lowerBlocks_total (V := V) (plans := plansOf f blocks) hs
     (fun _ _ hf ha => hready_of (hcreated.frame hf) hv hc hP hC ha)
-  have hg' := grows_lowerBlocks (lookup := fun groups => lookupValue (V groups))
-    (fun _ _ => grows_lookupValue) (fun _ _ hl => grows_lowerTerminator hl) _ _ _ hw
   have hparent := hg'.bounds (.block parent) (hg.bounds (.block parent) (hmono (.block parent) hb))
   have hregion := hg'.bounds (.region r) (hg.bounds (.region r) hr)
-  have howner := (hg'.regions r).trans ((hg.regions r).trans hdetached)
+  have howner := (hg'.regions r (hg.bounds (.region r) hr)).trans ((hg.regions r hr).trans hdetached)
   obtain ⟨g, op, hgop, hs⟩ := emit_total (code := Llvm.func) (insert := true) (ctx := e)
     (block := parent) (tys := #[]) (vs := #[]) (rs := #[r])
     (props := { sym_name := ⟨f.header.name.toUTF8⟩
