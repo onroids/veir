@@ -1,5 +1,5 @@
 import Veir.Parser.LoweringSound
-import Veir.Parser.LoweringUnique
+import Veir.Parser.FunctionBody
 
 /-! Two graphs meeting the lowering specification are isomorphic, so the lowering is correct. -/
 
@@ -309,29 +309,28 @@ def funcProps (f : ResolvedFunction) : propertiesOf Llvm.func :=
     { inputs := f.header.params.toArray.map (fun p => (lowerType p.ty).val)
       outputs := #[(lowerType f.header.retType).val] } defaultFuncExtra
 
-/-- `LowersFunction`, phrased with the region and blocks read back from the graph. -/
-def FuncView (ctx : WfIRContext OpCode) (f : ResolvedFunction) (o : OperationPtr) (values : ValueMap) : Prop :=
-  MatchesOp ctx o Llvm.func #[] #[] #[regOf ctx o] (funcProps f) ∧
-  (regOf ctx o).BlockChain ctx.raw (bodyOf ctx o).toArray ∧ (bodyOf ctx o).length = f.blocks.size ∧
-  (∃ entry, (bodyOf ctx o)[0]? = some entry ∧ LowersEntry ctx f ((bodyOf ctx o)[·]?) values entry) ∧
-  ∀ i dst, i ≠ 0 → (bodyOf ctx o)[i]? = some dst → LowersBlock ctx f ((bodyOf ctx o)[·]?) values i dst
+/-- The function operation and its lowering clauses, read back from the graph. -/
+structure FuncView (ctx : WfIRContext OpCode) (f : ResolvedFunction) (o : OperationPtr)
+    (values : ValueMap) : Prop where
+  operation : MatchesOp ctx o Llvm.func #[] #[] #[regOf ctx o] (funcProps f)
+  chain : (regOf ctx o).BlockChain ctx.raw (bodyOf ctx o).toArray
+  body : ∃ entry, FunctionBody ctx f (bodyOf ctx o).toArray entry values
 
 theorem LowersFunction.view (h : LowersFunction ctx f o) : ∃ values, FuncView ctx f o values := by
-  obtain ⟨_, region, body, entry, values, hf, hc, hs, he, hE, hB⟩ := h
+  obtain ⟨region, body, entry, values, hf, hc, hbody⟩ := h.body
   have hr : regOf ctx o = region := by simp [regOf, hf.regions_eq]
   have hb : bodyOf ctx o = body.toList := by rw [bodyOf, hr, blocksOf_eq hc]
-  have hl : (fun j : Nat => (bodyOf ctx o)[j]?) = (fun j : Nat => body[j]?) := by funext; simp [hb]
-  exact ⟨values, by rw [hr]; exact hf, by simpa [hr, hb] using hc, by simp [hb, hs],
-    ⟨entry, by simpa [hb] using he, hl ▸ hE⟩, fun i d hi hd => hl ▸ hB i d hi (by simpa [hb] using hd)⟩
+  exact ⟨values, by rw [hr]; exact hf, by simpa [hr, hb] using hc,
+    ⟨entry, by simpa [hb] using hbody⟩⟩
+
+theorem FuncView.size (h : FuncView ctx f o values) : (bodyOf ctx o).length = f.blocks.size := by
+  simpa using h.body.choose_spec.size
 
 theorem FuncView.code {k : Nat} (h : FuncView ctx f o values) (hd : (bodyOf ctx o)[k]? = some d) :
     ∃ src, f.blocks[k]? = some src ∧
       LowersBlockOps ctx f ((bodyOf ctx o)[·]?) values k (blockOffset f k) src (opsOf ctx d) ∧
       d.OpChain ctx.raw (opsOf ctx d).toArray := by
-  obtain ⟨_, _, _, ⟨_, _, hE⟩, hB⟩ := h
-  obtain ⟨src, hs, ops, hcode, hc⟩ := blockCode_of hE hB hd
-  have he : opsOf ctx d = ops := by simpa using opsOf_eq hc
-  exact ⟨src, hs, he ▸ hcode, he ▸ hc⟩
+  simpa only [List.getElem?_toArray] using h.body.choose_spec.code (by simpa using hd)
 
 theorem zip_index {σ τ : Type} {a : σ} {b : τ} {xs : List σ} {ys : List τ} (h : (a, b) ∈ xs.zip ys) : ∃ k : Nat, xs[k]? = some a ∧ ys[k]? = some b := by
   obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp h
@@ -351,13 +350,15 @@ theorem chains_paired (hF₁ : FuncView ctx₁ f o₁ values₁) (hF₂ : FuncVi
 
 theorem FuncView.entryTypes (h : FuncView ctx f o values) (hd : (bodyOf ctx o)[0]? = some d) :
     d.getArgumentTypes! ctx.raw = f.header.params.toArray.map (lowerType ·.ty) := by
-  obtain ⟨_, _, _, ⟨_, he, _, _, he', ht, _⟩, _⟩ := h; cases he.symm.trans hd; cases he'.symm.trans hd; exact ht
+  obtain ⟨entry, hb⟩ := h.body
+  have hb₀ : (bodyOf ctx o)[0]? = some entry := by simpa using hb.entryEq
+  have he : entry = d := Option.some.inj (hb₀.symm.trans hd)
+  exact he ▸ hb.entryTypes
 
 theorem FuncView.blockTypes (h : FuncView ctx f o values) (hk : k ≠ 0) (hd : (bodyOf ctx o)[k]? = some d)
     (hs : f.blocks[k]? = some src) :
     d.getArgumentTypes! ctx.raw = ((src.insts.zipIdx (blockOffset f k)).filterMap (·.1.phiType.map lowerType)).toArray := by
-  obtain ⟨_, hs', _, _, ha, _⟩ := h.2.2.2.2 k d hk hd
-  cases hs.symm.trans hs'; exact blockArgs_types ha
+  exact h.body.choose_spec.blockTypes hk (by simpa using hd) hs
 
 section Function
 
@@ -366,10 +367,17 @@ variable (hF₁ : FuncView ctx₁ f o₁ values₁) (hF₂ : FuncView ctx₂ f o
   (hφ : ∀ p ∈ funcOpPairs ctx₁ ctx₂ o₁ o₂, φ p.1 = some p.2)
 include hF₁ hF₂ hck hβ hφ
 
-theorem FuncView.valuesAgree : ValuesAgree φ β f values₁ values₂ :=
-  values_agree hF₁.2.2.2.1.choose_spec.2 hF₂.2.2.2.1.choose_spec.2 hF₁.2.2.2.2 hF₂.2.2.2.2
-    (fun _ hk => ⟨⟨_, List.getElem?_eq_getElem (hF₁.2.2.1 ▸ hk)⟩, ⟨_, List.getElem?_eq_getElem (hF₂.2.2.1 ▸ hk)⟩⟩)
-    (fun _ _ _ h₁ h₂ => hβ _ (mem_zip_of_getElem? h₁ h₂)) (fun _ _ _ h₁ h₂ => chains_paired hF₁ hF₂ hck hφ h₁ h₂)
+theorem FuncView.valuesAgree : ValuesAgree φ β f values₁ values₂ := by
+  obtain ⟨entry₁, hb₁⟩ := hF₁.body
+  obtain ⟨entry₂, hb₂⟩ := hF₂.body
+  apply values_agree (by simpa only [List.getElem?_toArray] using hb₁.entrySpec)
+    (by simpa only [List.getElem?_toArray] using hb₂.entrySpec)
+    (by simpa only [List.getElem?_toArray] using hb₁.blocks)
+    (by simpa only [List.getElem?_toArray] using hb₂.blocks)
+  · exact fun _ hk => ⟨⟨_, List.getElem?_eq_getElem (hF₁.size ▸ hk)⟩,
+      ⟨_, List.getElem?_eq_getElem (hF₂.size ▸ hk)⟩⟩
+  · exact fun _ _ _ h₁ h₂ => hβ _ (mem_zip_of_getElem? h₁ h₂)
+  · exact fun _ _ _ h₁ h₂ => chains_paired hF₁ hF₂ hck hφ h₁ h₂
 
 theorem funcOps_agree (hvf : ValidResolvedFunction f) (hp : (x₁, x₂) ∈ funcOpPairs ctx₁ ctx₂ o₁ o₂) :
     OperationAgrees ctx₁ ctx₂ root φ ρ β x₁ x₂ := by
@@ -396,23 +404,23 @@ theorem body_agree (hρ : ρ (regOf ctx₁ o₁) = some (regOf ctx₂ o₂))
   · by_cases hk : k = 0
     · subst k; rw [hF₁.entryTypes hd₁, hF₂.entryTypes hd₂]
     · rw [hF₁.blockTypes hk hd₁ hs₁, hF₂.blockTypes hk hd₂ hs₁]
-  · rw [hF₁.2.1.opParent (by simpa using hm₁), hF₂.2.1.opParent (by simpa using hm₂)]; simp [hρ]
+  · rw [hF₁.chain.opParent (by simpa using hm₁), hF₂.chain.opParent (by simpa using hm₂)]; simp [hρ]
   · obtain rfl := BlockPtr.OpChain_unique hos hc₁
     exact ⟨_, ResolvesList.toArray_mapM (chains_paired hF₁ hF₂ hck hφ hd₁ hd₂), hc₂⟩
 
 omit hck hφ in
 theorem funcRegion_agree (hφo : φ o₁ = some o₂) : RegionAgrees ctx₁ ctx₂ φ β (regOf ctx₁ o₁) (regOf ctx₂ o₂) := by
-  have hc₁ := hF₁.2.1; have hc₂ := hF₂.2.1
+  have hc₁ := hF₁.chain; have hc₂ := hF₂.chain
   refine ⟨hc₁.inBounds, hc₂.inBounds, ?_, fun bs hbs => ?_⟩
-  · rw [hF₁.1.singletonRegion_parent hc₁.inBounds, hF₂.1.singletonRegion_parent hc₂.inBounds]; simp [hφo]
+  · rw [hF₁.operation.singletonRegion_parent hc₁.inBounds, hF₂.operation.singletonRegion_parent hc₂.inBounds]; simp [hφo]
   · obtain rfl := RegionPtr.BlockChain_unique hbs hc₁
-    exact ⟨_, ResolvesList.toArray_mapM (ResolvesList.of_zip (by rw [hF₁.2.2.1, hF₂.2.2.1]) hβ), hc₂⟩
+    exact ⟨_, ResolvesList.toArray_mapM (ResolvesList.of_zip (by rw [hF₁.size, hF₂.size]) hβ), hc₂⟩
 
 end Function
 
 theorem func_fields (hF₁ : FuncView ctx₁ f o₁ values₁) (hF₂ : FuncView ctx₂ f o₂ values₂)
     (hρ : ρ (regOf ctx₁ o₁) = some (regOf ctx₂ o₂)) : Fields ctx₁ ctx₂ φ ρ β o₁ o₂ :=
-  hF₁.1.fields hF₂.1 (by simp) (by simp [Array.mapM_eq_mapM_toList, hρ])
+  hF₁.operation.fields hF₂.operation (by simp) (by simp [Array.mapM_eq_mapM_toList, hρ])
 
 /-! ### Distinctness -/
 
@@ -482,16 +490,6 @@ theorem LowersBlockOps.inner {blocks : BlockMap}
   · obtain ⟨⟨_, _⟩, -, hx⟩ := ResolvesList.mem_right hi hm; exact instTile_inner hx o ho
   · exact termTile_inner ht o ho
 
-theorem blockChain_injective {c : IRContext OpCode} (h : RegionPtr.BlockChain r c bs) :
-    ∀ (i j : Nat) hi hj, i ≠ j → bs[i]'hi ≠ bs[j]'hj := by
-  intro i; induction i with
-  | zero => grind [RegionPtr.BlockChain]
-  | succ i ih => intro j; cases j <;> grind [RegionPtr.BlockChain]
-
-theorem blockChain_nodup {c : IRContext OpCode} (h : RegionPtr.BlockChain r c bs) : bs.toList.Nodup := by
-  simp only [List.nodup_iff_pairwise_ne, List.pairwise_iff_getElem]
-  grind [blockChain_injective h]
-
 /-- The function owning an operation, through its block and region. -/
 def owner (ctx : WfIRContext OpCode) (x : OperationPtr) : Option OperationPtr :=
   (x.getParent! ctx.raw).bind fun d => (d.getParent! ctx.raw).bind (·.getParent! ctx.raw)
@@ -503,11 +501,11 @@ theorem FuncView.funcOps (h : FuncView ctx f o values) :
     obtain ⟨_, hk⟩ := List.mem_iff_getElem?.mp hm; obtain ⟨_, _, hT, hc⟩ := h.code hk
     exact ⟨by simpa using BlockPtr.OpChain_array_toList_Nodup hc,
       fun x hx => ⟨hc.opParent (by simpa using hx), hT.inner x hx⟩⟩
-  refine ⟨nodup_flatMap_owner (·.getParent! ctx.raw) (by simpa using blockChain_nodup h.2.1)
+  refine ⟨nodup_flatMap_owner (·.getParent! ctx.raw) (by simpa using h.body.choose_spec.nodup)
     fun d hm => ⟨(hd d hm).1, fun x hx => ((hd d hm).2 x hx).1⟩, fun x hx => ?_⟩
   obtain ⟨d, hm, hx⟩ := List.mem_flatMap.mp hx
   obtain ⟨hp, hi⟩ := (hd d hm).2 x hx
-  exact ⟨hi, by simp [owner, hp, h.2.1.opParent (by simpa using hm), h.1.singletonRegion_parent h.2.1.inBounds]⟩
+  exact ⟨hi, by simp [owner, hp, h.chain.opParent (by simpa using hm), h.operation.singletonRegion_parent h.chain.inBounds]⟩
 
 theorem nodup_map_on {σ τ : Type} {l : List σ} {g : σ → τ} (h : ∀ x ∈ l, ∀ y ∈ l, g x = g y → x = y)
     (hn : l.Nodup) : (l.map g).Nodup := by
@@ -525,11 +523,11 @@ theorem module_nodup (hm : MatchesOp ctx root Builtin.module #[] #[] #[r] defaul
     obtain ⟨f, -, h⟩ := ResolvesList.mem_right hf ho; obtain ⟨v, hv⟩ := h.view; exact ⟨f, v, hv⟩
   have ht : root.getOpType! ctx.raw = ofDialect OpCode Builtin.module := hm.opcode_eq
   have hfo o (ho : o ∈ fs) : o.getOpType! ctx.raw = ofDialect OpCode Llvm.func := by
-    obtain ⟨_, _, h⟩ := hv o ho; exact h.1.opcode_eq
+    obtain ⟨_, _, h⟩ := hv o ho; exact h.operation.opcode_eq
   have hne o (ho : o ∈ fs) : o ≠ root := fun he => by
     have := hfo o ho; rw [he, ht] at this; simp [ofDialect, HasDialect.inject] at this
   have hreg o (ho : o ∈ fs) : (regOf ctx o).getParent! ctx.raw = some o := by
-    obtain ⟨_, _, h⟩ := hv o ho; exact h.1.singletonRegion_parent h.2.1.inBounds
+    obtain ⟨_, _, h⟩ := hv o ho; exact h.operation.singletonRegion_parent h.chain.inBounds
   have hrp : r.getParent! ctx.raw = some root := hm.singletonRegion_parent hr.inBounds
   have hn : fs.Nodup := by simpa using BlockPtr.OpChain_array_toList_Nodup hb
   refine ⟨List.nodup_cons.mpr ⟨?_, List.nodup_append.mpr ⟨hn, ?_, ?_⟩⟩, List.nodup_cons.mpr ⟨?_, ?_⟩,
@@ -546,11 +544,11 @@ theorem module_nodup (hm : MatchesOp ctx root Builtin.module #[] #[] #[r] defaul
   · simp only [List.mem_flatMap, not_exists, not_and]
     intro o ho hd
     obtain ⟨_, _, hF⟩ := hv o ho
-    have := (hr.opParent (bl := b) (by simp)).symm.trans (hF.2.1.opParent (by simpa using hd))
+    have := (hr.opParent (bl := b) (by simp)).symm.trans (hF.chain.opParent (by simpa using hd))
     cases this; exact hne o ho (Option.some.inj ((hreg o ho).symm.trans hrp))
   · exact nodup_flatMap_owner (fun d => (d.getParent! ctx.raw).bind (·.getParent! ctx.raw)) hn fun o ho => by
       obtain ⟨_, _, hF⟩ := hv o ho
-      exact ⟨by simpa using blockChain_nodup hF.2.1, fun d hd => by simp [hF.2.1.opParent (by simpa using hd), hreg o ho]⟩
+      exact ⟨by simpa using hF.body.choose_spec.nodup, fun d hd => by simp [hF.chain.opParent (by simpa using hd), hreg o ho]⟩
   · simp only [List.mem_map, not_exists, not_and]
     intro o ho he; exact hne o ho (Option.some.inj ((hreg o ho).symm.trans (he ▸ hrp)))
 

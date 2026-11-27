@@ -1,5 +1,5 @@
 import Veir.Parser.LoweringSound
-import Veir.Parser.LoweringUnique
+import Veir.Parser.FunctionBody
 
 /-! Reversing a lowering recovers the resolved module up to `ResolvedModule.Equiv`. -/
 
@@ -518,44 +518,6 @@ theorem termTile_defs (h : LowersTerminatorTile ctx f blocks values src t tile) 
     · exact binResult_const (LowersEdge.const hn c hc)
     · simp [binResult, ofDialect, HasDialect.inject, hm.opcode_eq, reverseBinOp]
 
-/-- The facts of `LowersFunction`, stated uniformly for the entry block and the others. -/
-structure FunctionShape (ctx : WfIRContext OpCode) (f : ResolvedFunction) (body : Array BlockPtr)
-    (entry : BlockPtr) (values : ValueMap) : Prop where
-  valid : ValidResolvedFunction f
-  nodup : body.toList.Nodup
-  size : body.size = f.blocks.size
-  entryEq : body[0]? = some entry
-  params : ∀ i, values (.param i) = (entry.getArguments! ctx.raw)[i]?
-  entryTypes : entry.getArgumentTypes! ctx.raw = f.header.params.toArray.map (lowerType ·.ty)
-  block : ∀ (i : Nat) src, f.blocks[i]? = some src → ∃ b ops, body[i]? = some b ∧
-    b.OpChain ctx.raw ops.toArray ∧ LowersBlockOps ctx f (body[·]?) values i (blockOffset f i) src ops ∧
-    (i = 0 → ∀ inst ∈ src.insts, inst.phiType = none) ∧
-    (i ≠ 0 → src.insts.Pairwise (fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none) ∧
-      LowersBlockArgs ctx.raw values f i (src.insts.zipIdx (blockOffset f i)) b)
-
-theorem LowersFunction.shape (h : LowersFunction ctx f op) :
-    ∃ region body entry values,
-      MatchesOp ctx op Llvm.func #[] #[] #[region]
-        (LLVMFuncProperties.mk ⟨f.header.name.toUTF8⟩
-          { inputs := f.header.params.toArray.map (fun p => (lowerType p.ty).val)
-            outputs := #[(lowerType f.header.retType).val] } defaultFuncExtra) ∧
-      region.BlockChain ctx.raw body ∧ FunctionShape ctx f body entry values := by
-  obtain ⟨hv, region, body, entry, values, hm, hc, hs, he, ⟨src₀, hs₀, hb₀, hty, hpar, hnp, ops₀, hcode₀, ho₀⟩, hb⟩ := h
-  refine ⟨region, body, entry, values, hm, hc, hv, ?_, hs, he, hpar, hty, fun i src hsrc => ?_⟩
-  · exact List.nodup_iff_eq_of_getElem_eq.mpr fun i j hi hj he =>
-      Classical.byContradiction fun hne => RegionPtr.BlockChain_array_injective hc i j (by simpa using hi)
-        (by simpa using hj) hne (by simpa using he)
-  by_cases hi : i = 0
-  · subst hi
-    cases hs₀.symm.trans hsrc
-    exact ⟨entry, ops₀, hb₀, ho₀, by simpa [blockOffset] using hcode₀, fun _ => hnp,
-      fun h => absurd rfl h⟩
-  · obtain ⟨b, hbi⟩ : ∃ b, body[i]? = some b := Option.isSome_iff_exists.mp
-      (by simp [hs, (Array.getElem?_eq_some_iff.mp hsrc).1])
-    obtain ⟨src', hs', hb', hp, ha, ops, hcode, ho⟩ := hb i b hi hbi
-    cases hs'.symm.trans hsrc
-    exact ⟨b, ops, hbi, ho, hcode, fun h => absurd h hi, fun _ => ⟨hp, ha⟩⟩
-
 theorem pairwise_of_none {xs : List (ResolvedInst × Nat)} (h : ∀ x ∈ xs, x.1.phiType = none) :
     xs.Pairwise fun a b => b.1.phiType ≠ none → a.1.phiType ≠ none := by
   induction xs with
@@ -563,15 +525,7 @@ theorem pairwise_of_none {xs : List (ResolvedInst × Nat)} (h : ∀ x ∈ xs, x.
   | cons x xs ih =>
     exact List.pairwise_cons.mpr ⟨fun y hy hn => absurd (h y (by simp [hy])) hn, ih fun y hy => h y (by simp [hy])⟩
 
-theorem FunctionShape.ne_entry {i : Nat} (hS : FunctionShape ctx f body entry values) (hi : i ≠ 0)
-    (hb : body[i]? = some b) : b ≠ entry := by
-  rintro rfl
-  have := List.nodup_iff_eq_of_getElem_eq.mp hS.nodup i 0 (by simpa using (Array.getElem?_eq_some_iff.mp hb).1)
-    (by simpa using (Array.getElem?_eq_some_iff.mp hS.entryEq).1)
-    (by simp [(Array.getElem?_eq_some_iff.mp hb).2, (Array.getElem?_eq_some_iff.mp hS.entryEq).2])
-  exact hi this
-
-theorem blockDefs_eq {i : Nat} (hS : FunctionShape ctx f body entry values) (hsrc : f.blocks[i]? = some src)
+theorem blockDefs_eq {i : Nat} (hS : FunctionBody ctx f body entry values) (hsrc : f.blocks[i]? = some src)
     (hb : body[i]? = some b) :
     (blockDefs ctx.raw entry (b, opsOf ctx b)).map some =
       (src.insts.zipIdx (blockOffset f i)).map fun x => values (.inst x.2) := by
@@ -613,7 +567,7 @@ theorem flatMap_offsets {bs : List ResolvedBlock} {ps : List γ} (part : γ → 
 noncomputable def defsOf (ctx : WfIRContext OpCode) (body : Array BlockPtr) (entry : BlockPtr) : List ValuePtr :=
   (body.toList.map fun b => (b, opsOf ctx b)).flatMap (blockDefs ctx.raw entry)
 
-theorem defsOf_getElem? (hS : FunctionShape ctx f body entry values) (hk : k < NumInsts f) :
+theorem defsOf_getElem? (hS : FunctionBody ctx f body entry values) (hk : k < NumInsts f) :
     (defsOf ctx body entry)[k]? = values (.inst k) := by
   have he : (defsOf ctx body entry).map some =
       ((f.blocks.toList.flatMap (·.insts)).zipIdx 0).map fun x => values (.inst x.2) := by
@@ -666,21 +620,12 @@ theorem blockDefs_nodup (hn : ops.Nodup) : (blockDefs raw entry (b, ops)).Nodup 
       obtain ⟨_, _, _, _, rfl⟩ := hy
       nofun
 
-theorem FunctionShape.chain (hS : FunctionShape ctx f body entry values) (hb : b ∈ body.toList) :
-    b.OpChain ctx.raw (opsOf ctx b).toArray := by
-  obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hb
-  obtain ⟨src, hsrc⟩ : ∃ src, f.blocks[i]? = some src := Option.isSome_iff_exists.mp
-    (by simpa [← hS.size] using (List.getElem?_eq_some_iff.mp hi).1)
-  obtain ⟨b', ops, hb', ho, -⟩ := hS.block i src hsrc
-  cases (by simpa using hi : body[i]? = some b).symm.trans hb'
-  simpa [opsOf_eq ho] using ho
-
 /-- The block that defines a value. -/
 def ownerBlock (raw : IRContext OpCode) : ValuePtr → Option BlockPtr
   | .blockArgument a => some a.block
   | .opResult r => r.op.getParent! raw
 
-theorem keys_nodup (hS : FunctionShape ctx f body entry values) :
+theorem keys_nodup (hS : FunctionBody ctx f body entry values) :
     ((entry.getArguments! ctx.raw).toList ++ defsOf ctx body entry).Nodup := by
   have owner {b v} (hb : b ∈ body.toList) (hv : v ∈ blockDefs ctx.raw entry (b, opsOf ctx b)) :
       ownerBlock ctx.raw v = some b := by
@@ -700,7 +645,7 @@ theorem keys_nodup (hS : FunctionShape ctx f body entry values) :
     · nofun
     · exact fun he => hne (by cases he; rfl)
 
-theorem idsAgree (hS : FunctionShape ctx f body entry values) :
+theorem idsAgree (hS : FunctionBody ctx f body entry values) :
     IdsAgree ctx.raw f values (reverseValueIds ctx.raw entry (body.toList.map fun b => (b, opsOf ctx b))) := by
   have hn := keys_nodup hS
   rw [reverseValueIds_eq]
@@ -763,24 +708,14 @@ theorem blockEquivN {src : ResolvedBlock}
   exact ResolvesList.append (ResolvesList.map hphis fun _ _ h => h)
     (ResolvesList.map hd.1 fun _ _ h => h ▸ ResolvedInst.Equiv.refl _)
 
-theorem FunctionShape.index (hS : FunctionShape ctx f body entry values) (hb : b ∈ body.toList) :
-    ∃ (i : Nat) (src : ResolvedBlock), body[i]? = some b ∧ f.blocks[i]? = some src ∧
-      ∀ (j : Nat), body[j]? = some b → j = i := by
-  obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hb
-  have hl : i < body.size := by simpa using (List.getElem?_eq_some_iff.mp hi).1
-  obtain ⟨src, hsrc⟩ : ∃ src, f.blocks[i]? = some src :=
-    Option.isSome_iff_exists.mp (by simp [← hS.size, hl])
-  refine ⟨i, src, by simpa using hi, hsrc, fun j hj => ?_⟩
-  exact ((hS.nodup.getElem?_inj (by simpa using hl)).mp (by rw [hi]; simpa using hj.symm)).symm
-
 theorem filter_zipIdx_length {l : List α} (p : α → Bool) :
     ((l.zipIdx o).filter fun x => p x.1).length = (l.filter p).length := by
   rw [← List.zipIdx_map_fst o l, List.filter_map, List.length_map, List.zipIdx_map_fst]; rfl
 
-theorem FunctionShape.decodeCtx (hS : FunctionShape ctx f body entry values) :
+theorem FunctionBody.decodeCtx (hS : FunctionBody ctx f body entry values) (hv : ValidResolvedFunction f) :
     DecodeCtx ctx f body values (reverseValueIds ctx.raw entry (body.toList.map fun b => (b, opsOf ctx b)))
       (Std.HashMap.ofList body.toList.zipIdx) := by
-  refine ⟨hS.valid, idsAgree hS, fun j b hb => getElem?_ofList ?_ ?_, fun j b target hj hb ht => ?_⟩
+  refine ⟨hv, idsAgree hS, fun j b hb => getElem?_ofList ?_ ?_, fun j b target hj hb ht => ?_⟩
   · simpa [List.zipIdx_map_fst] using hS.nodup
   · exact List.mk_mem_zipIdx_iff_getElem?.mpr (by simpa using hb)
   · obtain ⟨b', ops, hb', -, -, -, hn⟩ := hS.block j target ht
@@ -790,7 +725,7 @@ theorem FunctionShape.decodeCtx (hS : FunctionShape ctx f body entry values) :
     have h₂ := filter_zipIdx_length (o := blockOffset f j) (l := target.insts) fun i => decide (i.phiType ≠ none)
     simp [phis] at h₁ h₂ ⊢; omega
 
-theorem decoded_ok (hS : FunctionShape ctx f body entry values) (hD : DecodeCtx ctx f body values ids blockIds) :
+theorem decoded_ok (hS : FunctionBody ctx f body entry values) (hD : DecodeCtx ctx f body values ids blockIds) :
     ∃ DEC, (body.toList.map fun b => (b, opsOf ctx b)).mapM
         (fun x => reverseBlock ctx.raw blockIds (reverseOperand ctx.raw ids) x.2) = .ok DEC ∧
       DEC.length = f.blocks.size ∧
@@ -835,7 +770,7 @@ theorem filterMap_zipIdx_fst (g : α → Option β) (l : List α) (o : Nat) :
     (l.zipIdx o).filterMap (fun x => g x.1) = l.filterMap g := by
   induction l generalizing o <;> simp_all [List.zipIdx_cons, List.filterMap_cons]
 
-theorem rebuiltBlock_ok (hS : FunctionShape ctx f body entry values) (hE : EdgesAgree f E)
+theorem rebuiltBlock_ok (hS : FunctionBody ctx f body entry values) (hE : EdgesAgree f E)
     (hsrc : f.blocks[i]? = some src) (hb : body[i]? = some b) (hd : BlockDecodes f i src (insts, t, edges)) :
     ∃ rb, (do
       let phis ← if i == 0 then pure [] else reversePhis ctx.raw b (incomingEdges E i)
@@ -855,7 +790,7 @@ theorem rebuiltBlock_ok (hS : FunctionShape ctx f body entry values) (hE : Edges
       exact hargs.phiIncoming hk
     exact ⟨_, by simp [hi, hps], blockEquivN hp hrel hd⟩
 
-theorem rebuilt_ok (hS : FunctionShape ctx f body entry values) (hlen : DEC.length = f.blocks.size)
+theorem rebuilt_ok (hS : FunctionBody ctx f body entry values) (hlen : DEC.length = f.blocks.size)
     (hdec : ∀ (i : Nat) src d, f.blocks[i]? = some src → DEC[i]? = some d → BlockDecodes f i src d) :
     ∃ RB, ((body.toList.zip DEC).zipIdx.mapM fun ((block, insts, terminator, _), dst) => do
         let phis ← if dst == 0 then pure [] else
@@ -902,8 +837,8 @@ theorem mapM_reverseIntType (ps : List Param) :
 
 theorem reverseFunction_of_lowers (h : LowersFunction ctx f op) :
     ∃ f', reverseFunction ctx.raw op = .ok f' ∧ f'.Equiv f := by
-  obtain ⟨region, body, entry, values, hm, hchain, hS⟩ := LowersFunction.shape h
-  obtain ⟨DEC, hdok, hlen, hdec⟩ := decoded_ok hS hS.decodeCtx
+  obtain ⟨region, body, entry, values, hm, hchain, hS⟩ := LowersFunction.body h
+  obtain ⟨DEC, hdok, hlen, hdec⟩ := decoded_ok hS (FunctionBody.decodeCtx hS h.1)
   obtain ⟨RB, hrok, hrlen, hreq⟩ := rebuilt_ok hS hlen hdec
   obtain ⟨rest, hbody⟩ : ∃ rest, body.toList = entry :: rest := by
     have := hS.entryEq
