@@ -33,18 +33,18 @@ def bindings (header : FuncHeader) (insts : List Instruction) : List (String × 
   header.params.zipIdx.map (fun (p, i) => (p.name, .param i)) ++
     insts.zipIdx.map (fun (inst, i) => (inst.name, .inst i))
 
-/-- Undefined names have no derivation. -/
+/-- Resolve at the use's expected type. Boolean spellings are only valid at `i1`. -/
 inductive ResolvesValue (values : NameEnv) :
-    Value → ResolvedValue → Prop where
+    LLType → Value → ResolvedValue → Prop where
   | local : values name = some valueId →
-      ResolvesValue values (.localIdent name) (.ref valueId)
-  | intConst : ResolvesValue values (.intConst value) (.intConst value)
-  | boolConst : ResolvesValue values (.boolConst b) (.intConst (if b then 1 else 0))
+      ResolvesValue values ty (.localIdent name) (.ref valueId)
+  | intConst : ResolvesValue values ty (.intConst value) (.intConst value)
+  | boolConst : ResolvesValue values (.int 1) (.boolConst b) (.intConst (if b then 1 else 0))
 
 inductive ResolvesBinInst (values : NameEnv) :
     BinInst → ResolvedBinary → Prop where
-  | bin : ResolvesValue values lhs lhs' →
-      ResolvesValue values rhs rhs' →
+  | bin : ResolvesValue values ty lhs lhs' →
+      ResolvesValue values ty rhs rhs' →
       ResolvesBinInst values ⟨op, ty, lhs, rhs⟩ (.bin op ty lhs' rhs')
 
 abbrev BlockId := Nat
@@ -104,19 +104,19 @@ def ValidResolvedFunction (f : ResolvedFunction) : Prop :=
     (∀ inst ∈ b.insts, ValidResolvedInst numParams insts.length f.blocks.size inst) ∧
     ValidResolvedTerminator numParams insts.length f.blocks.size b.terminator
 
-/-- Resolve a local reference by lookup, preserving integer literals. -/
-def resolveValue (env : NameEnv) : Value → Option ResolvedValue
+/-- Preserve references and integer literals; boolean spellings require `i1`. -/
+def resolveValue (env : NameEnv) (ty : LLType) : Value → Option ResolvedValue
   | .localIdent name => (env name).map .ref
   | .intConst value => some (.intConst value)
-  | .boolConst b => some (.intConst (if b then 1 else 0))
+  | .boolConst b => if ty == .int 1 then some (.intConst (if b then 1 else 0)) else none
 
 def resolveBinInst (env : NameEnv) (inst : BinInst) : Option ResolvedBinary := do
-  let lhs ← resolveValue env inst.lhs
-  let rhs ← resolveValue env inst.rhs
+  let lhs ← resolveValue env inst.ty inst.lhs
+  let rhs ← resolveValue env inst.ty inst.rhs
   return .bin inst.op inst.ty lhs rhs
 
-theorem resolveValue_sound (env : NameEnv) (v : Value) (r : ResolvedValue) :
-    resolveValue env v = some r → ResolvesValue env v r := by
+theorem resolveValue_sound (env : NameEnv) (ty : LLType) (v : Value) (r : ResolvedValue) :
+    resolveValue env ty v = some r → ResolvesValue env ty v r := by
   cases v <;> simp [resolveValue, Option.map_eq_some_iff] <;>
     grind [ResolvesValue]
 
@@ -126,14 +126,14 @@ theorem resolveBinInst_sound (env : NameEnv) (inst : BinInst) (r : ResolvedBinar
   simp [resolveBinInst, Option.bind_eq_some_iff]
   grind [resolveValue_sound, ResolvesBinInst]
 
-theorem resolveValue_complete (env : NameEnv) (v : Value) (r : ResolvedValue) :
-    ResolvesValue env v r → resolveValue env v = some r := by
+theorem resolveValue_complete (env : NameEnv) (ty : LLType) (v : Value) (r : ResolvedValue) :
+    ResolvesValue env ty v r → resolveValue env ty v = some r := by
   intro h; cases h <;> simp [resolveValue, *]
 
 theorem resolveBinInst_complete (env : NameEnv) (inst : BinInst) (r : ResolvedBinary) :
     ResolvesBinInst env inst r → resolveBinInst env inst = some r := by
   rintro ⟨hl, hr⟩
-  simp [resolveBinInst, resolveValue_complete _ _ _ hl, resolveValue_complete _ _ _ hr]
+  simp [resolveBinInst, resolveValue_complete _ _ _ _ hl, resolveValue_complete _ _ _ _ hr]
 
 abbrev LabelEnv := String → Option BlockId
 
@@ -144,7 +144,7 @@ def ResolvedValue.normalize (ty : LLType) : ResolvedValue → ResolvedValue
 
 def resolveIncoming (labels : LabelEnv) (values : NameEnv) (ty : LLType) (input : PhiIncoming) :
     Option (BlockId × ResolvedValue) := do
-  return (← labels input.predecessor, (← resolveValue values input.value).normalize ty)
+  return (← labels input.predecessor, (← resolveValue values ty input.value).normalize ty)
 
 def resolveInst (labels : LabelEnv) (values : NameEnv) : Inst → Option ResolvedInst
   | .bin bin => ResolvedInst.bin <$> resolveBinInst values bin
@@ -154,9 +154,9 @@ def resolveTerminator (labels : LabelEnv) (values : NameEnv) (retType : LLType) 
     Terminator → Option ResolvedTerminator
   | .ret tv => do
     guard (tv.ty == retType)
-    return .ret (← resolveValue values tv.val)
+    return .ret (← resolveValue values retType tv.val)
   | .br dst => return .br (← labels dst)
-  | .condBr c yes no => return .condBr (← resolveValue values c) (← labels yes) (← labels no)
+  | .condBr c yes no => return .condBr (← resolveValue values (.int 1) c) (← labels yes) (← labels no)
 
 def resolveBlock (labels : LabelEnv) (values : NameEnv) (retType : LLType) (b : BasicBlock) :
     Option ResolvedBlock := do
@@ -183,7 +183,7 @@ def resolveModule (m : Module) : Option ResolvedModule :=
 
 def ResolvesIncoming (labels : LabelEnv) (values : NameEnv) (ty : LLType) (input : PhiIncoming)
     (r : BlockId × ResolvedValue) : Prop :=
-  labels input.predecessor = some r.1 ∧ ∃ v, ResolvesValue values input.value v ∧ v.normalize ty = r.2
+  labels input.predecessor = some r.1 ∧ ∃ v, ResolvesValue values ty input.value v ∧ v.normalize ty = r.2
 
 inductive ResolvesInst (labels : LabelEnv) (values : NameEnv) : Inst → ResolvedInst → Prop
   | bin : ResolvesBinInst values inst bin →
@@ -193,10 +193,10 @@ inductive ResolvesInst (labels : LabelEnv) (values : NameEnv) : Inst → Resolve
 
 inductive ResolvesTerminator (labels : LabelEnv) (values : NameEnv) (retType : LLType) :
     Terminator → ResolvedTerminator → Prop
-  | ret : tv.ty = retType → ResolvesValue values tv.val r →
+  | ret : tv.ty = retType → ResolvesValue values retType tv.val r →
       ResolvesTerminator labels values retType (.ret tv) (.ret r)
   | br : labels dst = some target → ResolvesTerminator labels values retType (.br dst) (.br target)
-  | condBr : ResolvesValue values c r → labels yes = some y → labels no = some n →
+  | condBr : ResolvesValue values (.int 1) c r → labels yes = some y → labels no = some n →
       ResolvesTerminator labels values retType (.condBr c yes no) (.condBr r y n)
 
 def ResolvesBlock (labels : LabelEnv) (values : NameEnv) (retType : LLType) (b : BasicBlock)
@@ -214,9 +214,9 @@ def ResolvesFunction (f : FuncDef) (r : ResolvedFunction) : Prop :=
 def ResolvesModule (m : Module) (r : ResolvedModule) : Prop :=
   ResolvesList ResolvesFunction m.funcs r.funcs
 
-theorem resolveValue_iff (values : NameEnv) (v : Value) (r : ResolvedValue) :
-    resolveValue values v = some r ↔ ResolvesValue values v r :=
-  ⟨resolveValue_sound _ _ _, resolveValue_complete _ _ _⟩
+theorem resolveValue_iff (values : NameEnv) (ty : LLType) (v : Value) (r : ResolvedValue) :
+    resolveValue values ty v = some r ↔ ResolvesValue values ty v r :=
+  ⟨resolveValue_sound _ _ _ _, resolveValue_complete _ _ _ _⟩
 
 theorem resolveIncoming_iff (labels : LabelEnv) (values : NameEnv) (ty : LLType) (input : PhiIncoming)
     (r : BlockId × ResolvedValue) :
@@ -553,10 +553,10 @@ theorem ResolvedInst.normalizePhiLiterals_normalizeLiterals (inst : ResolvedInst
   cases inst <;> simp [ResolvedInst.normalizePhiLiterals, ResolvedInst.normalizeLiterals,
     List.map_map, Function.comp_def, ResolvedValue.normalize_idem]
 
-theorem unresolve_resolves_value (f : ResolvedFunction) (v : ResolvedValue)
+theorem unresolve_resolves_value (f : ResolvedFunction) (ty : LLType) (v : ResolvedValue)
     (h : ValidResolvedValue f.header.params.length
       (f.blocks.toList.flatMap ResolvedBlock.insts).length v) :
-    ResolvesValue ((valueBindings (unresolveFunction f)).lookup ·) (unresolveValue v) v :=
+    ResolvesValue ((valueBindings (unresolveFunction f)).lookup ·) ty (unresolveValue v) v :=
   match v with
   | .ref id => .local (unresolve_lookup_value f id h)
   | .intConst _ => .intConst
@@ -569,12 +569,12 @@ theorem unresolve_resolves_inst (f : ResolvedFunction) (inst : ResolvedInst)
   cases inst with
   | bin inst =>
     cases inst
-    exact .bin (.bin (unresolve_resolves_value _ _ h.1) (unresolve_resolves_value _ _ h.2))
+    exact .bin (.bin (unresolve_resolves_value _ _ _ h.1) (unresolve_resolves_value _ _ _ h.2))
   | phi ty incoming =>
     apply ResolvesInst.phi
     apply ResolvesList.map_of_mem
     rintro ⟨pred, v⟩ hi
-    exact ⟨unresolve_lookup_block f (h _ hi).1, v, unresolve_resolves_value f v (h _ hi).2, rfl⟩
+    exact ⟨unresolve_lookup_block f (h _ hi).1, v, unresolve_resolves_value f ty v (h _ hi).2, rfl⟩
 
 theorem unresolve_resolves_terminator (f : ResolvedFunction) (term : ResolvedTerminator)
     (h : ValidResolvedTerminator f.header.params.length
@@ -583,9 +583,9 @@ theorem unresolve_resolves_terminator (f : ResolvedFunction) (term : ResolvedTer
       ((valueBindings (unresolveFunction f)).lookup ·) f.header.retType
       (unresolveTerminator f.header.retType term) term :=
   match term with
-  | .ret v => .ret rfl (unresolve_resolves_value f v h)
+  | .ret v => .ret rfl (unresolve_resolves_value f f.header.retType v h)
   | .br _ => .br (unresolve_lookup_block f h)
-  | .condBr v _ _ => .condBr (unresolve_resolves_value f v h.1)
+  | .condBr v _ _ => .condBr (unresolve_resolves_value f (.int 1) v h.1)
       (unresolve_lookup_block f h.2.1) (unresolve_lookup_block f h.2.2)
 
 theorem unresolve_resolves_insts (f : ResolvedFunction) (insts : List ResolvedInst) (i : Nat)
