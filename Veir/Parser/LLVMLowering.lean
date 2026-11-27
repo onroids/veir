@@ -951,6 +951,52 @@ attribute [local simp] StateT.run StateT.bind StateT.get StateT.set StateT.pure 
   bind pure get getThe MonadState.get MonadStateOf.get set MonadStateOf.set
   Except.pure Except.bind throw throwThe MonadExceptOf.throw
 
+/-- Successful emission is exactly one successful well-formed rewriter call. -/
+theorem emit_ok_iff {code : Llvm} {props : propertiesOf code} {insert : Bool} :
+    (emit code types operands regions props block insert).run ctx = .ok (op, ctx') ↔
+      ∃ (ho : ∀ v ∈ operands, v.InBounds ctx.raw) (hr : ∀ r ∈ regions, r.InBounds ctx.raw)
+        (hi : (if insert then some (InsertPoint.atEnd block) else none).maybe InsertPoint.InBounds ctx.raw),
+        WfRewriter.createOp ctx code types operands #[] regions props _ ho (by simp) hr hi = some (ctx', op) := by
+  constructor
+  · intro h
+    simp [emit] at h
+    split at h <;> try simp at h
+    split at h <;> try simp at h
+    rename_i ho hr
+    by_cases hi : (if insert then some (InsertPoint.atEnd block) else none).maybe InsertPoint.InBounds ctx.raw
+    · rw [dite_eq_left hi] at h
+      rcases hc : WfRewriter.createOp ctx code types operands #[] regions props _ ho (by simp) hr hi with _ | ⟨c, o⟩ <;> simp [hc] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨ho, hr, hi, hc⟩
+    · simp [hi] at h
+  · rintro ⟨ho, hr, hi, hc⟩
+    simp [emit]
+    rw [dite_eq_left ho, dite_eq_left hr, dite_eq_left hi, hc]
+    rfl
+
+/-- Branch emission discards only the newly created operation pointer. -/
+theorem emitBranch_ok_iff {code : Llvm} {props : propertiesOf code} :
+    (emitBranch code operands successors props block).run ctx = .ok ((), ctx') ↔
+      ∃ (op : OperationPtr) (ho : ∀ v ∈ operands, v.InBounds ctx.raw)
+        (hs : ∀ b ∈ successors, b.InBounds ctx.raw)
+        (hi : (some (InsertPoint.atEnd block)).maybe InsertPoint.InBounds ctx.raw),
+        WfRewriter.createOp ctx code #[] operands successors #[] props _ ho hs (by simp) hi = some (ctx', op) := by
+  constructor
+  · intro h
+    simp [emitBranch] at h
+    split at h <;> try simp at h
+    split at h <;> try simp at h
+    split at h <;> try simp at h
+    rename_i ho hs hi
+    rcases hc : WfRewriter.createOp ctx code #[] operands successors #[] props (some (.atEnd block))
+      ho hs (by simp) (by simpa using hi) with _ | ⟨c, op⟩ <;> simp [hc] at h
+    obtain rfl : c = ctx' := h
+    exact ⟨op, ho, hs, by simpa using hi, hc⟩
+  · rintro ⟨op, ho, hs, hi, hc⟩
+    simp [emitBranch]
+    rw [dite_eq_left ho, dite_eq_left hs, dite_eq_left (show block.InBounds ctx.raw by simpa using hi), hc]
+    rfl
+
 theorem opChain_createOp_atEnd
     (h : block.OpChain ctx.raw ops)
     (hc : WfRewriter.createOp ctx opcode types operands successors regions properties
@@ -979,14 +1025,7 @@ theorem emitBranch_sound {code : Llvm} {props : propertiesOf code}
     (hb : block.OpChain ctx.raw ops) :
     ∃ op, MatchesTermOp ctx' op code operands successors props ∧
       block.OpChain ctx'.raw (ops.push op) := by
-  simp [emitBranch] at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  rename_i ho hs hi
-  rcases hc : WfRewriter.createOp ctx code #[] operands successors #[] props (some (.atEnd block))
-    ho hs (by simp) (by simpa using hi) with _ | ⟨c, op⟩ <;> simp [hc] at h
-  obtain rfl : c = ctx' := h
+  obtain ⟨op, _, _, _, hc⟩ := emitBranch_ok_iff.mp h
   exact ⟨op, createOp_matches hc, opChain_createOp_atEnd hb hc⟩
 
 theorem createBlock_raw (h : WfRewriter.createBlock ctx ts ip hi = some (ctx', body)) :
@@ -1818,10 +1857,7 @@ theorem emit_total {code : Llvm} {props : propertiesOf code} {insert : Bool}
   have he := createOp_of_raw (ctx' := c) hc
   have hi : (if insert then some (InsertPoint.atEnd block) else none).maybe InsertPoint.InBounds ctx.raw := by
     cases insert <;> grind
-  refine ⟨c, op, ?_, hs'⟩
-  simp [emit]
-  rw [dite_eq_left hv, dite_eq_left hr, dite_eq_left hi, he]
-  rfl
+  exact ⟨c, op, emit_ok_iff.mpr ⟨hv, hr, hi, he⟩, hs'⟩
 
 theorem emitBranch_total {code : Llvm} {props : propertiesOf code}
     (hs : AllocationSafe ctx.raw) (hb : block.InBounds ctx.raw)
@@ -1832,12 +1868,7 @@ theorem emitBranch_total {code : Llvm} {props : propertiesOf code}
   let c : WfIRContext OpCode := ⟨raw, by grind [Rewriter.createOp_WellFormed]⟩
   have he := createOp_of_raw (ctx' := c) hc
   have hi : (some (InsertPoint.atEnd block)).maybe InsertPoint.InBounds ctx.raw := by grind
-  refine ⟨c, ?_, hs'⟩
-  have he' : WfRewriter.createOp ctx code #[] vs bs #[] props (some (.atEnd block)) hv ht (by simp) hi = some (c, op) := by
-    simpa only [ite_true] using he
-  simp [emitBranch]
-  rw [dite_eq_left hv, dite_eq_left ht, dite_eq_left hb, he']
-  rfl
+  exact ⟨c, emitBranch_ok_iff.mpr ⟨op, hv, ht, hi, by simpa only [ite_true] using he⟩, hs'⟩
 
 theorem emit_spec {code : Llvm} {props : propertiesOf code} {insert : Bool}
     (h : (emit code types operands regions props block insert).run ctx = .ok (op, ctx')) :
@@ -1845,31 +1876,16 @@ theorem emit_spec {code : Llvm} {props : propertiesOf code} {insert : Bool}
       MatchesOp ctx' op code types operands regions props ∧ ¬op.InBounds ctx.raw ∧
       (insert = false → op.getParent! ctx'.raw = none) ∧
       ∀ os, block.OpChain ctx.raw os → block.OpChain ctx'.raw (if insert then os.push op else os) := by
-  simp [emit] at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  rename_i ho hr
-  by_cases hi : (if insert then some (InsertPoint.atEnd block) else none).maybe InsertPoint.InBounds ctx.raw
-  · rw [dite_eq_left hi] at h
-    rcases hc : WfRewriter.createOp ctx code types operands #[] regions props _ ho (by simp) hr hi with _ | ⟨c, o⟩ <;> simp [hc] at h
-    obtain ⟨rfl, rfl⟩ := h
-    refine ⟨LoweringFrame.createOp hc, createOp_matches hc, WfRewriter.createOp_new_not_inBounds _ hc, by grind, ?_⟩
-    intro os hchain; cases insert
-    · exact (LoweringFrame.createOp hc).opChains (by simp) hchain
-    · exact opChain_createOp_atEnd hchain hc
-  · simp [hi] at h
+  obtain ⟨_, _, _, hc⟩ := emit_ok_iff.mp h
+  refine ⟨LoweringFrame.createOp hc, createOp_matches hc, WfRewriter.createOp_new_not_inBounds _ hc, by grind, ?_⟩
+  intro os hchain; cases insert
+  · exact (LoweringFrame.createOp hc).opChains (by simp) hchain
+  · exact opChain_createOp_atEnd hchain hc
 
 theorem emitBranch_frame {code : Llvm} {props : propertiesOf code}
     (h : (emitBranch code operands successors props block).run ctx = .ok ((), ctx')) :
     LoweringFrame ctx ctx' [] [block] [] := by
-  simp [emitBranch] at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  rename_i ho hs hi
-  rcases hc : WfRewriter.createOp ctx code #[] operands successors #[] props (some (.atEnd block))
-    ho hs (by simp) (by simpa using hi) with _ | ⟨c, op⟩ <;> simp [hc] at h
-  obtain rfl : c = ctx' := h
+  obtain ⟨_, _, _, _, hc⟩ := emitBranch_ok_iff.mp h
   exact LoweringFrame.createOp (insert := true) hc
 
 end Emit

@@ -213,16 +213,9 @@ attribute [local simp] StateT.run StateT.bind StateT.get StateT.set StateT.pure 
 theorem emit_regions {code : Llvm} {props : propertiesOf code} {insert : Bool}
     (h : (emit code types operands regions props block insert).run ctx = .ok (op, ctx'))
     (r : RegionPtr) (hr : r ∉ regions) : r.getParent! ctx'.raw = r.getParent! ctx.raw := by
-  simp [emit] at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  rename_i ho hrs
-  by_cases hi : (if insert then some (InsertPoint.atEnd block) else none).maybe InsertPoint.InBounds ctx.raw
-  · rw [dite_eq_left hi] at h
-    rcases hc : WfRewriter.createOp ctx code types operands #[] regions props _ ho (by simp) hrs hi with _ | ⟨c, o⟩ <;> simp [hc] at h
-    obtain ⟨rfl, rfl⟩ := h
-    rw [RegionPtr.getParent!_WfRewriter_createOp hc]; simp [hr]
-  · simp [hi] at h
+  obtain ⟨_, _, _, hc⟩ := emit_ok_iff.mp h
+  rw [RegionPtr.getParent!_WfRewriter_createOp hc]
+  simp [hr]
 
 theorem Grows.emit {code : Llvm} {props : propertiesOf code} {insert : Bool} :
     Grows (emit code types operands #[] props block insert) := fun _ _ _ h =>
@@ -231,14 +224,7 @@ theorem Grows.emit {code : Llvm} {props : propertiesOf code} {insert : Bool} :
 theorem Grows.emitBranch {code : Llvm} {props : propertiesOf code} :
     Grows (emitBranch code operands successors props block) := fun ctx _ ctx' h => by
   refine .of (emitBranch_frame h) fun r => ?_
-  simp [LLVMLowering.emitBranch] at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  split at h <;> try simp at h
-  rename_i ho hs hi
-  rcases hc : WfRewriter.createOp ctx code #[] operands successors #[] props (some (.atEnd block))
-    ho hs (by simp) (by simpa using hi) with _ | ⟨c, op⟩ <;> simp [hc] at h
-  obtain rfl : c = ctx' := h
+  obtain ⟨_, _, _, _, hc⟩ := emitBranch_ok_iff.mp h
   rw [RegionPtr.getParent!_WfRewriter_createOp hc]; simp
 
 theorem Grows.pushValue : Grows (pushValue op v) := fun _ _ _ h => by
