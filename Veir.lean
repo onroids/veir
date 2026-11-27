@@ -26,6 +26,7 @@ import Veir.Parser.Lexer
 import Veir.Parser.LLVMLexer
 import Veir.Parser.LLVMAST
 import Veir.Parser.LLVMParser
+import Veir.Parser.LoweringReverse
 import Veir.Interpreter
 import Veir.Interpreter.RootedIso
 import Veir.Dominance
