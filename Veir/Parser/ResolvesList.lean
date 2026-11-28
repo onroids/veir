@@ -29,6 +29,14 @@ variable {α : Type u} {β : Type v} {γ : Type w} {δ : Type z} {R : α → β 
   · intro h; cases h with | cons hr ht => exact ⟨hr, ht⟩
   · rintro ⟨hr, ht⟩; exact .cons hr ht
 
+/-- Compose pointwise relations using a rule for each related triple. -/
+theorem trans {R : α → β → Prop} {S : β → γ → Prop} {T : α → γ → Prop}
+    (h : ResolvesList R as bs) (h' : ResolvesList S bs cs)
+    (step : ∀ a b c, R a b → S b c → T a c) : ResolvesList T as cs := by
+  induction h generalizing cs with
+  | nil => cases h'; exact .nil
+  | cons hr ht ih => cases h' with | cons hs htail => exact .cons (step _ _ _ hr hs) (ih htail)
+
 theorem length_eq (h : ResolvesList R xs ys) : xs.length = ys.length := by
   induction h <;> simp_all
 

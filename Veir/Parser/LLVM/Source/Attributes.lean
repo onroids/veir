@@ -27,5 +27,11 @@ def instructionType : ResolvedInst → LLType
   | .bin (.bin _ ty _ _) | .phi ty _ => ty
 
 
+/-- Materialized signless attributes also agree at width one, where the printed
+unsigned value differs from the signed normalization used by source Equiv. -/
+theorem integerAttr_normalize (w : Nat) (n : Int) :
+    IntegerAttr.ofInt (BitVec.ofInt w n).toInt (.signless w) = IntegerAttr.ofInt n (.signless w) := by
+  simp only [IntegerAttr.ofInt, IntegerAttr.normalizeValue]
+  split <;> simp only [IntegerType.signless, BitVec.ofInt_toInt]
 
 end Veir.LLVMSource

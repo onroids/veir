@@ -36,3 +36,5 @@ import UnitTest.MemoryLayout
 import UnitTest.SkeletonBuilder
 import UnitTest.LLVM.Diagnostics
 import UnitTest.LLVM.Structure
+import UnitTest.LLVM.NormalizedPhi
+import UnitTest.LLVM.Equivalence
