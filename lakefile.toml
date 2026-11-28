@@ -26,6 +26,10 @@ root = "UnitTest"
 name = "Experiment"
 root = "Experiment"
 
+[[lean_lib]]
+name = "RefactorAudit"
+root = "RefactorAudit"
+
 [[lean_exe]]
 name = "veir-opt"
 root = "Exe.VeirOpt"
