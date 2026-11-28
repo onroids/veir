@@ -32,3 +32,7 @@ import UnitTest.BoundedBitblasting.Elab
 import UnitTest.BoundedBitblasting.CounterExamples
 import UnitTest.DataFlowFramework.SparseConstantPropagation
 import UnitTest.MemoryLayout
+
+import UnitTest.SkeletonBuilder
+import UnitTest.LLVM.Diagnostics
+import UnitTest.LLVM.Structure

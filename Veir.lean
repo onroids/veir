@@ -6,6 +6,7 @@ import Veir.IR.Mutators
 import Veir.IR.Fields
 import Veir.IR.WellFormed
 import Veir.IR.RootedIso
+import Veir.IR.Skeleton
 import Veir.IRNesting
 import Veir.Rewriter.LinkedList.WellFormed
 import Veir.Rewriter.WellFormed
@@ -26,6 +27,7 @@ import Veir.Parser.Lexer
 import Veir.Parser.LLVMLexer
 import Veir.Parser.LLVMAST
 import Veir.Parser.LLVMParser
+import Veir.Parser.LLVM
 import Veir.Parser.LoweringReverse
 import Veir.Interpreter
 import Veir.Interpreter.RootedIso
