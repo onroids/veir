@@ -63,7 +63,7 @@ theorem instruction_read (hd : FunctionDomain f)
           simp only [slicePointers, List.zipIdx_cons, List.zipIdx_nil, List.map_cons, List.map_nil]
           simp [reverseInst, reverseBinOp, reverseBinary, hc, ht, ho, reverseIntType_lowerType,
             left, right, decoded, hp, literalOps_size, ofDialect, HasDialect.inject, HasDialect.ofDialectProperties]
-      · simp [decoded, InstDecodes, ResolvedInst.phiType, ResolvedInst.normalizeLiterals]
+      · simp [decoded, InstDecodes, ResolvedInst.phiType, ResolvedInst.canonicalize, ResolvedInst.normalizeLiterals]
 
 theorem instructions_read (hd : FunctionDomain f)
     (hv : ∀ inst ∈ insts, ValidResolvedInst f.header.params.length (NumInsts f) f.blocks.size inst)

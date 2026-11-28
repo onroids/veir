@@ -106,7 +106,7 @@ theorem wrong_condition_type_outside_domain : ¬ LLVMSource.FunctionDomain wrong
     match validate m with
     | .error d => throw (IO.userError s!"FAIL accept {name}: {d.render}")
     | .ok checked =>
-      unless checked.val == m.normalizeLiterals do throw (IO.userError s!"FAIL canonical source {name}")
+      unless checked.val == m.canonicalize do throw (IO.userError s!"FAIL canonical source {name}")
       match validateAndExpand m with
       | .error d => throw (IO.userError s!"FAIL expansion boundary {name}: {d.render}")
       | .ok _ => IO.println s!"PASS accept {name}"

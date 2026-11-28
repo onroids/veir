@@ -22,13 +22,13 @@ theorem lowerValidated_represents (m : ValidatedModule) :
   Builder.build_spec (expand m) (expand_closed m)
 
 theorem lowerResolved_accepts :
-    (∃ graph, lowerResolved m = .ok graph) ↔ ModuleDomain m.normalizeLiterals := by
+    (∃ graph, lowerResolved m = .ok graph) ↔ ModuleDomain m.canonicalize := by
   rw [← validate_accepts]
   cases h : validate m <;> simp [lowerResolved, h, Except.map]
 
 /-- Every successful graph represents the canonicalized input source. -/
 theorem lowerResolved_sound (h : lowerResolved m = .ok graph) :
-    ∃ valid : ValidatedModule, valid.val = m.normalizeLiterals ∧
+    ∃ valid : ValidatedModule, valid.val = m.canonicalize ∧
       Represents graph.1 graph.2 (expand valid) := by
   unfold lowerResolved at h
   cases hv : validate m with

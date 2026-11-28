@@ -33,7 +33,7 @@ def run : IO Unit := do
       throw (IO.userError s!"{name}: raw/text acceptance mismatch")
     match rawResult, textResult with
     | .ok a, .ok b =>
-      unless a.val == raw.normalizeLiterals && a.val == b.val && a.val.normalizeLiterals == a.val do
+      unless a.val == raw.canonicalize && a.val == b.val && a.val.canonicalize == a.val do
         throw (IO.userError s!"{name}: canonical payload mismatch")
     | .error a, .error b =>
       unless a == b && a.clause == .phiAgreement && a.block == some 1 && a.instruction == some 0 do

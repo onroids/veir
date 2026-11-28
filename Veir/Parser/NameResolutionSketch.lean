@@ -310,31 +310,6 @@ def ResolvedFunction.HasType (f : ResolvedFunction) (ty : LLType) : ResolvedValu
   | .intConst _ => True
   | .ref id => f.valueType id = some ty
 
-def WellFormedResolvedInst (f : ResolvedFunction) (dst : BlockId) : ResolvedInst → Prop
-  | .bin (.bin _ ty lhs rhs) => f.HasType ty lhs ∧ f.HasType ty rhs
-  | .phi ty incoming =>
-      HasPredEdges f dst (incoming.map Prod.fst) ∧ PhiInputsAgree incoming ∧
-      ∀ edge ∈ incoming, f.HasType ty edge.2
-
-def WellFormedResolvedTerminator (f : ResolvedFunction) : ResolvedTerminator → Prop
-  | .ret v => f.HasType f.header.retType v
-  | .br dst => dst ≠ 0
-  | .condBr c yes no => f.HasType (.int 1) c ∧ yes ≠ 0 ∧ no ≠ 0
-
-def WellFormedResolvedFunction (f : ResolvedFunction) : Prop :=
-  ValidResolvedFunction f ∧ 0 < f.blocks.size ∧
-  ∀ b dst, (b, dst) ∈ f.blocks.toList.zipIdx →
-    (dst = 0 → ∀ i ∈ b.insts, i.phiType = none) ∧
-    b.insts.Pairwise (fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none) ∧
-    (∀ i ∈ b.insts, WellFormedResolvedInst f dst i) ∧
-    WellFormedResolvedTerminator f b.terminator
-
-def ValidResolvedModule (m : ResolvedModule) : Prop :=
-  ∀ f ∈ m.funcs, WellFormedResolvedFunction f
-
-def ResolvedFunction.eraseLocalNames (f : ResolvedFunction) : ResolvedFunction :=
-  { f with header := { f.header with params := f.header.params.map fun p => { p with name := "" } } }
-
 def ResolvedInst.normalizeLiterals : ResolvedInst → ResolvedInst
   | .bin (.bin op ty lhs rhs) => .bin (.bin op ty (lhs.normalize ty) (rhs.normalize ty))
   | .phi ty incoming => .phi ty (incoming.map fun (src, v) => (src, v.normalize ty))
@@ -347,126 +322,9 @@ def ResolvedTerminator.normalizeLiterals (retType : LLType) : ResolvedTerminator
 def ResolvedBlock.normalizeLiterals (retType : LLType) (b : ResolvedBlock) : ResolvedBlock :=
   ⟨b.insts.map ResolvedInst.normalizeLiterals, b.terminator.normalizeLiterals retType⟩
 
-def ResolvedFunction.normalizeLiterals (f : ResolvedFunction) : ResolvedFunction :=
-  { f with blocks := f.blocks.map (·.normalizeLiterals f.header.retType) }
-
-def ResolvedModule.normalizeLiterals (m : ResolvedModule) : ResolvedModule :=
-  ⟨m.funcs.map ResolvedFunction.normalizeLiterals⟩
-
-@[simp] theorem ResolvedInst.normalizeLiterals_idem (i : ResolvedInst) :
-    i.normalizeLiterals.normalizeLiterals = i.normalizeLiterals := by
-  cases i with
-  | bin b => cases b; simp only [ResolvedInst.normalizeLiterals, ResolvedValue.normalize_idem]
-  | phi => simp [ResolvedInst.normalizeLiterals, List.map_map, Function.comp_def]
-
 @[simp] theorem ResolvedTerminator.normalizeLiterals_idem (t : ResolvedTerminator) (ret : LLType) :
     (t.normalizeLiterals ret).normalizeLiterals ret = t.normalizeLiterals ret := by
   cases t <;> simp only [ResolvedTerminator.normalizeLiterals, ResolvedValue.normalize_idem]
-
-@[simp] theorem ResolvedBlock.normalizeLiterals_idem (b : ResolvedBlock) (ret : LLType) :
-    (b.normalizeLiterals ret).normalizeLiterals ret = b.normalizeLiterals ret := by
-  simp [ResolvedBlock.normalizeLiterals, List.map_map, Function.comp_def]
-
-@[simp] theorem ResolvedFunction.normalizeLiterals_idem (f : ResolvedFunction) :
-    f.normalizeLiterals.normalizeLiterals = f.normalizeLiterals := by
-  simp [ResolvedFunction.normalizeLiterals, Array.map_map, Function.comp_def]
-
-@[simp] theorem ResolvedModule.normalizeLiterals_idem (m : ResolvedModule) :
-    m.normalizeLiterals.normalizeLiterals = m.normalizeLiterals := by
-  simp [ResolvedModule.normalizeLiterals, List.map_map, Function.comp_def]
-
-theorem ResolvesValue.normalized (h : ResolvesValue values ty input output) : output.normalize ty = output := by
-  cases h with
-  | «local» => rfl
-  | intConst => exact ResolvedValue.normalize_idem _ _
-  | boolConst => rename_i b; cases b <;> decide
-
-theorem ResolvesInst.normalized (h : ResolvesInst labels values input output) :
-    output.normalizeLiterals = output := by
-  cases h with
-  | bin h => cases h with
-    | bin hl hr => simp only [ResolvedInst.normalizeLiterals, hl.normalized, hr.normalized]
-  | phi h =>
-    simp only [ResolvedInst.normalizeLiterals, ResolvedInst.phi.injEq, true_and]
-    apply List.map_eq_self_iff.mpr
-    intro edge he
-    obtain ⟨_, _, paired⟩ := h.mem_right he
-    exact Prod.ext rfl paired.2.normalized
-
-theorem ResolvesTerminator.normalized (h : ResolvesTerminator labels values retType input output) :
-    output.normalizeLiterals retType = output := by
-  cases h with
-  | ret _ hv => exact congrArg ResolvedTerminator.ret hv.normalized
-  | br => rfl
-  | condBr hv _ _ => exact congrArg (fun v => ResolvedTerminator.condBr v _ _) hv.normalized
-
-theorem ResolvesBlock.normalized (h : ResolvesBlock labels values ret input output) :
-    output.normalizeLiterals ret = output := by
-  have insts : output.insts.map ResolvedInst.normalizeLiterals = output.insts := by
-    apply List.map_eq_self_iff.mpr
-    intro inst hi
-    obtain ⟨_, _, paired⟩ := h.1.mem_right hi
-    exact paired.normalized
-  cases output
-  simp only [ResolvedBlock.normalizeLiterals, insts, h.2.normalized]
-
-theorem resolveFunction_normalized (h : resolveFunction input = some output) :
-    output.normalizeLiterals = output := by
-  have resolved := (resolveFunction_iff _ _).mp h
-  have blocks : output.blocks.map (·.normalizeLiterals output.header.retType) = output.blocks := by
-    apply Array.ext'
-    simp only [Array.toList_map]
-    apply List.map_eq_self_iff.mpr
-    intro b hb
-    obtain ⟨_, _, paired⟩ := resolved.2.2.mem_right hb
-    simpa only [resolved.2.1] using paired.normalized
-  cases output
-  exact congrArg (ResolvedFunction.mk _) blocks
-
-theorem resolveModule_normalized (h : resolveModule input = some output) :
-    output.normalizeLiterals = output := by
-  have functions : output.funcs.map ResolvedFunction.normalizeLiterals = output.funcs := by
-    apply List.map_eq_self_iff.mpr
-    intro f hf
-    obtain ⟨_, _, paired⟩ := ((resolveModule_iff _ _).mp h).mem_right hf
-    exact resolveFunction_normalized ((resolveFunction_iff _ _).mpr paired)
-  cases output
-  exact congrArg ResolvedModule.mk functions
-
-/-- Compare resolved functions up to their local parameter names. -/
-def EqModuloRenaming (f g : ResolvedFunction) : Prop :=
-  f.eraseLocalNames = g.eraseLocalNames
-
-def ResolvedInst.Equiv : ResolvedInst → ResolvedInst → Prop
-  | .phi ty xs, .phi ty' ys => ty = ty' ∧ xs.Perm ys
-  | i, j => i = j
-
-theorem ResolvedInst.Equiv.refl (i : ResolvedInst) : i.Equiv i := by
-  cases i <;> simp [ResolvedInst.Equiv]
-
-def ResolvedBlock.Equiv (b c : ResolvedBlock) : Prop :=
-  ResolvesList ResolvedInst.Equiv b.insts c.insts ∧ b.terminator = c.terminator
-
-def ResolvedFunction.Equiv (f g : ResolvedFunction) : Prop :=
-  f.eraseLocalNames.header = g.eraseLocalNames.header ∧
-    ResolvesList ResolvedBlock.Equiv f.blocks.toList g.blocks.toList
-
-theorem ResolvesList.refl {R : α → α → Prop} (h : ∀ a, R a a) (xs : List α) :
-    ResolvesList R xs xs := by
-  induction xs with
-  | nil => exact .nil
-  | cons a _ ih => exact .cons (h a) ih
-
-theorem EqModuloRenaming.equiv (h : EqModuloRenaming f g) : f.Equiv g := by
-  unfold EqModuloRenaming at h
-  change f.eraseLocalNames.header = g.eraseLocalNames.header ∧
-    ResolvesList ResolvedBlock.Equiv f.eraseLocalNames.blocks.toList g.eraseLocalNames.blocks.toList
-  rw [h]
-  exact ⟨rfl, ResolvesList.refl (fun b => ⟨ResolvesList.refl ResolvedInst.Equiv.refl b.insts, rfl⟩) _⟩
-
-/-- Compare modules up to local names and phi input order, with exact literal values. -/
-def ResolvedModule.Equiv (m m' : ResolvedModule) : Prop :=
-  ResolvesList ResolvedFunction.Equiv m.funcs m'.funcs
 
 def ValueId.sourceName : ValueId → String
   | .param i => "arg" ++ toString i
@@ -690,30 +548,13 @@ theorem unresolve_resolves_blocks (f : ResolvedFunction) (hf : ValidResolvedFunc
     exact .cons ⟨unresolve_resolves_insts f b.insts i hb.1, unresolve_resolves_terminator f _ hb.2⟩
       (ih (fun x hx => h x (by simp [hx])) _ _)
 
-theorem resolveFunction_round_trip (f : ResolvedFunction) : ValidResolvedFunction f →
-    ∃ g, resolveFunction (unresolveFunction f) = some g ∧ EqModuloRenaming g f.normalizeLiterals := by
-  intro hf
-  let g : ResolvedFunction := ⟨(unresolveFunction f).header,
-    f.blocks.map (·.normalizeLiterals f.header.retType)⟩
-  refine ⟨g, (resolveFunction_iff _ _).mpr ⟨unresolve_names_nodup f, rfl, ?_⟩, ?_⟩
-  · simpa [g, unresolveFunction] using unresolve_resolves_blocks f hf f.blocks.toList (fun _ h => h) 0 0
-  · simp [g, EqModuloRenaming, ResolvedFunction.normalizeLiterals, ResolvedFunction.eraseLocalNames,
-      unresolveFunction, List.mapIdx_eq_zipIdx_map, List.map_map, Function.comp_def]
-    simpa only [List.map_map, Function.comp_def] using
-      congrArg (List.map fun p : Param => { p with name := "" })
-        (List.zipIdx_map_fst 0 f.header.params)
-
-theorem resolve_round_trip (m : ResolvedModule) : ValidResolvedModule m →
-    ∃ m', resolveModule (unresolveModule m) = some m' ∧ m'.Equiv m.normalizeLiterals := by
-  obtain ⟨fs⟩ := m
-  simp only [ValidResolvedModule, unresolveModule, resolveModule_iff, ResolvesModule,
-    ResolvedModule.Equiv, ResolvedModule.normalizeLiterals]
-  induction fs with
-  | nil => exact fun _ => ⟨⟨[]⟩, .nil, .nil⟩
-  | cons f fs ih =>
-    intro h
-    obtain ⟨g, hg, he⟩ := resolveFunction_round_trip f (h f (by simp)).1
-    obtain ⟨m', hr, hm⟩ := ih (fun x hx => h x (by simp [hx]))
-    exact ⟨⟨g :: m'.funcs⟩, .cons ((resolveFunction_iff _ _).mp hg) hr, .cons he.equiv hm⟩
+/-- Unresolution regenerates parameter names and preserves incoming-list order.
+Resolution normalizes literals and otherwise recovers those exact fields. -/
+theorem resolveFunction_round_trip (f : ResolvedFunction) (hf : ValidResolvedFunction f) :
+    resolveFunction (unresolveFunction f) = some
+      ⟨(unresolveFunction f).header, f.blocks.map (·.normalizeLiterals f.header.retType)⟩ := by
+  apply (resolveFunction_iff _ _).mpr
+  refine ⟨unresolve_names_nodup f, rfl, ?_⟩
+  simpa [unresolveFunction] using unresolve_resolves_blocks f hf f.blocks.toList (fun _ h => h) 0 0
 
 end Veir.NameResolutionSketch

@@ -37,5 +37,5 @@ import UnitTest.SkeletonBuilder
 import UnitTest.LLVM.Diagnostics
 import UnitTest.LLVM.Structure
 import UnitTest.LLVM.CanonicalSource
-import UnitTest.LLVM.Equivalence
+import UnitTest.LLVM.CanonicalOrder
 import UnitTest.LLVM.Readback

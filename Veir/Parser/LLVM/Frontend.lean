@@ -10,7 +10,7 @@ def validateAndExpand (m : ResolvedModule) : Except Diagnostic Op :=
   (validate m).map expand
 
 theorem validateAndExpand_accepts :
-    (∃ tree, validateAndExpand m = .ok tree) ↔ ModuleDomain m.normalizeLiterals := by
+    (∃ tree, validateAndExpand m = .ok tree) ↔ ModuleDomain m.canonicalize := by
   rw [← validate_accepts]
   cases h : validate m <;> simp [validateAndExpand, h, Except.map]
 

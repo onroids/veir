@@ -8,9 +8,15 @@ attribute [local simp] ok_bind map_ok pure_eq_ok
 theorem reverseFunction_represents {ctx : WfIRContext OpCode} {p : Placement} {whole : Op}
     (hr : p.Realizes ctx whole) (he : whole.at pre = some (rebase pre (function f)))
     (hd : FunctionDomain f) :
-    ∃ result, reverseFunction ctx.raw (p.operation pre) = .ok result ∧ result.Equiv f.normalizeLiterals := by
+    reverseFunction ctx.raw (p.operation pre) = .ok f.canonicalize := by
   obtain ⟨decoded, decodeRead, decodeLength, decodeAgree⟩ := decoded_blocks hr he hd
   obtain ⟨blocks, blocksRead, blocksLength, blocksAgree⟩ := rebuilt_blocks hr he hd decodeLength decodeAgree
+  have blockRows : ResolvesList (fun source rebuilt => rebuilt = source.canonicalize f.header.retType)
+      f.blocks.toList blocks :=
+    ResolvesList.of_getElem? (by simp [blocksLength]) fun i source rebuilt hs hb =>
+      blocksAgree i rebuilt source hb (by simpa using hs)
+  have blockArray : blocks.toArray = f.blocks.map (·.canonicalize f.header.retType) := by
+    rw [blockRows.eq_map, ← Array.toList_map, Array.toArray_toList]
   obtain ⟨entry, entryAt, _⟩ := hd.entry
   have entryTypes := (function_block_observation hr he entryAt).arguments
   have first : (functionBlocks p pre f)[0]? = some (p.block (bodyBlock pre 0)) := by
@@ -39,37 +45,30 @@ theorem reverseFunction_represents {ctx : WfIRContext OpCode} {p : Placement} {w
     Array.toList_map, List.toList_toArray, mapM_reverseIntType, regionRead,
     entryCheck, beq_self_eq_true, ite_true, ok_bind, bind_pure_comp, bodyRead, decodeRead, blocksRead]
   simp only [Functor.map, Except.map]
-  refine ⟨_, rfl, ?_, ?_⟩
-  · simp only [ResolvedFunction.normalizeLiterals, ResolvedFunction.eraseLocalNames]
-    rw [params_erase]
-  · simp only [ResolvedFunction.normalizeLiterals, Array.toList_map]
-    refine ResolvesList.of_getElem? (by simp [blocksLength]) fun i x y hx hy => ?_
-    obtain ⟨source, hs, rfl⟩ := Option.map_eq_some_iff.mp (List.getElem?_map ▸ hy)
-    exact blocksAgree i x source hx (by simpa using hs)
+  rw [blockArray, params_canonical]
+  rfl
 
-/-- The unchanged decoder recovers canonical source modulo local names and phi
-input order. It is independent of allocation and root ownership. -/
+/-- The unchanged decoder recovers validated source exactly, independently of
+allocation and root ownership. -/
 theorem reverseModule_represents (m : ValidatedModule) (h : Represents ctx root (expand m)) :
-    ∃ result, reverseModule ctx root = .ok result ∧ result.Equiv m.val := by
+    reverseModule ctx root = .ok m.val := by
   obtain ⟨_, p, rootEq, realizes⟩ := h
   rw [← rootEq, reverseModule_representation realizes]
   obtain ⟨functions, read, agree⟩ := ResolvesList.mapM_ok (xs := m.val.funcs.zipIdx)
     (g := fun row => reverseFunction ctx.raw (p.operation [⟨0, 0, row.2⟩]))
-    (P := fun row result => result.Equiv row.1.normalizeLiterals) fun (f, i) hf => by
+    (P := fun row result => result = row.1.canonicalize) fun (f, i) hf => by
       have sourceAt := List.mk_mem_zipIdx_iff_getElem?.mp hf
-      apply reverseFunction_represents realizes
-      · simp [expand, moduleOp, Skeleton.Operation.at, Skeleton.Operation.regions, sourceAt]
-      · exact m.property.functions f (List.fst_mem_of_mem_zipIdx hf)
+      refine ⟨f.canonicalize, reverseFunction_represents realizes ?_
+        (m.property.functions f (List.fst_mem_of_mem_zipIdx hf)), rfl⟩
+      simp [expand, moduleOp, Skeleton.Operation.at, Skeleton.Operation.regions, sourceAt]
   have positions := zipIdx_positions m.val.funcs (fun i => p.operation [⟨0, 0, i⟩])
   have readers : ((List.range m.val.funcs.length).map (fun i => p.operation [⟨0, 0, i⟩])).mapM
       (reverseFunction ctx.raw) = .ok functions := by
     rw [← positions, List.mapM_map]
     exact read
-  refine ⟨⟨functions⟩, ?_, ?_⟩
-  · simp [List.length_map, List.length_zipIdx, readers]
-  · have canonical : ResolvedModule.Equiv ⟨functions⟩ m.val.normalizeLiterals :=
-      ResolvesList.map_right_iff.mpr (ResolvesList.of_zipIdx agree).flip
-    simpa only [m.property.canonical] using canonical
+  have same : ResolvedModule.mk functions = m.val :=
+    (congrArg ResolvedModule.mk (ResolvesList.of_zipIdx agree).eq_map).trans m.property.canonical
+  simp [List.length_map, List.length_zipIdx, readers, same]
 
 #print axioms reverseFunction_represents
 #print axioms reverseModule_represents

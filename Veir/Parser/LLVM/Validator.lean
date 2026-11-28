@@ -195,28 +195,28 @@ theorem checkModule_ok : checkModule m = .ok () ↔ ∀ f ∈ m.funcs, FunctionD
   simp only [checkModule, forM_except_ok, checkFunction_ok]
   rw [forall_zipIdx]
 
-/-- Canonicalize literals before validating, including repeated phi inputs.
+/-- Canonicalize literals, phi incoming order and parameter names before validating.
 The returned source carries its normal form and independent structural domain. -/
 def validate (m : ResolvedModule) : Except Diagnostic {m // ModuleDomain m} :=
-  match h : checkModule m.normalizeLiterals with
+  match h : checkModule m.canonicalize with
   | .error d => .error d
-  | .ok () => .ok ⟨m.normalizeLiterals, ⟨m.normalizeLiterals_idem, checkModule_ok.mp h⟩⟩
+  | .ok () => .ok ⟨m.canonicalize, ⟨m.canonicalize_idem, checkModule_ok.mp h⟩⟩
 
-theorem validate_accepts : (∃ valid, validate m = .ok valid) ↔ ModuleDomain m.normalizeLiterals := by
-  have domain : ModuleDomain m.normalizeLiterals ↔ checkModule m.normalizeLiterals = .ok () :=
+theorem validate_accepts : (∃ valid, validate m = .ok valid) ↔ ModuleDomain m.canonicalize := by
+  have domain : ModuleDomain m.canonicalize ↔ checkModule m.canonicalize = .ok () :=
     ⟨fun h => checkModule_ok.mpr h.functions,
-      fun h => ⟨m.normalizeLiterals_idem, checkModule_ok.mp h⟩⟩
+      fun h => ⟨m.canonicalize_idem, checkModule_ok.mp h⟩⟩
   rw [domain]
   unfold validate
   split <;> simp_all
 
-theorem validate_preserves (h : validate m = .ok valid) : valid.val = m.normalizeLiterals := by
+theorem validate_preserves (h : validate m = .ok valid) : valid.val = m.canonicalize := by
   unfold validate at h
   split at h
   · contradiction
   · cases h; rfl
 
-theorem validate_rejects (h : validate m = .error d) : ¬ ModuleDomain m.normalizeLiterals := by
+theorem validate_rejects (h : validate m = .error d) : ¬ ModuleDomain m.canonicalize := by
   intro hm
   obtain ⟨valid, hv⟩ := validate_accepts.mpr hm
   rw [h] at hv

@@ -25,12 +25,12 @@ The main boundaries are:
 
 | Boundary | What a reviewer checks | Established contract |
 | --- | --- | --- |
-| [Source domain](Source/Domain.lean) | Canonical literals and supported references, control flow, phi placement and types | Named `canonical` and `functions` clauses independent of validator execution and graph allocation |
-| [Validator](Validator.lean) | Canonicalization, check order and located diagnostics | `validate m` succeeds exactly when `m.normalizeLiterals` satisfies the domain; its result contains that canonical source |
+| [Source domain](Source/Domain.lean) | Canonical source and supported references, control flow, phi placement and types | Named `canonical` and `functions` clauses independent of validator execution and graph allocation |
+| [Validator](Validator.lean) | Canonicalization, check order and located diagnostics | `validate m` succeeds exactly when `m.canonicalize` satisfies the domain; its result contains that canonical source |
 | [Expansion](Expansion.lean) | LLVM-to-VeIR translation | [Every emitted reference has a definition](Closure.lean) |
 | [Skeleton interpretation](../../IR/Skeleton/Schema.lean) | Ordered containment, operation data and reference targets | `Represents` describes the graph through an injective placement |
 | [Generic builder](../../IR/Skeleton/Build.lean) | Arena records, ownership and use chains | Every closed skeleton builds a `WfIRContext` satisfying `Represents` |
-| [Decoder](Readback/Runtime.lean) | Source IDs, constants, instructions and reconstructed phis | [Every represented module decodes to equivalent source](Readback.lean) |
+| [Decoder](Readback/Runtime.lean) | Source IDs, constants, instructions and reconstructed phis | [Every represented module decodes to its exact validated source](Readback.lean) |
 | [Text composition](RoundTrip.lean) | Printability and normalization at the source boundary | Printing and reparsing preserves the rooted graph up to isomorphism |
 
 The skeleton is a tree of operations, regions and blocks. SSA operands and branch
@@ -47,7 +47,7 @@ Three theorem statements connect the stages:
 - [`parseAndLower_correct`](Importer.lean): a graph satisfies `ParsesModule`
   exactly when importing succeeds and returns a rooted-isomorphic graph.
 - [`reverseModule_represents`](Readback.lean): decoding any represented,
-  validated source succeeds and recovers an equivalent source module. This
+  validated source succeeds and recovers that exact source module. This
   includes embedded roots and does not depend on the builder's allocation IDs.
 - [`parseAndLower_printLLVM_round_trip`](RoundTrip.lean): for a `PrintableModule`,
   printing and importing succeeds and preserves its rooted graph.
@@ -55,18 +55,23 @@ Three theorem statements connect the stages:
 `PrintableModule` requires the supported source/graph representation and printable
 global function names. Internal well-formed links alone are insufficient: the
 operation kinds and bodies must also belong to the supported fragment. Local
-names are regenerated. Source equivalence permits local renaming and permutation
-of phi inputs; literal values must agree exactly. Resolution and validation use
+names are regenerated. [Canonicalization](Source/Canonical.lean) at validation
+sorts phi incoming lists by predecessor ID, preserves duplicate edges, and names
+parameters `arg0`, `arg1`, and so on. Function names, types, block order and
+instruction order are retained. Resolution itself preserves the declared
+parameter names and incoming-list order. Resolution and validation use
 `IntegerAttr.normalizeValue`, matching the decoder's stored values: signless `i1`
 uses `0` or `1`, other signless widths use signed values, and width zero uses `0`.
-[Source equivalence and domain transport](Source/Equivalence.lean) and
-[expansion equivalence](Equivalence.lean) use this canonical representation.
+The decoder's existing predecessor enumeration and generated names recover this
+normal form exactly. Resolution of the regenerated canonical source is exact too;
+the graph round trip still concludes rooted isomorphism, since allocation IDs
+may differ. No arbitrary-input text round trip is asserted.
 
 The raw `ResolvedModule` API also canonicalizes **before** checking phi agreement.
 Repeated incoming values `0` and `256` at `i8`, or `-1` and `1` at `i1`, therefore
 agree and are accepted when the other clauses hold. At those widths, values `0`
 and `1` still disagree. This deliberately changes the earlier raw API to match text resolution.
-`validate_preserves` states that the returned value equals `m.normalizeLiterals`,
+`validate_preserves` states that the returned value equals `m.canonicalize`,
 not that it equals an arbitrary raw input `m`.
 
 For semantic review, read `Lexes` in [LLVMLexer.lean](../LLVMLexer.lean),

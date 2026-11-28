@@ -8,25 +8,6 @@ namespace Veir.LLVMReadback.Examples
 open LLVMParserProp NameResolutionSketch LLVMSource LLVMFrontend Skeleton
 open LLVMFrontend.Fixtures
 
-private def decideResolves (R : α → β → Prop) [DecidableRel R] :
-    (xs : List α) → (ys : List β) → Decidable (ResolvesList R xs ys)
-  | [], ys => decidable_of_iff (ys = []) ResolvesList.nil_left_iff.symm
-  | _ :: _, [] => .isFalse (fun h => by cases h)
-  | x :: xs, y :: ys =>
-    let _ := decideResolves R xs ys
-    decidable_of_iff (R x y ∧ ResolvesList R xs ys) ResolvesList.cons_iff.symm
-
-private instance [DecidableRel R] : Decidable (ResolvesList R xs ys) := decideResolves R xs ys
-private instance : DecidableRel ResolvedInst.Equiv := fun i j => by
-  cases i <;> cases j <;> simp only [ResolvedInst.Equiv] <;> infer_instance
-private instance : DecidableRel ResolvedBlock.Equiv := fun b c =>
-  inferInstanceAs (Decidable (ResolvesList ResolvedInst.Equiv b.insts c.insts ∧ b.terminator = c.terminator))
-private instance : DecidableRel ResolvedFunction.Equiv := fun f g => by
-  unfold ResolvedFunction.Equiv
-  infer_instance
-private instance : DecidableRel ResolvedModule.Equiv := fun m n =>
-  inferInstanceAs (Decidable (ResolvesList ResolvedFunction.Equiv m.funcs n.funcs))
-
 def booleanSource : ResolvedFunction :=
   ⟨⟨.int 1, "boolean", []⟩, #[⟨[.bin (.bin .or (.int 1) (.intConst (-1)) (.intConst 3))],
     .ret (.intConst (-1))⟩]⟩
@@ -61,7 +42,7 @@ def cases : List (String × ResolvedModule) := [
   ("duplicate functions and nonzero prefixes", ⟨[identitySource, loopSource, identitySource, duplicateSource]⟩)]
 
 theorem selected_builder_readback (m : ValidatedModule) :
-    ∃ result, reverseModule (lowerValidated m).1 (lowerValidated m).2 = .ok result ∧ result.Equiv m.val :=
+    reverseModule (lowerValidated m).1 (lowerValidated m).2 = .ok m.val :=
   reverseModule_represents m (lowerValidated_represents m)
 
 theorem i1_stored_one : (IntegerAttr.ofInt (-1) (.signless 1)).value = 1 := by decide
@@ -72,7 +53,7 @@ def run : IO Unit := do
     let .ok valid := validate source | throw (IO.userError (name ++ ": unexpectedly rejected"))
     let (ctx, root) := lowerValidated valid
     let .ok output := reverseModule ctx root | throw (IO.userError (name ++ ": decoder failed"))
-    unless decide (output.Equiv valid.val) do throw (IO.userError (name ++ ": canonical source equivalence failed"))
+    unless output == valid.val do throw (IO.userError (name ++ ": exact source readback failed"))
     if name == "i1" then
       let expected : ResolvedModule := ⟨[⟨booleanSource.header, #[⟨[
         .bin (.bin .or (.int 1) (.intConst 1) (.intConst 1))], .ret (.intConst 1)⟩]⟩]⟩

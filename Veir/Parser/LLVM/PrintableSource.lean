@@ -1,9 +1,9 @@
-import Veir.Parser.LLVM.Source.Equivalence
+import Veir.Parser.NameResolutionSketch
 
 /-! Printing regenerated local names needs only printable global names and
 nonempty function bodies. It does not require typing or reference validity. -/
 namespace Veir.PrintableSource
-open LLVMParserProp NameResolutionSketch LLVMSource.Equivalence
+open LLVMParserProp NameResolutionSketch
 
 theorem digits_nameChars (h : digitsNum cs n) : ∀ c ∈ cs, nameChar c := by
   have digit {c n} (h : digitNum c n) : nameChar c := by cases h <;> decide
@@ -149,23 +149,5 @@ theorem unresolve_parse_print (m : ResolvedModule)
 /-- The only names kept by unresolution are global function names. -/
 def PrintableNames (m : ResolvedModule) : Prop :=
   ∀ f ∈ m.funcs, bareName f.header.name
-
-theorem printableNames_of_equiv (h : m.Equiv n) (hn : PrintableNames n) : PrintableNames m := by
-  intro f hf
-  obtain ⟨g, hg, he⟩ := ResolvesList.mem_left h hf
-  rw [function_name_eq he]
-  exact hn g hg
-
-theorem resolve_round_trip_of_refs (m : ResolvedModule)
-    (hv : ∀ f ∈ m.funcs, ValidResolvedFunction f) :
-    ∃ m', resolveModule (unresolveModule m) = some m' ∧ m'.Equiv m.normalizeLiterals := by
-  obtain ⟨fs⟩ := m
-  simp only [unresolveModule, resolveModule_iff, ResolvesModule, ResolvedModule.Equiv, ResolvedModule.normalizeLiterals]
-  induction fs with
-  | nil => exact ⟨⟨[]⟩, .nil, .nil⟩
-  | cons f fs ih =>
-    obtain ⟨g, hg, he⟩ := resolveFunction_round_trip f (hv f (by simp))
-    obtain ⟨m', hr, hm⟩ := ih (fun x hx => hv x (by simp [hx]))
-    exact ⟨⟨g :: m'.funcs⟩, .cons ((resolveFunction_iff _ _).mp hg) hr, .cons he.equiv hm⟩
 
 end Veir.PrintableSource
