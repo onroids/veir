@@ -8,7 +8,7 @@ LLVM text
     │ lex, parse, resolve local names to definition and block IDs
     ▼
 resolved source
-    │ validate the supported source domain
+    │ canonicalize literals and validate the supported source domain
     ▼
 validated source
     │ expand operations, nesting and references
@@ -25,8 +25,8 @@ The main boundaries are:
 
 | Boundary | What a reviewer checks | Established contract |
 | --- | --- | --- |
-| [Source domain](Source/Domain.lean) | Supported references, control flow, phi placement and types | Clauses independent of validator execution and graph allocation |
-| [Validator](Validator.lean) | Check order and located diagnostics | Success exactly for that domain; source is preserved |
+| [Source domain](Source/Domain.lean) | Canonical literals and supported references, control flow, phi placement and types | Named `canonical` and `functions` clauses independent of validator execution and graph allocation |
+| [Validator](Validator.lean) | Canonicalization, check order and located diagnostics | `validate m` succeeds exactly when `m.normalizeLiterals` satisfies the domain; its result contains that canonical source |
 | [Expansion](Expansion.lean) | LLVM-to-VeIR translation | [Every emitted reference has a definition](Closure.lean) |
 | [Skeleton interpretation](../../IR/Skeleton/Schema.lean) | Ordered containment, operation data and reference targets | `Represents` describes the graph through an injective placement |
 | [Generic builder](../../IR/Skeleton/Build.lean) | Arena records, ownership and use chains | Every closed skeleton builds a `WfIRContext` satisfying `Represents` |
@@ -55,13 +55,19 @@ Three theorem statements connect the stages:
 `PrintableModule` requires the supported source/graph representation and printable
 global function names. Internal well-formed links alone are insufficient: the
 operation kinds and bodies must also belong to the supported fragment. Local
-names are regenerated. Source equivalence permits local renaming, equal integer
-bit patterns and permutation of phi inputs. The decoder preserves its existing
-spelling convention, including unsigned `1` for a one-bit constant. Resolver
-normalization makes the printed phi inputs suitable for the exact validator.
-[Source equivalence](Source/Equivalence.lean), [domain transport](Source/NormalizedPhi.lean)
-and [expansion equivalence](Equivalence.lean) share this reasoning. Raw source
-acceptance is not invariant under arbitrary literal spelling changes.
+names are regenerated. Source equivalence permits local renaming and permutation
+of phi inputs; literal values must agree exactly. Resolution and validation use
+`IntegerAttr.normalizeValue`, matching the decoder's stored values: signless `i1`
+uses `0` or `1`, other signless widths use signed values, and width zero uses `0`.
+[Source equivalence and domain transport](Source/Equivalence.lean) and
+[expansion equivalence](Equivalence.lean) use this canonical representation.
+
+The raw `ResolvedModule` API also canonicalizes **before** checking phi agreement.
+Repeated incoming values `0` and `256` at `i8`, or `-1` and `1` at `i1`, therefore
+agree and are accepted when the other clauses hold. At those widths, values `0`
+and `1` still disagree. This deliberately changes the earlier raw API to match text resolution.
+`validate_preserves` states that the returned value equals `m.normalizeLiterals`,
+not that it equals an arbitrary raw input `m`.
 
 For semantic review, read `Lexes` in [LLVMLexer.lean](../LLVMLexer.lean),
 `Module.Spells` in [LLVMAST.lean](../LLVMAST.lean), `ResolvesModule` in
@@ -75,14 +81,16 @@ model. Review of the model and comparison with LLVM remain separate checks.
 The current fragment has integer parameters and returns, `and`, `or`, `xor`,
 phi nodes, and unconditional/conditional branches. Its source domain checks phi
 and condition types but leaves binary/return type equality, dominance, positive
-integer widths and unique function names unrestricted. These limits preserve
-the existing lowerer's acceptance policy and are visible in `FunctionDomain`.
+integer widths and unique function names unrestricted. These structural policies
+remain visible in `FunctionDomain`; normalization introduces no additional guards.
 
 Run `lake build Veir UnitTest` to check the library and included diagnostics,
 structural, normalization and decoder fixtures. The decoder fixtures exercise
 16 concrete builder outputs, including loops, forward references, repeated
 edges/functions, zero-width integers and phi input permutations. They also check
-print/import/print stability. The earlier migration comparison covered 38 inputs;
+print/import/print stability. Canonical-source fixtures compare raw and textual
+wrapping phis, actual disagreement, width zero and boolean spellings. The earlier
+migration comparison covered 38 inputs;
 all agreed on acceptance, and all 36 accepted cases agreed on rooted structure
 and printed text. It shares this parser/resolver and is not an LLVM oracle.
 

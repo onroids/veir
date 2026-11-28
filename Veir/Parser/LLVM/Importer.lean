@@ -12,19 +12,21 @@ def Encodes (ctx : WfIRContext OpCode) (root : OperationPtr) (m : ResolvedModule
   ∃ h : ModuleDomain m, Represents ctx root (expand ⟨m, h⟩)
 
 theorem lowerResolved_correct :
-    Encodes ctx root m ↔
+    Encodes ctx root m.normalizeLiterals ↔
       ∃ ctx' root', lowerResolved m = .ok (ctx', root') ∧ RootedIso ctx root ctx' root' := by
   constructor
   · rintro ⟨domain, represented⟩
     obtain ⟨valid, hv⟩ := validate_accepts.mpr domain
-    have he : valid = ⟨m, domain⟩ := Subtype.ext (validate_preserves hv)
+    have he : valid = ⟨m.normalizeLiterals, domain⟩ := Subtype.ext (validate_preserves hv)
     subst valid
-    refine ⟨(lowerValidated ⟨m, domain⟩).1, (lowerValidated ⟨m, domain⟩).2, ?_,
+    refine ⟨(lowerValidated ⟨m.normalizeLiterals, domain⟩).1, (lowerValidated ⟨m.normalizeLiterals, domain⟩).2, ?_,
       Uniqueness.represents_unique represented (lowerValidated_represents _)⟩
     simp [lowerResolved, hv, Except.map]
   · rintro ⟨ctx', root', run, iso⟩
-    obtain ⟨valid, rfl, represented⟩ := lowerResolved_sound run
-    exact ⟨valid.property, Transport.represents_transport iso.symm represented⟩
+    obtain ⟨valid, source, represented⟩ := lowerResolved_sound run
+    have encoded : Encodes ctx root valid.val :=
+      ⟨valid.property, Transport.represents_transport iso.symm represented⟩
+    simpa only [source] using encoded
 
 /-- Lex, parse, resolve names, then validate, expand and construct the graph. -/
 def parseAndLower (src : String) : Except String (WfIRContext OpCode × OperationPtr) := do
@@ -56,11 +58,14 @@ theorem parseAndLower_correct :
       ∃ ctx' root', parseAndLower src = .ok (ctx', root') ∧ RootedIso ctx root ctx' root' := by
   constructor
   · rintro ⟨ast, m, parsed, resolved, encoded⟩
-    obtain ⟨ctx', root', run, iso⟩ := lowerResolved_correct.mp encoded
+    have canonical := resolveModule_normalized ((resolveModule_iff _ _).mpr resolved)
+    obtain ⟨ctx', root', run, iso⟩ := (lowerResolved_correct (m := m)).mp (by simpa only [canonical] using encoded)
     exact ⟨ctx', root', parseAndLower_eq_ok_iff.mpr ⟨ast, m, parsed, resolved, run⟩, iso⟩
   · rintro ⟨ctx', root', run, iso⟩
     obtain ⟨ast, m, parsed, resolved, lowered⟩ := parseAndLower_eq_ok_iff.mp run
-    exact ⟨ast, m, parsed, resolved, lowerResolved_correct.mpr ⟨ctx', root', lowered, iso⟩⟩
+    have canonical := resolveModule_normalized ((resolveModule_iff _ _).mpr resolved)
+    exact ⟨ast, m, parsed, resolved, by
+      simpa only [canonical] using lowerResolved_correct.mpr ⟨ctx', root', lowered, iso⟩⟩
 
 
 end Veir.LLVMParser

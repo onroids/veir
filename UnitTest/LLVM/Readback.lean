@@ -64,15 +64,15 @@ theorem selected_builder_readback (m : ValidatedModule) :
     ∃ result, reverseModule (lowerValidated m).1 (lowerValidated m).2 = .ok result ∧ result.Equiv m.val :=
   reverseModule_represents m (lowerValidated_represents m)
 
-theorem i1_stored_one : storedValue (.int 1) (.intConst (-1)) = .intConst 1 := by decide
-theorem i1_normalized_minus_one : (storedValue (.int 1) (.intConst (-1))).normalize (.int 1) = .intConst (-1) := by decide
+theorem i1_stored_one : (IntegerAttr.ofInt (-1) (.signless 1)).value = 1 := by decide
+theorem i1_canonical_one : (ResolvedValue.intConst (-1)).normalize (.int 1) = .intConst 1 := by decide
 
 def run : IO Unit := do
   for (name, source) in cases do
     let .ok valid := validate source | throw (IO.userError (name ++ ": unexpectedly rejected"))
     let (ctx, root) := lowerValidated valid
     let .ok output := reverseModule ctx root | throw (IO.userError (name ++ ": decoder failed"))
-    unless decide (output.Equiv source) do throw (IO.userError (name ++ ": source equivalence failed"))
+    unless decide (output.Equiv valid.val) do throw (IO.userError (name ++ ": canonical source equivalence failed"))
     if name == "i1" then
       let expected : ResolvedModule := ⟨[⟨booleanSource.header, #[⟨[
         .bin (.bin .or (.int 1) (.intConst 1) (.intConst 1))], .ret (.intConst 1)⟩]⟩]⟩
@@ -91,5 +91,5 @@ def run : IO Unit := do
 #eval run
 #print axioms selected_builder_readback
 #print axioms i1_stored_one
-#print axioms i1_normalized_minus_one
+#print axioms i1_canonical_one
 end Veir.LLVMReadback.Examples

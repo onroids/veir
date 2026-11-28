@@ -21,7 +21,11 @@ structure FunctionDomain (f : ResolvedFunction) : Prop where
   phiTypes : PhiTyped f
   conditionTypes : CondTyped f
 
-def ModuleDomain (m : ResolvedModule) : Prop := ∀ f ∈ m.funcs, FunctionDomain f
+/-- Validated modules have canonical literals and satisfy the structural source
+clauses. Raw callers are normalized before these clauses are checked. -/
+structure ModuleDomain (m : ResolvedModule) : Prop where
+  canonical : m.normalizeLiterals = m
+  functions : ∀ f ∈ m.funcs, FunctionDomain f
 
 theorem FunctionDomain.checkBlocks (h : FunctionDomain f) : checkBlocks f = .ok () :=
   checkBlocks_accepts_iff.mpr ⟨h.entry, h.successors, h.phis⟩
@@ -48,8 +52,8 @@ instance decidableFunctionDomain (f : ResolvedFunction) : Decidable (FunctionDom
   decidable_of_iff (FiniteChecks f) functionDomain_iff.symm
 
 instance decidableModuleDomain (m : ResolvedModule) : Decidable (ModuleDomain m) := by
-  unfold ModuleDomain
-  infer_instance
+  exact decidable_of_iff (m.normalizeLiterals = m ∧ ∀ f ∈ m.funcs, FunctionDomain f)
+    ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.canonical, h.functions⟩⟩
 
 abbrev ValidatedModule := {m : ResolvedModule // ModuleDomain m}
 

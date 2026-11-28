@@ -2,12 +2,11 @@ import Veir.Parser.LLVM.Importer
 import Veir.Parser.LLVM.Printer
 import Veir.Parser.LLVM.Readback
 import Veir.Parser.LLVM.Equivalence
-import Veir.Parser.LLVM.Source.NormalizedPhi
 import Veir.Parser.LLVM.PrintableSource
 
 /-! Graph round trips compose readback, source printing, name resolution and
-expansion. Literal spellings and phi-input order may change; the rooted graph
-is preserved up to isomorphism. -/
+expansion. Local names and phi-input order may change; literal values are canonical
+and the rooted graph is preserved up to isomorphism. -/
 namespace Veir.LLVMParser
 open LLVMParserProp NameResolutionSketch LLVMSource LLVMFrontend Skeleton PrintableSource
 
@@ -18,18 +17,6 @@ Local names are regenerated and need no additional hypothesis. -/
 def PrintableModule (ctx : WfIRContext OpCode) (root : OperationPtr) : Prop :=
   ∃ m : ValidatedModule, Represents ctx root (expand m) ∧ PrintableNames m.val
 
-private theorem reverse_source_facts (m : ValidatedModule) {r : ResolvedModule}
-    (he : r.Equiv m.val) (hn : PrintableNames m.val) :
-    PrintableNames r ∧ ∀ f ∈ r.funcs, ValidResolvedFunction f ∧ 0 < f.blocks.size := by
-  refine ⟨printableNames_of_equiv he hn, ?_⟩
-  intro f hf
-  obtain ⟨g, hg, hfg⟩ := ResolvesList.mem_left he hf
-  have domain := m.property g hg
-  refine ⟨LLVMSource.Equivalence.function_valid hfg domain.references, ?_⟩
-  rw [LLVMSource.Equivalence.function_size hfg]
-  obtain ⟨entry, hentry, _⟩ := domain.entry
-  exact (Array.getElem?_eq_some_iff.mp hentry).1
-
 /-- Printing a represented module produces text that parses and resolves to
 an equivalent source, without referring to the graph construction algorithm. -/
 theorem print_resolve (m : ValidatedModule) (h : Represents ctx root (expand m))
@@ -38,22 +25,26 @@ theorem print_resolve (m : ValidatedModule) (h : Represents ctx root (expand m))
       printLLVM ctx root = .ok ast.print ∧ parse ast.print = .ok ast ∧
       resolveModule ast = some g ∧ g.Equiv m.val := by
   obtain ⟨r, hr, he⟩ := LLVMReadback.reverseModule_represents m h
-  obtain ⟨names, facts⟩ := reverse_source_facts m he hn
-  obtain ⟨g, hg, hge⟩ := resolve_round_trip_of_refs r (fun f hf => (facts f hf).1)
+  have domain := LLVMSource.Equivalence.moduleDomain_transport m.property he
+  have nonempty : ∀ f ∈ r.funcs, 0 < f.blocks.size := by
+    intro f hf
+    obtain ⟨entry, hentry, _⟩ := (domain.functions f hf).entry
+    exact (Array.getElem?_eq_some_iff.mp hentry).1
+  obtain ⟨g, hg, hge⟩ := resolve_round_trip_of_refs r (fun f hf => (domain.functions f hf).references)
   exact ⟨unresolveModule r, g, by simp [printLLVM, hr, Except.map],
-    unresolve_parse_print r names (fun f hf => (facts f hf).2),
-    hg, LLVMSource.Equivalence.moduleEquiv_trans hge he⟩
+    unresolve_parse_print r (printableNames_of_equiv he hn) nonempty,
+    hg, LLVMSource.Equivalence.moduleEquiv_trans (by simpa only [domain.canonical] using hge) he⟩
 
-/-- Printing and reparsing preserves the represented rooted graph. The resolver
-normalizes phi inputs, so the exact source validator accepts the printed result. -/
+/-- Printing and reparsing preserves the represented rooted graph. Canonical
+literals make the decoded and re-resolved source agree exactly up to names and phis. -/
 theorem parseAndLower_printLLVM_round_trip (h : PrintableModule ctx root) :
     ∃ ctx' root', (printLLVM ctx root >>= parseAndLower) = .ok (ctx', root') ∧
       RootedIso ctx root ctx' root' := by
   obtain ⟨m, represented, names⟩ := h
   obtain ⟨ast, g, hp, ht, hr, he⟩ := print_resolve m represented names
-  obtain ⟨v, hv⟩ := (validate_accepts (m := g)).mpr
-    (NormalizedPhi.resolvedModule_domain m.property hr he)
-  have hs : v.val = g := validate_preserves hv
+  have domain := LLVMSource.Equivalence.moduleDomain_transport m.property he
+  obtain ⟨v, hv⟩ := (validate_accepts (m := g)).mpr (by simpa only [domain.canonical] using domain)
+  have hs : v.val = g := (validate_preserves hv).trans domain.canonical
   have trees : expand v = expand m := LLVMFrontend.Equivalence.expand_eq_of_equiv v m
     (by simpa only [hs] using he)
   have rebuilt : Represents (lowerValidated v).1 (lowerValidated v).2 (expand m) := by

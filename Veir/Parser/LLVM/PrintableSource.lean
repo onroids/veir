@@ -158,9 +158,9 @@ theorem printableNames_of_equiv (h : m.Equiv n) (hn : PrintableNames n) : Printa
 
 theorem resolve_round_trip_of_refs (m : ResolvedModule)
     (hv : ∀ f ∈ m.funcs, ValidResolvedFunction f) :
-    ∃ m', resolveModule (unresolveModule m) = some m' ∧ m'.Equiv m := by
+    ∃ m', resolveModule (unresolveModule m) = some m' ∧ m'.Equiv m.normalizeLiterals := by
   obtain ⟨fs⟩ := m
-  simp only [unresolveModule, resolveModule_iff, ResolvesModule, ResolvedModule.Equiv]
+  simp only [unresolveModule, resolveModule_iff, ResolvesModule, ResolvedModule.Equiv, ResolvedModule.normalizeLiterals]
   induction fs with
   | nil => exact ⟨⟨[]⟩, .nil, .nil⟩
   | cons f fs ih =>

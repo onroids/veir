@@ -34,7 +34,7 @@ theorem instruction_read (hd : FunctionDomain f)
     (hl : OpsAt (function f) b next (instructionOps (definitionLocations f) b next inst)) :
     ∃ out, (slicePointers p pre b next (instructionOps (definitionLocations f) b next inst)).filterMapM
       (reverseInst ctx.raw (functionValue ctx p pre f)) = .ok out ∧
-      ResolvesList NormEq out ([inst].filter (·.phiType.isNone)) := by
+      ResolvesList InstDecodes out ([inst].filter (·.phiType.isNone)) := by
   cases inst with
   | phi => exact ⟨[], rfl, .nil⟩
   | bin binary => cases binary with
@@ -46,7 +46,7 @@ theorem instruction_read (hd : FunctionDomain f)
       have skipRight := literals_skipped hr he (val := functionValue ctx p pre f) hl.left.right
       have last := hl.right 0 _ rfl
       have op := embedded_operation hr he last
-      let decoded : ResolvedInst := .bin (.bin code ty (storedValue ty lhs) (storedValue ty rhs))
+      let decoded : ResolvedInst := .bin (.bin code ty (lhs.normalize ty) (rhs.normalize ty))
       refine ⟨[decoded], ?_, ?_⟩
       · simp only [instructionOps, slicePointers_append]
         apply filterMapM_append_ok (filterMapM_append_ok skipLeft skipRight)
@@ -63,17 +63,14 @@ theorem instruction_read (hd : FunctionDomain f)
           simp only [slicePointers, List.zipIdx_cons, List.zipIdx_nil, List.map_cons, List.map_nil]
           simp [reverseInst, reverseBinOp, reverseBinary, hc, ht, ho, reverseIntType_lowerType,
             left, right, decoded, hp, literalOps_size, ofDialect, HasDialect.inject, HasDialect.ofDialectProperties]
-      · have hl := storedValue_decodes ty lhs
-        have hr := storedValue_decodes ty rhs
-        simp only [Decodes] at hl hr
-        simp [decoded, NormEq, ResolvedInst.phiType, ResolvedInst.normalizeLiterals, hl, hr]
+      · simp [decoded, InstDecodes, ResolvedInst.phiType, ResolvedInst.normalizeLiterals]
 
 theorem instructions_read (hd : FunctionDomain f)
     (hv : ∀ inst ∈ insts, ValidResolvedInst f.header.params.length (NumInsts f) f.blocks.size inst)
     (hl : OpsAt (function f) b next (instructions (definitionLocations f) b insts next).2) :
     ∃ out, (slicePointers p pre b next (instructions (definitionLocations f) b insts next).2).filterMapM
       (reverseInst ctx.raw (functionValue ctx p pre f)) = .ok out ∧
-      ResolvesList NormEq out (insts.filter (·.phiType.isNone)) := by
+      ResolvesList InstDecodes out (insts.filter (·.phiType.isNone)) := by
   induction insts generalizing next with
   | nil => exact ⟨[], rfl, .nil⟩
   | cons inst rest ih =>

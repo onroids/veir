@@ -32,12 +32,12 @@ theorem terminator_read (hd : FunctionDomain f) (hb : f.blocks[src]? = some sour
     have successors := op.successors
     simp only [leaf, Skeleton.Operation.label, Nat.add_zero] at code operands successors
     refine ⟨_, p.operation (pre ++ (bodyBlock [] src).child (next + (literalOps f.header.retType value).toList.length)),
-      ?_, skipped, (.ret (storedValue f.header.retType value), []), ?_, ?_⟩
+      ?_, skipped, (.ret (value.normalize f.header.retType), []), ?_, ?_⟩
     · simp [terminatorOps, slicePointers, List.zipIdx_append, List.zipIdx_cons]
     · simp only [reverseTerminator, code, operands, successors]
       simp [valueRead, ofDialect, HasDialect.inject]
     · refine ⟨?_, rfl, by simp⟩
-      exact congrArg ResolvedTerminator.ret (storedValue_decodes _ _)
+      rfl
   | br dst =>
     rw [ht] at hl
     have successor : dst ∈ source.terminator.successors := by simp [ht, ResolvedTerminator.successors]
@@ -92,7 +92,7 @@ theorem terminator_read (hd : FunctionDomain f) (hb : f.blocks[src]? = some sour
     let ns := LLVMFrontend.operands (definitionLocations f) (bodyBlock [] src) (edgeInputs f src no) ys.1
     refine ⟨_, p.operation (pre ++ (bodyBlock [] src).child (next +
       ((literalOps (.int 1) condition).toList ++ ys.2.2 ++ ns.2.2).length)),
-      ?_, skipped, (.condBr (storedValue (.int 1) condition) yesEdge.1 noEdge.1, [yesEdge, noEdge]), ?_, ?_⟩
+      ?_, skipped, (.condBr (condition.normalize (.int 1)) yesEdge.1 noEdge.1, [yesEdge, noEdge]), ?_, ?_⟩
     · simp [terminatorOps, slicePointers, List.zipIdx_cons,
         literalOps_size, operands_finish, List.zipIdx_append, Nat.add_assoc, ys, ns]
     · dsimp only [ys, ns]
@@ -100,7 +100,6 @@ theorem terminator_read (hd : FunctionDomain f) (hb : f.blocks[src]? = some sour
       simp [bodyBlock_prefixed, ofDialect, HasDialect.inject, HasDialect.ofDialectProperties,
         ← yesCount, ← noCount, conditionRead, Function.comp_def, yesRead, noRead]
     · refine ⟨?_, by simp [yesSame, noSame, ResolvedTerminator.successors], by simp [yesArgs, noArgs]⟩
-      simpa only [ResolvedTerminator.normalizeLiterals, yesSame, noSame] using
-        congrArg (fun v => ResolvedTerminator.condBr v yes no) (storedValue_decodes (.int 1) condition)
+      simp only [ResolvedTerminator.normalizeLiterals, yesSame, noSame]
 
 end Veir.LLVMReadback

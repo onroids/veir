@@ -8,13 +8,12 @@ open LLVMParserProp NameResolutionSketch LLVMSource Skeleton Fixtures
 def literalFunction (width : Nat) (value : Int) (localName : String) : ResolvedFunction :=
   ⟨⟨.int width, "literal", [⟨.int width, localName⟩]⟩, #[⟨[], .ret (.intConst value)⟩]⟩
 
-theorem signless_and_local_names :
-    function (literalFunction 8 300 "x") = function (literalFunction 8 44 "renamed") :=
+theorem canonical_literals_and_local_names :
+    function (literalFunction 8 44 "x") = function (literalFunction 8 44 "renamed") :=
   function_eq_of_equiv (by decide) (by decide) (EqModuloRenaming.equiv (by cbv))
 
-theorem i1_signed_spellings :
-    function (literalFunction 1 (-1) "x") = function (literalFunction 1 1 "x") :=
-  function_eq_of_equiv (by decide) (by decide) (EqModuloRenaming.equiv (by cbv))
+theorem i1_canonical_spelling :
+    (ResolvedValue.intConst (-1)).normalize (.int 1) = .intConst 1 := by decide
 
 theorem i1_unsigned_attribute : (IntegerAttr.ofInt (-1) (.signless 1)).value = 1 := by decide
 
@@ -25,8 +24,7 @@ def permutedLoop : ResolvedFunction :=
 
 theorem loop_equiv : loopSource.Equiv permutedLoop := by
   refine ⟨rfl, ?_⟩
-  simp only [ResolvedFunction.normalizeLiterals, ResolvedFunction.eraseLocalNames,
-    Array.toList_map, loopSource, permutedLoop, List.map_cons, List.map_nil]
+  simp only [loopSource, permutedLoop]
   refine ResolvesList.cons ?_ (ResolvesList.cons ?_ .nil)
   · exact ⟨.nil, rfl⟩
   · refine ⟨ResolvesList.cons ?_ (ResolvesList.cons ?_ .nil), rfl⟩
@@ -48,12 +46,12 @@ theorem loop_phi_permutation : function loopSource = function permutedLoop :=
   function_eq_of_equiv loop_domains.1 loop_domains.2 loop_equiv
 
 theorem module_phi_permutation :
-    expand ⟨⟨[loopSource]⟩, by simpa [ModuleDomain] using loop_domains.1⟩ =
-    expand ⟨⟨[permutedLoop]⟩, by simpa [ModuleDomain] using loop_domains.2⟩ :=
+    expand ⟨⟨[loopSource]⟩, ⟨by cbv, by simpa using loop_domains.1⟩⟩ =
+    expand ⟨⟨[permutedLoop]⟩, ⟨by cbv, by simpa using loop_domains.2⟩⟩ :=
   expand_eq_of_equiv _ _ (.cons loop_equiv .nil)
 
-#print axioms signless_and_local_names
-#print axioms i1_signed_spellings
+#print axioms canonical_literals_and_local_names
+#print axioms i1_canonical_spelling
 #print axioms i1_unsigned_attribute
 #print axioms loop_phi_permutation
 #print axioms module_phi_permutation

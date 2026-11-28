@@ -51,7 +51,7 @@ theorem expand_closed (m : ValidatedModule) : ReferencesInBounds (expand m) := b
       | zero =>
         simp [expand, moduleOp, Skeleton.Operation.at, Skeleton.Operation.regions] at hc
         obtain ⟨f, hs, rfl⟩ := hc
-        exact rebase_relative _ (function_closed (m.property _ (List.mem_of_getElem? hs)))
+        exact rebase_relative _ (function_closed (m.property.functions _ (List.mem_of_getElem? hs)))
 
 theorem expand_sourceReference_type (m : ValidatedModule) (hf : m.val.funcs[i]? = some f)
     {id : ValueId} (ht : f.valueType id = some ty) :
@@ -60,7 +60,7 @@ theorem expand_sourceReference_type (m : ValidatedModule) (hf : m.val.funcs[i]? 
   have hc : (expand m).at [⟨0, 0, i⟩] = some (rebase [⟨0, 0, i⟩] (function f)) := by
     simp [expand, moduleOp, Skeleton.Operation.at, Skeleton.Operation.regions, hf]
   rw [Skeleton.Operation.valueType_prefixed, hc, Option.bind_some, rebase_valueType]
-  exact sourceReference_type (m.property f (List.mem_of_getElem? hf)) ht
+  exact sourceReference_type (m.property.functions f (List.mem_of_getElem? hf)) ht
 
 #print axioms function_closed
 #print axioms expand_closed

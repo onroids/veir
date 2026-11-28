@@ -16,7 +16,7 @@ theorem operands_refs_length (defs : Array ValueRef) (b : BlockPath)
   | cons input rest ih => obtain ⟨ty, value⟩ := input; simpa [operands] using ih (next + literalOpCount value)
 
 theorem selected_phis (h : selectPhiInputs src insts = some inputs) :
-    ResolvesList (PhiArg src) (phis ⟨insts, term⟩) (inputs.map fun tv => storedValue tv.1 tv.2) ∧
+    ResolvesList (PhiArg src) (phis ⟨insts, term⟩) (inputs.map fun tv => tv.2.normalize tv.1) ∧
       inputs.map (lowerType ∘ Prod.fst) = insts.filterMap (·.phiType.map lowerType) := by
   induction insts generalizing inputs with
   | nil => cases h; exact ⟨.nil, rfl⟩
@@ -30,7 +30,7 @@ theorem selected_phis (h : selectPhiInputs src insts = some inputs) :
       have hm : (src, value) ∈ incoming := by
         obtain ⟨_, _, rfl, _⟩ := List.lookup_eq_some_iff.mp hv
         simp
-      exact ⟨.cons ⟨value, hm, storedValue_decodes _ _⟩ hr, by simp [htypes, ResolvedInst.phiType]⟩
+      exact ⟨.cons ⟨value, hm, rfl⟩ hr, by simp [htypes, ResolvedInst.phiType]⟩
 
 theorem edge_selection (hd : FunctionDomain f) (hb : f.blocks[src]? = some source)
     (hs : dst ∈ source.terminator.successors) :
@@ -62,7 +62,7 @@ theorem operands_read (hd : FunctionDomain f)
     (hl : OpsAt (function f) b next (operands (definitionLocations f) b inputs next).2.2) :
     ((operands (definitionLocations f) b inputs next).2.1.map
       (fun v => p.value (v.prefixed pre))).mapM (functionValue ctx p pre f) =
-        .ok (inputs.map fun tv => storedValue tv.1 tv.2) ∧
+        .ok (inputs.map fun tv => tv.2.normalize tv.1) ∧
     (slicePointers p pre b next (operands (definitionLocations f) b inputs next).2.2).filterMapM
       (reverseInst ctx.raw (functionValue ctx p pre f)) = .ok [] := by
   induction inputs generalizing next with
@@ -94,7 +94,7 @@ theorem edge_read (hd : FunctionDomain f) (hb : f.blocks[src]? = some source)
     change _ = (((p.block (bodyBlock pre dst)).getArguments! ctx.raw).toList).length
     rw [arguments_of_types (function_block_observation hr he ht).arguments]
     simpa [block, hne] using congrArg List.length htypes
-  refine ⟨(dst, ((edgeInputs f src dst).map fun tv => storedValue tv.1 tv.2).toArray), ?_, rfl,
+  refine ⟨(dst, ((edgeInputs f src dst).map fun tv => tv.2.normalize tv.1).toArray), ?_, rfl,
     ⟨target, ht, by simpa using hphis⟩, count⟩
   simp [reverseEdge, block_id hr he ht, hne, ← count, hvals]
 

@@ -10,13 +10,6 @@ theorem fromUTF8?_toByteArray (s : String) : String.fromUTF8? s.toByteArray = so
 theorem reverseIntType_lowerType (ty : LLType) : reverseIntType (lowerType ty).val = .ok ty := by
   cases ty; rfl
 
-theorem normalize_ofInt (w : Nat) (n : Int) :
-    (ResolvedValue.intConst (IntegerAttr.ofInt n (.signless w)).value).normalize (.int w) =
-      (ResolvedValue.intConst n).normalize (.int w) := by
-  simp only [IntegerAttr.ofInt, IntegerAttr.normalizeValue, ResolvedValue.normalize]
-  split <;> simp only [IntegerType.signless, BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.setWidth_eq,
-    BitVec.ofInt_toInt]
-
 theorem ok_bind {ε α β : Type _} (a : α) (g : α → Except ε β) : (Except.ok a >>= g) = g a := rfl
 
 theorem map_ok {ε α β : Type _} (g : α → β) (a : α) : (g <$> Except.ok a : Except ε β) = .ok (g a) := rfl
@@ -25,13 +18,13 @@ theorem pure_eq_ok {ε α : Type _} (a : α) : (pure a : Except ε α) = .ok a :
 
 attribute [local simp] ok_bind map_ok pure_eq_ok
 
-def Decodes (ty : LLType) (r' r : ResolvedValue) : Prop := r'.normalize ty = r.normalize ty
+def Decodes (ty : LLType) (decoded source : ResolvedValue) : Prop := decoded = source.normalize ty
 
 theorem reverseInst_const (h : c.getOpType! raw = .llvm .mlir__constant) :
     reverseInst raw val c = .ok none := by
   simp [reverseInst, h, reverseBinOp]
 
-def NormEq (a b : ResolvedInst) : Prop := a.normalizeLiterals = b.normalizeLiterals
+def InstDecodes (decoded source : ResolvedInst) : Prop := decoded = source.normalizeLiterals
 
 abbrev NumInsts (f : ResolvedFunction) : Nat := (f.blocks.toList.flatMap (·.insts)).length
 
@@ -49,12 +42,12 @@ def EdgeArgs (f : ResolvedFunction) (src : BlockId) (e : ReverseEdge) : Prop :=
 
 def TermDecodes (f : ResolvedFunction) (src : BlockId) (t : ResolvedTerminator) :
     ResolvedTerminator × List ReverseEdge → Prop
-  | (t', edges) => t'.normalizeLiterals f.header.retType = t.normalizeLiterals f.header.retType ∧
+  | (t', edges) => t' = t.normalizeLiterals f.header.retType ∧
       edges.map Prod.fst = t.successors ∧ ∀ e ∈ edges, EdgeArgs f src e
 
 def BlockDecodes (f : ResolvedFunction) (i : BlockId) (src : ResolvedBlock) :
     List ResolvedInst × ResolvedTerminator × List ReverseEdge → Prop
-  | (insts, d) => ResolvesList NormEq insts (src.insts.filter (·.phiType.isNone)) ∧ TermDecodes f i src.terminator d
+  | (insts, d) => ResolvesList InstDecodes insts (src.insts.filter (·.phiType.isNone)) ∧ TermDecodes f i src.terminator d
 
 theorem mem_incomingEdges {E : List (List ReverseEdge)} :
     (s, vals) ∈ incomingEdges E dst ↔ ∃ es, E[s]? = some es ∧ (dst, vals) ∈ es := by
@@ -119,7 +112,7 @@ theorem reversePhi_ok {E : List (List ReverseEdge)} {i : Nat} (hE : EdgesAgree f
     (hag : PhiInputsAgree incoming)
     (hc : ∀ s, incoming.countP (·.1 = s) = ((f.blocks[s]?.map (·.terminator.successors)).getD []).count dst) :
     ∃ inputs, (incomingEdges E dst).mapM (reversePhiInput i) = Except.ok inputs ∧
-      (normIncoming ty inputs).Perm (normIncoming ty incoming) := by
+      inputs.Perm (normIncoming ty incoming) := by
   obtain ⟨inputs, hok, hr⟩ := ResolvesList.mapM_ok (P := fun (x : BlockId × Array ResolvedValue) (y : BlockId × ResolvedValue) =>
       y.1 = x.1 ∧ ∃ input, (x.1, input) ∈ incoming ∧ Decodes ty y.2 input) (xs := incomingEdges E dst)
     (g := reversePhiInput i) fun ⟨s, vals⟩ hm => by
@@ -135,17 +128,16 @@ theorem reversePhi_ok {E : List (List ReverseEdge)} {i : Nat} (hE : EdgesAgree f
     have hl : i < vals.size := by have := ResolvesList.length_eq hr; simp at this; omega
     exact ⟨(s, vals[i]), by simp [reversePhiInput, hl], rfl, input, hin, by simpa using hdec⟩
   refine ⟨inputs, hok, perm_of_agree ?_ ?_ fun s => ?_⟩
-  · simp only [normIncoming, List.mem_map]
-    rintro _ ⟨⟨s, v⟩, hm, rfl⟩
-    obtain ⟨x, -, rfl, input, hin, hdec⟩ := ResolvesList.mem_right hr hm
-    exact ⟨_, hin, by simp only [Decodes] at hdec; simp [hdec]⟩
+  · intro y hy
+    obtain ⟨x, _, head, input, hin, hdec⟩ := hr.mem_right hy
+    exact List.mem_map.mpr ⟨(x.1, input), hin, Prod.ext head.symm hdec.symm⟩
   · simp only [normIncoming, List.mem_map]
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ h
     simp [hag x hx y hy h]
   · have hf := (hr.map_eq (f := Prod.fst) (g := Prod.fst) fun _ _ h => h.1.symm).symm
     have e1 (l : List (BlockId × ResolvedValue)) : (normIncoming ty l).countP (·.1 = s) = l.countP (·.1 = s) := by
       simp [normIncoming, List.countP_map, Function.comp_def]
-    rw [e1, e1, hc, ← count_edges hE, ← countP_incomingEdges]
+    rw [e1, hc, ← count_edges hE, ← countP_incomingEdges]
     simpa [Function.comp_def, List.countP_map] using congrArg (List.countP (· = s)) hf
 
 theorem reversePhis_ok {E : List (List ReverseEdge)} (hE : EdgesAgree f E)
@@ -153,11 +145,13 @@ theorem reversePhis_ok {E : List (List ReverseEdge)} (hE : EdgesAgree f E)
     (htypes : (b.getArgumentTypes! raw).toList = (phis target).filterMap (·.phiType.map lowerType))
     (hphi : ∀ ty incoming, .phi ty incoming ∈ phis target → PhiInputsAgree incoming ∧
       ∀ s, incoming.countP (·.1 = s) = ((f.blocks[s]?.map (·.terminator.successors)).getD []).count dst) :
-    ∃ ps, reversePhis raw b (incomingEdges E dst) = .ok ps ∧ ResolvesList InstEq ps (phis target) := by
+    ∃ ps, reversePhis raw b (incomingEdges E dst) = .ok ps ∧
+      ResolvesList ResolvedInst.Equiv ps ((phis target).map ResolvedInst.normalizeLiterals) := by
   suffices h : ∀ (ps : List ResolvedInst) k, (∀ j p, ps[j]? = some p → (phis target)[k + j]? = some p) →
       ∃ out, ((ps.filterMap (·.phiType.map lowerType)).zipIdx k).mapM (fun (ty, i) => do
         let inputs ← (incomingEdges E dst).mapM (reversePhiInput i)
-        return ResolvedInst.phi (← reverseIntType ty.val) inputs) = .ok out ∧ ResolvesList InstEq out ps by
+        return ResolvedInst.phi (← reverseIntType ty.val) inputs) = .ok out ∧
+        ResolvesList ResolvedInst.Equiv out (ps.map ResolvedInst.normalizeLiterals) by
     simpa [reversePhis, htypes] using h (phis target) 0 (by simp)
   intro ps
   induction ps with
@@ -195,14 +189,14 @@ theorem phis_append {insts : List ResolvedInst}
 
 theorem block_equiv {src : ResolvedBlock}
     (hp : src.insts.Pairwise fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none)
-    (hphis : ResolvesList InstEq ps (phis src)) (hd : BlockDecodes f i src (insts, t, edges)) :
-    BlockEq f.header.retType ⟨ps ++ insts, t⟩ src := by
+    (hphis : ResolvesList ResolvedInst.Equiv ps ((phis src).map ResolvedInst.normalizeLiterals))
+    (hd : BlockDecodes f i src (insts, t, edges)) :
+    ResolvedBlock.Equiv ⟨ps ++ insts, t⟩ (src.normalizeLiterals f.header.retType) := by
   refine ⟨?_, hd.2.1⟩
-  change ResolvesList InstEq (ps ++ insts) src.insts
-  rw [phis_append hp]
-  refine hphis.append (hd.1.imp fun a b _ h => ?_)
-  change a.normalizeLiterals.Equiv b.normalizeLiterals
-  rw [show a.normalizeLiterals = b.normalizeLiterals from h]
+  change ResolvesList ResolvedInst.Equiv (ps ++ insts) (src.insts.map ResolvedInst.normalizeLiterals)
+  rw [phis_append hp, List.map_append]
+  refine hphis.append (ResolvesList.map_right_iff.mpr (hd.1.imp fun a b _ h => ?_))
+  rw [show a = b.normalizeLiterals from h]
   exact .refl _
 
 theorem filterMap_phis (b : ResolvedBlock) :

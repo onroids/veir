@@ -1,7 +1,8 @@
 import Veir.Parser.NameResolutionSketch
 
 /-! Source-only control-flow checks and their full correctness proofs.
-The checks operate on resolved IDs and raw literals, before literal normalization. -/
+The checks operate on resolved IDs and literal values; the module validator
+supplies canonical literals before invoking them. -/
 
 namespace Veir.LLVMSource
 

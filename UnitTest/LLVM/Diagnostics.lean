@@ -27,7 +27,7 @@ def permissive : ResolvedFunction :=
     #[⟨[binary (.ref (.param 0))], .ret (.ref (.inst 0))⟩]⟩
 def zeroWidth : ResolvedFunction := ⟨⟨.int 0, "", []⟩, #[⟨[], .ret (.intConst (-300))⟩]⟩
 def rawDisagreement : ResolvedFunction := source #[⟨[], .condBr (.intConst 1) 1 1⟩,
-  ⟨[.phi (.int 8) [(0, .intConst 0), (0, .intConst 256)]], .ret literal⟩]
+  ⟨[.phi (.int 8) [(0, .intConst 0), (0, .intConst 1)]], .ret literal⟩]
 def wrongPhiType : ResolvedFunction := source #[⟨[], .br 1⟩,
   ⟨[.phi (.int 8) [(0, .ref (.param 0))]], .ret literal⟩]
 def wrongConditionType : ResolvedFunction := source #[⟨[], .condBr (.ref (.param 0)) 1 1⟩, ret]
@@ -106,7 +106,7 @@ theorem wrong_condition_type_outside_domain : ¬ LLVMSource.FunctionDomain wrong
     match validate m with
     | .error d => throw (IO.userError s!"FAIL accept {name}: {d.render}")
     | .ok checked =>
-      unless checked.val == m do throw (IO.userError s!"FAIL changed source {name}")
+      unless checked.val == m.normalizeLiterals do throw (IO.userError s!"FAIL canonical source {name}")
       match validateAndExpand m with
       | .error d => throw (IO.userError s!"FAIL expansion boundary {name}: {d.render}")
       | .ok _ => IO.println s!"PASS accept {name}"

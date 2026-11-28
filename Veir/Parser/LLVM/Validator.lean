@@ -45,7 +45,8 @@ private def located (fi : Nat) (f : ResolvedFunction) (clause : Clause)
     (block instruction : Option Nat := none) : Diagnostic :=
   ⟨clause, fi, f.header.name, block, instruction⟩
 
-/-- Same raw phi tests and order as checkPhi, with the failing phi's position. -/
+/-- Direct phi-value tests in checkPhi order, with the failing phi's position.
+The module validation boundary supplies canonical literals. -/
 def checkPhis (site : Clause → Nat → Diagnostic) (preds : List BlockId) :
     List ResolvedInst → Nat → Except Diagnostic Unit
   | [], _ => .ok ()
@@ -190,29 +191,32 @@ theorem checkFunction_ok : checkFunction fi f = .ok () ↔ FunctionDomain f := b
 def checkModule (m : ResolvedModule) : Except Diagnostic Unit :=
   m.funcs.zipIdx.forM fun (f, i) => checkFunction i f
 
-theorem checkModule_ok : checkModule m = .ok () ↔ ModuleDomain m := by
+theorem checkModule_ok : checkModule m = .ok () ↔ ∀ f ∈ m.funcs, FunctionDomain f := by
   simp only [checkModule, forM_except_ok, checkFunction_ok]
   rw [forall_zipIdx]
-  rfl
 
-/-- A successful validation preserves the input exactly and carries the independent domain proof. -/
+/-- Canonicalize literals before validating, including repeated phi inputs.
+The returned source carries its normal form and independent structural domain. -/
 def validate (m : ResolvedModule) : Except Diagnostic {m // ModuleDomain m} :=
-  match h : checkModule m with
+  match h : checkModule m.normalizeLiterals with
   | .error d => .error d
-  | .ok () => .ok ⟨m, checkModule_ok.mp h⟩
+  | .ok () => .ok ⟨m.normalizeLiterals, ⟨m.normalizeLiterals_idem, checkModule_ok.mp h⟩⟩
 
-theorem validate_accepts : (∃ valid, validate m = .ok valid) ↔ ModuleDomain m := by
-  rw [← checkModule_ok]
+theorem validate_accepts : (∃ valid, validate m = .ok valid) ↔ ModuleDomain m.normalizeLiterals := by
+  have domain : ModuleDomain m.normalizeLiterals ↔ checkModule m.normalizeLiterals = .ok () :=
+    ⟨fun h => checkModule_ok.mpr h.functions,
+      fun h => ⟨m.normalizeLiterals_idem, checkModule_ok.mp h⟩⟩
+  rw [domain]
   unfold validate
   split <;> simp_all
 
-theorem validate_preserves (h : validate m = .ok valid) : valid.val = m := by
+theorem validate_preserves (h : validate m = .ok valid) : valid.val = m.normalizeLiterals := by
   unfold validate at h
   split at h
   · contradiction
   · cases h; rfl
 
-theorem validate_rejects (h : validate m = .error d) : ¬ ModuleDomain m := by
+theorem validate_rejects (h : validate m = .error d) : ¬ ModuleDomain m.normalizeLiterals := by
   intro hm
   obtain ⟨valid, hv⟩ := validate_accepts.mpr hm
   rw [h] at hv

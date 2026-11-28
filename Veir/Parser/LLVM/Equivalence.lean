@@ -6,15 +6,15 @@ open LLVMParserProp NameResolutionSketch LLVMSource LLVMSource.Equivalence Skele
 variable {f g : ResolvedFunction}
 
 theorem definitions_eq (h : f.Equiv g) : definitionLocations f = definitionLocations g := by
-  have rows := map_indexed_eq (function_blocks h)
+  have rows := map_indexed_eq h.2
     (fun b i => blockDefinitions (bodyBlock [] i) b.insts 0 0)
     (fun b i => blockDefinitions (bodyBlock [] i) b.insts 0 0)
     (fun _ _ _ hb => blockDefinitions_eq hb.1)
   simpa only [definitionLocations, List.flatMap_def] using congrArg (fun rows => rows.flatten.toArray) rows
 
 theorem edgeInputs_eq (hf : FunctionDomain f) (hg : FunctionDomain g) (he : f.Equiv g) :
-    (edgeInputs f src dst).map normInput = (edgeInputs g src dst).map normInput := by
-  have blocks := function_blocks he
+    edgeInputs f src dst = edgeInputs g src dst := by
+  have blocks := he.2
   have size : f.blocks.size = g.blocks.size := by simpa using blocks.length_eq
   cases ha : f.blocks[dst]? <;> cases hb : g.blocks[dst]?
   · simp [edgeInputs, ha, hb]
@@ -29,50 +29,40 @@ theorem edgeInputs_eq (hf : FunctionDomain f) (hg : FunctionDomain g) (he : f.Eq
     have selected := selectPhiInputs_eq paired.1
       (fun ty inputs hi => domain_phi_agrees hf (LLVMSource.mem_of_get ha) hi)
       (fun ty inputs hi => domain_phi_agrees hg (LLVMSource.mem_of_get hb) hi) (src := src)
-    cases hx : selectPhiInputs src a.insts <;> cases hy : selectPhiInputs src b.insts <;>
-      simp_all only [edgeInputs, Option.bind_some, Option.map_none,
-        Option.map_some, Option.some.injEq, reduceCtorEq, Option.getD_none, Option.getD_some]
+    simp only [edgeInputs, ha, hb, Option.bind_some, selected]
 
 theorem terminatorOps_eq {a b : ResolvedTerminator} (hf : FunctionDomain f) (hg : FunctionDomain g) (he : f.Equiv g)
-    (ht : a.normalizeLiterals f.header.retType = b.normalizeLiterals f.header.retType) :
+    (ht : a = b) :
     terminatorOps f defs src next a = terminatorOps g defs src next b := by
-  have operands (dst next) := operands_eq (defs := defs) (block := bodyBlock [] src) (next := next) (edgeInputs_eq hf hg he (src := src) (dst := dst))
-  cases a <;> cases b <;> simp only [ResolvedTerminator.normalizeLiterals,
-    ResolvedTerminator.ret.injEq, ResolvedTerminator.br.injEq, ResolvedTerminator.condBr.injEq, reduceCtorEq] at ht
-  · obtain ⟨_, hr, hl⟩ := value_fields ht defs (bodyBlock [] src) next
-    simp only [terminatorOps, ← function_ret_eq he, hr, hl]
-  · cases ht; simp only [terminatorOps, operands]
-  · obtain ⟨hv, rfl, rfl⟩ := ht
-    obtain ⟨hc, hr, hl⟩ := value_fields hv defs (bodyBlock [] src) next
-    simp only [terminatorOps, hc, hr, hl, operands]
+  subst b
+  cases a <;> simp only [terminatorOps, ← function_ret_eq he, edgeInputs_eq hf hg he]
 
 theorem parameterTypes_eq (h : f.Equiv g) :
     f.header.params.toArray.map (lowerType ·.ty) = g.header.params.toArray.map (lowerType ·.ty) := by
-  simpa only [ResolvedFunction.normalizeLiterals, ResolvedFunction.eraseLocalNames,
+  simpa only [ResolvedFunction.eraseLocalNames,
     List.map_toArray, Array.map_map, List.map_map, Function.comp_def] using
     congrArg (fun header : FuncHeader => header.params.toArray.map (lowerType ·.ty)) h.1
 
 theorem functionOp_eq (h : f.Equiv g) (blocks : List (Skeleton.Block Op)) :
     functionOp f.header blocks = functionOp g.header blocks := by
-  simpa only [ResolvedFunction.normalizeLiterals, ResolvedFunction.eraseLocalNames,
+  simpa only [ResolvedFunction.eraseLocalNames,
     functionOp, List.map_toArray, Array.map_map, List.map_map, Function.comp_def] using
     congrArg (fun header => functionOp header blocks) h.1
 
-/-- Equality is proved after raw validation on both sides. In particular, source
-equivalence is not used to transfer acceptance across differently spelled phis. -/
+/-- Exact values and agreeing phi permutations produce the same ordered skeleton. -/
 theorem function_eq_of_equiv (hf : FunctionDomain f) (hg : FunctionDomain g) (he : f.Equiv g) :
     function f = function g := by
   unfold function
   rw [definitions_eq he, functionOp_eq he]
   apply congrArg (functionOp g.header)
-  apply map_indexed_eq (function_blocks he)
+  apply map_indexed_eq he.2
   intro a b i hb
   simp only [block, instructions_eq hb.1, parameterTypes_eq he, phiArguments_eq hb.1,
     terminatorOps_eq hf hg he hb.2]
 
 theorem expand_eq_of_equiv (m n : ValidatedModule) (he : m.val.Equiv n.val) : expand m = expand n := by
   have paired := he.imp fun f g hmem hfg => function_eq_of_equiv
-    (m.property f (List.of_mem_zip hmem).1) (n.property g (List.of_mem_zip hmem).2) hfg
+    (m.property.functions f (List.of_mem_zip hmem).1) (n.property.functions g (List.of_mem_zip hmem).2) hfg
   unfold expand
   apply congrArg moduleOp
   exact map_indexed_eq paired (fun f i => rebase [⟨0, 0, i⟩] (function f))

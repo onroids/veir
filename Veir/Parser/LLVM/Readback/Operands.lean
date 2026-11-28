@@ -5,17 +5,6 @@ namespace Veir.LLVMReadback
 open LLVMParserProp NameResolutionSketch LLVMSource LLVMFrontend Skeleton
 attribute [local simp] ok_bind map_ok pure_eq_ok
 
-/-- The literal spelling returned by the unchanged decoder. For i1, stored 1
-normalizes to -1; claiming exact normalized output would be incorrect. -/
-def storedValue (ty : LLType) : ResolvedValue → ResolvedValue
-  | .ref id => .ref id
-  | .intConst n => let .int width := ty; .intConst (IntegerAttr.ofInt n (.signless width)).value
-
-theorem storedValue_decodes (ty : LLType) (v : ResolvedValue) : Decodes ty (storedValue ty v) v := by
-  cases v with
-  | ref => rfl
-  | intConst n => cases ty; exact normalize_ofInt _ _
-
 /-- These are precisely the ID map and operand reader inside reverseFunction. -/
 abbrev functionIds (ctx : WfIRContext OpCode) (p : Placement) (pre : OpPath) (f : ResolvedFunction) :=
   reverseValueIds ctx.raw (p.block (bodyBlock pre 0)) (bodyRows p pre f)
@@ -70,9 +59,9 @@ theorem operand_read (hd : FunctionDomain f)
     (hv : ValidResolvedValue f.header.params.length (NumInsts f) value)
     (hl : OpsAt (function f) b next (literalOps ty value).toList) :
     functionValue ctx p pre f (p.value ((operandReference (definitionLocations f) b next value).prefixed pre)) =
-      .ok (storedValue ty value) := by
+      .ok (value.normalize ty) := by
   cases value with
-  | ref id => simp [functionValue, functionIds, reverseOperand, operandReference, storedValue,
+  | ref id => simp [functionValue, functionIds, reverseOperand, operandReference, ResolvedValue.normalize,
       source_ids hr he hd hv]
   | intConst n =>
     cases ty with
@@ -88,7 +77,7 @@ theorem operand_read (hd : FunctionDomain f)
       have absent := constant_not_numbered (entry := p.block (bodyBlock pre 0)) (body := bodyRows p pre f) code
       simp only [OperationPtr.getResult] at absent
       simp [functionValue, functionIds, operandReference, ValueRef.prefixed, Placement.value,
-        reverseOperand, absent, code, props, storedValue]
+        reverseOperand, absent, code, props, ResolvedValue.normalize, IntegerAttr.ofInt]
 
 theorem literals_skipped (hl : OpsAt (function f) b next (literalOps ty value).toList) :
     (slicePointers p pre b next (literalOps ty value).toList).filterMapM

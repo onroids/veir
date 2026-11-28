@@ -37,7 +37,7 @@ theorem zero_width_accepted : FunctionDomain zeroWidthSource := by exact of_deci
 
 def rawDisagreementSource : ResolvedFunction :=
   ⟨⟨.int 8, "raw", []⟩, #[⟨[], .condBr (.intConst 1) 1 1⟩,
-    ⟨[.phi (.int 8) [(0, .intConst 0), (0, .intConst 256)]], .ret (.ref (.inst 0))⟩]⟩
+    ⟨[.phi (.int 8) [(0, .intConst 0), (0, .intConst 1)]], .ret (.ref (.inst 0))⟩]⟩
 
 theorem raw_disagreement_rejected : ¬ FunctionDomain rawDisagreementSource := by
   intro h
@@ -81,7 +81,7 @@ theorem duplicate_rebased : rebase [⟨0, 0, 3⟩] (function duplicateSource) =
     duplicateTree [⟨0, 0, 3⟩] := by cbv
 
 theorem combined_domain : ModuleDomain ⟨[loopSource, duplicateSource]⟩ := by
-  simpa [ModuleDomain] using And.intro loop_accepted duplicate_accepted
+  exact ⟨by cbv, by simpa using And.intro loop_accepted duplicate_accepted⟩
 
 theorem module_expected : expand ⟨⟨[loopSource, duplicateSource]⟩, combined_domain⟩ =
     moduleOp [loopTree [⟨0, 0, 0⟩], duplicateTree [⟨0, 0, 1⟩]] := by cbv
