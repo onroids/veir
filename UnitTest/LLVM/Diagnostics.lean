@@ -89,6 +89,34 @@ theorem missing_entry_diagnostic : checkFunction 0 (source #[]) =
 theorem raw_agreement_diagnostic : checkFunction 0 rawDisagreement =
     .error ⟨.phiAgreement, 0, "test", some 1, some 0⟩ := by cbv
 
+-- Multi-fault cases pin pass priority as well as the reported local position.
+theorem entry_phi_before_successors : checkFunction 0
+    (source #[⟨[binary, .phi (.int 32) []], .br 0⟩]) =
+    .error ⟨.entryPhi, 0, "test", some 0, some 1⟩ := by cbv
+
+theorem all_successors_before_phis : checkFunction 0
+    (source #[⟨[], .br 1⟩, ⟨[binary, .phi (.int 32) []], .ret literal⟩,
+      ⟨[binary], .br 8⟩]) =
+    .error ⟨.successorBounds, 0, "test", some 2, some 1⟩ := by cbv
+
+theorem conditional_edge_order : checkFunction 0
+    (source #[⟨[], .condBr literal 8 0⟩]) =
+    .error ⟨.successorBounds, 0, "test", some 0, some 0⟩ := by cbv
+
+theorem entry_destination_before_bounds : LLVMSource.addPredecessor 0 0 #[] =
+    .error ⟨.entrySuccessor, none, none⟩ := by cbv
+
+theorem predecessor_mismatch_before_agreement : checkFunction 0
+    (source #[⟨[], .br 1⟩,
+      ⟨[.phi (.int 32) [(0, literal), (0, .intConst 1)]], .ret literal⟩]) =
+    .error ⟨.phiPredecessors, 0, "test", some 1, some 0⟩ := by cbv
+
+theorem first_later_phi_position : checkFunction 0
+    (source #[⟨[], .br 1⟩,
+      ⟨[.phi (.int 32) [(0, literal)], binary, binary,
+        .phi (.int 32) [], .phi (.int 32) []], .ret literal⟩]) =
+    .error ⟨.phiOrder, 0, "test", some 1, some 3⟩ := by cbv
+
 theorem wrong_phi_type_outside_domain : ¬ LLVMSource.FunctionDomain wrongPhiType := by
   intro h
   have ht := (LLVMSource.functionDomain_iff.mp h).2.2.1
@@ -121,10 +149,11 @@ theorem wrong_condition_type_outside_domain : ¬ LLVMSource.FunctionDomain wrong
         throw (IO.userError s!"FAIL location {t.name}: {repr actual}, expected {repr expected}")
       unless actual.clause.message == t.text do
         throw (IO.userError s!"FAIL message {t.name}: {actual.clause.message}")
-      -- For isolated CFG faults, also check the extracted raw checker's message.
+      -- The shared CFG checker supplies the same clause without function context.
       match LLVMSource.checkBlocks t.function with
-      | .error old =>
-        unless old == actual.clause.message do throw (IO.userError s!"FAIL CFG text {t.name}: {old}")
+      | .error failure =>
+        unless failure.clause.message == actual.clause.message do
+          throw (IO.userError s!"FAIL CFG text {t.name}: {failure.clause.message}")
       | .ok () => pure ()
       IO.println s!"PASS reject {t.name}: {actual.render}"
   IO.println s!"SUMMARY accepted={accepted.length} rejected={rejected.length}; diagnostics/locations/text verified"

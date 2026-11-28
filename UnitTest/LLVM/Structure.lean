@@ -15,8 +15,8 @@ theorem loop_accepted : FunctionDomain loopSource := by
   apply functionDomain_iff.mpr
   refine ⟨by decide, ?_, ?_, ?_⟩
   · simp [loopSource, LLVMSource.checkBlocks, LLVMSource.collectBlockPredecessors,
-      LLVMSource.addPredecessor, LLVMSource.checkPhi, ResolvedTerminator.successors, PhiInputsAgree]
-    rfl
+      LLVMSource.addPredecessor, LLVMSource.checkPhi, ResolvedTerminator.successors,
+      PhiInputsAgree, Except.mapError, pure, Except.pure, bind, Except.bind]
   · unfold PhiTypes; decide
   · unfold ConditionTypes; decide
 theorem forward_accepted : FunctionDomain forwardSource := by exact of_decide_eq_true (by cbv)
@@ -24,8 +24,8 @@ theorem duplicate_accepted : FunctionDomain duplicateSource := by
   apply functionDomain_iff.mpr
   refine ⟨by decide, ?_, ?_, ?_⟩
   · simp [duplicateSource, LLVMSource.checkBlocks, LLVMSource.collectBlockPredecessors,
-      LLVMSource.addPredecessor, LLVMSource.checkPhi, ResolvedTerminator.successors, PhiInputsAgree]
-    rfl
+      LLVMSource.addPredecessor, LLVMSource.checkPhi, ResolvedTerminator.successors,
+      PhiInputsAgree, Except.mapError, pure, Except.pure, bind, Except.bind]
   · unfold PhiTypes; decide
   · unfold ConditionTypes; decide
 theorem permissive_accepted : FunctionDomain permissiveSource := by exact of_decide_eq_true (by cbv)
@@ -44,8 +44,7 @@ theorem raw_disagreement_rejected : ¬ FunctionDomain rawDisagreementSource := b
   have hc := h.checkBlocks
   simp [rawDisagreementSource, LLVMSource.checkBlocks, LLVMSource.collectBlockPredecessors,
     LLVMSource.addPredecessor, LLVMSource.checkPhi, ResolvedTerminator.successors,
-    PhiInputsAgree] at hc
-  cases hc
+    PhiInputsAgree, Except.mapError, pure, Except.pure, bind, Except.bind] at hc
 theorem empty_body_rejected : ¬ FunctionDomain ⟨constantSource.header, #[]⟩ := by exact of_decide_eq_true (by cbv)
 theorem missing_reference_rejected : ¬ FunctionDomain
     ⟨constantSource.header, #[⟨[], .ret (.ref (.inst 0))⟩]⟩ := by exact of_decide_eq_true (by cbv)

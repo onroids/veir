@@ -1,4 +1,5 @@
 import Veir.Parser.NameResolutionSketch
+import Veir.Parser.LLVM.Source.Failure
 
 /-! Source-only control-flow checks and their full correctness proofs.
 The checks operate on resolved IDs and literal values; the module validator
@@ -8,19 +9,26 @@ namespace Veir.LLVMSource
 
 open LLVMParserProp NameResolutionSketch
 
-abbrev Error := String
-
 /-! Raw phi agreement and predecessor checks. Duplicate edges retain multiplicity. -/
 
-def checkPhi (preds : List BlockId) : List ResolvedInst → Except Error Unit
+/-- Check phi placement, edge multiplicity and direct value agreement. `next`
+tracks the instruction position when checking a suffix of the block. -/
+def checkPhi (preds : List BlockId) (insts : List ResolvedInst) (next : Nat := 0) :
+    Except Failure Unit :=
+  match insts with
   | [] => .ok ()
   | .bin .. :: rest =>
-    if rest.any (·.phiType.isSome) then .error "phi follows a non-phi instruction" else .ok ()
+    if rest.any (·.phiType.isSome) then
+      .error ⟨.phiOrder, none, some (next + 1 + rest.findIdx (·.phiType.isSome))⟩
+    else .ok ()
   | .phi _ incoming :: rest =>
     if (incoming.map Prod.fst).mergeSort = preds.mergeSort then
-      if PhiInputsAgree incoming then checkPhi preds rest
-      else .error "phi has different values for edges from the same predecessor"
-    else .error "phi incoming blocks do not match the predecessor edges"
+      if PhiInputsAgree incoming then checkPhi preds rest (next + 1)
+      else .error ⟨.phiAgreement, none, some next⟩
+    else .error ⟨.phiPredecessors, none, some next⟩
+
+theorem mapError_ok (x : Except ε α) (f : ε → δ) :
+    x.mapError f = .ok y ↔ x = .ok y := by cases x <;> simp [Except.mapError]
 
 theorem mergeSort_nat_eq_iff_perm {a b : List BlockId} : a.mergeSort = b.mergeSort ↔ a.Perm b := by
   have ha := List.mergeSort_perm a (· ≤ ·)
@@ -32,41 +40,48 @@ theorem mergeSort_nat_eq_iff_perm {a b : List BlockId} : a.mergeSort = b.mergeSo
   exact List.Perm.eq_of_pairwise (fun _ _ _ _ => Nat.le_antisymm)
     (sorted a) (sorted b) (ha.trans (h.trans hb.symm))
 
-theorem checkPhi_iff (preds : List BlockId) (insts : List ResolvedInst) :
-    checkPhi preds insts = .ok () ↔
+theorem checkPhi_iff (preds : List BlockId) (insts : List ResolvedInst) (next : Nat := 0) :
+    checkPhi preds insts next = .ok () ↔
       insts.Pairwise (fun earlier later => later.phiType ≠ none → earlier.phiType ≠ none) ∧
       ∀ ty incoming, ResolvedInst.phi ty incoming ∈ insts →
         PhiInputsAgree incoming ∧ (incoming.map Prod.fst).Perm preds := by
-  induction insts with
+  induction insts generalizing next with
   | nil => simp [checkPhi]
   | cons inst rest ih =>
     cases inst with
     | bin =>
       have hn : rest.any (·.phiType.isSome) = false ↔ ∀ i ∈ rest, i.phiType = none := by
         simp [List.any_eq_false]
-      rw [checkPhi.eq_2]
+      simp only [checkPhi]
       split <;> grind [ResolvedInst.phiType, List.pairwise_cons, List.pairwise_iff_getElem]
     | phi ty incoming =>
-      simp only [checkPhi.eq_3, mergeSort_nat_eq_iff_perm]
+      simp only [checkPhi, mergeSort_nat_eq_iff_perm]
       by_cases hp : (incoming.map Prod.fst).Perm preds <;> by_cases ha : PhiInputsAgree incoming <;>
         simp [hp, ha, ih, List.pairwise_cons, ResolvedInst.phiType, or_imp, forall_and, and_assoc, and_comm]
 
 def addPredecessor (src dst : BlockId) (preds : Array (List BlockId)) :
-    Except Error (Array (List BlockId)) := do
-  if dst == 0 then throw "branch to the entry block"
-  let some prev := preds[dst]? | throw "invalid branch destination"
+    Except Failure (Array (List BlockId)) := do
+  if dst == 0 then throw ⟨.entrySuccessor, none, none⟩
+  let some prev := preds[dst]? | throw ⟨.successorBounds, none, none⟩
   return preds.set! dst (src :: prev)
 
+/-- Traverse every successor before checking phis. A failed destination is
+reported at its source block's terminator, including repeated edges. -/
 def collectBlockPredecessors (blocks : List (ResolvedBlock × BlockId)) (initial : Array (List BlockId)) :
-    Except Error (Array (List BlockId)) :=
-  blocks.foldlM (fun preds (block, src) => block.terminator.successors.foldlM (fun p dst =>
-    addPredecessor src dst p) preds) initial
+    Except Failure (Array (List BlockId)) :=
+  blocks.foldlM (fun preds (block, src) =>
+    (block.terminator.successors.foldlM (fun p dst => addPredecessor src dst p) preds).mapError
+      fun failure => { failure with block := some src, instruction := some block.insts.length }) initial
 
-def checkBlocks (f : ResolvedFunction) : Except Error Unit := do
-  let some entry := f.blocks[0]? | throw "function has no entry block"
-  if entry.insts.any (·.phiType.isSome) then throw "phi in entry block"
+/-- Priority: missing entry, first entry phi, all successor errors, then phis in
+block/instruction order. Predecessor mismatch precedes value disagreement. -/
+def checkBlocks (f : ResolvedFunction) : Except Failure Unit := do
+  let some entry := f.blocks[0]? | throw ⟨.missingEntry, none, none⟩
+  if entry.insts.any (·.phiType.isSome) then
+    throw ⟨.entryPhi, some 0, some (entry.insts.findIdx (·.phiType.isSome))⟩
   let preds ← collectBlockPredecessors f.blocks.toList.zipIdx (f.blocks.map fun _ => [])
-  f.blocks.toList.zipIdx.forM fun (block, id) => checkPhi preds[id]! block.insts
+  f.blocks.toList.zipIdx.forM fun (block, id) =>
+    (checkPhi preds[id]! block.insts).mapError fun failure => { failure with block := some id }
 
 /-! Complete source-level characterization of the control-flow checks. -/
 
@@ -130,7 +145,7 @@ theorem collectBlockPredecessors_shape {xs : List (ResolvedBlock × BlockId)}
   | cons x xs ih =>
     obtain ⟨r, hr, hq⟩ := Except.bind_eq_ok.mp h
     obtain ⟨hs, hc⟩ := ih hq
-    obtain ⟨hs', hc'⟩ := foldSuccessors_shape (src := x.2) hr i s
+    obtain ⟨hs', hc'⟩ := foldSuccessors_shape (src := x.2) ((mapError_ok _ _).mp hr) i s
     exact ⟨hs.trans hs', by simp [hc, hc', Nat.add_assoc]⟩
 
 theorem collectBlockPredecessors_ok (xs : List (ResolvedBlock × BlockId)) (p : Array (List BlockId)) :
@@ -139,7 +154,7 @@ theorem collectBlockPredecessors_ok (xs : List (ResolvedBlock × BlockId)) (p : 
   induction xs generalizing p with
   | nil => simp [collectBlockPredecessors, Except.pure, pure]
   | cons x xs ih =>
-    simp only [collectBlockPredecessors, List.foldlM_cons, Except.bind_eq_ok, List.forall_mem_cons]
+    simp only [collectBlockPredecessors, List.foldlM_cons, Except.bind_eq_ok, mapError_ok, List.forall_mem_cons]
     constructor
     · rintro ⟨q, r, hr, hq⟩
       exact ⟨(foldSuccessors_ok _ _ _).mp ⟨r, hr⟩,
@@ -194,6 +209,7 @@ theorem checkBlocks_accepts {f : ResolvedFunction} {entry : ResolvedBlock}
   apply (forM_except_ok _ _).mpr
   rintro ⟨b, id⟩ hb
   obtain ⟨ho, hp⟩ := hp b id hb
+  apply (mapError_ok _ _).mpr
   refine (checkPhi_iff _ _).mpr ⟨ho, fun ty incoming hi => ?_⟩
   obtain ⟨ha, hc⟩ := hp ty incoming hi
   exact ⟨ha, List.perm_iff_count.mpr fun src => (hc src).trans (by cases hs : f.blocks[src]? <;> simp [hs, collectBlockPredecessors_count hq id src])⟩
@@ -222,7 +238,8 @@ theorem checkBlocks_accepts_iff {f : ResolvedFunction} :
       change b' = b at hr; subst b'
       simpa using hdst (b, id) hm
     · intro b id hb
-      obtain ⟨ho, hp⟩ := (checkPhi_iff _ _).mp ((forM_except_ok _ _).mp hf (b, id) hb)
+      have checked := (mapError_ok _ _).mp ((forM_except_ok _ _).mp hf (b, id) hb)
+      obtain ⟨ho, hp⟩ := (checkPhi_iff _ _).mp checked
       refine ⟨ho, fun ty incoming hi => ?_⟩
       obtain ⟨ha, hc⟩ := hp ty incoming hi
       exact ⟨ha, fun src => (List.perm_iff_count.mp hc src).trans (by cases hs : f.blocks[src]? <;> simp [hs, collectBlockPredecessors_count hq id src])⟩

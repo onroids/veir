@@ -8,7 +8,7 @@ LLVM text
     │ lex, parse, resolve local names to definition and block IDs
     ▼
 resolved source
-    │ canonicalize literals and validate the supported source domain
+    │ canonicalize source and validate the supported domain
     ▼
 validated source
     │ expand operations, nesting and references
@@ -32,6 +32,15 @@ The main boundaries are:
 | [Generic builder](../../IR/Skeleton/Build.lean) | Arena records, ownership and use chains | Every closed skeleton builds a `WfIRContext` satisfying `Represents` |
 | [Decoder](Readback/Runtime.lean) | Source IDs, constants, instructions and reconstructed phis | [Every represented module decodes to its exact validated source](Readback.lean) |
 | [Text composition](RoundTrip.lean) | Printability and normalization at the source boundary | Printing and reparsing preserves the rooted graph up to isomorphism |
+
+[Control-flow validation](Source/ControlFlow.lean) is implemented and proved
+once. It reports a [named failure](Source/Failure.lean) with a block
+and instruction position; the validator adds the function index and name.
+It checks for an entry block and entry phis first, then all successor edges in
+source order, then phis in block and instruction order. A phi's predecessor
+mismatch takes priority over conflicting incoming values. Reference bounds,
+phi types and condition types follow as separate passes. Duplicate edges retain
+their multiplicity throughout these checks.
 
 The skeleton is a tree of operations, regions and blocks. SSA operands and branch
 destinations are paths into that tree, so cyclic references do not make the tree
