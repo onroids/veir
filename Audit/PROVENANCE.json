@@ -1,0 +1,542 @@
+{
+  "old_commit": "58be3476799b6b41d6dbc36e7fdfd0e252297459",
+  "new_commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86",
+  "declaration_namespaces": [
+    "Veir.CanonicalMigration",
+    "Veir.CanonicalSource"
+  ],
+  "relocation": "Only import lines change in the 21 retained Lean files; theorem bodies and namespaces are byte-identical.",
+  "frozen_receipts": {
+    "text_migration": "b3040306935efe160a7da6a5afe67cf6f33d256a3d406561038b95c495a3a8a7",
+    "expansion_boundary": "c4eb332cec55efaf9b798300b261a876a38f69d08ad7bd807251b6bbeca71517"
+  },
+  "relocated_sources": [
+    {
+      "destination": "Audit/CanonicalSource/Core.lean",
+      "origin": "canonical-production-boundary-audit/CanonicalSource.lean",
+      "original_sha256": "573e09f8b38c9c2be9ecd3700b023f0f760cc0d5df70121d4c8dbdf92d1fcfc8",
+      "relocated_sha256": "573e09f8b38c9c2be9ecd3700b023f0f760cc0d5df70121d4c8dbdf92d1fcfc8",
+      "body_sha256": "d3a35aafd613c926d9d7d6c4a1aa09bfe643468c93d0cca0e2764eb51e71b93c",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalSource/AuditBase.lean",
+      "origin": "canonical-production-boundary-audit/AuditBase.lean",
+      "original_sha256": "8881293bb33515c913ae53f793f533a9dc9877d34cbe89795bc199b37519eecd",
+      "relocated_sha256": "8881293bb33515c913ae53f793f533a9dc9877d34cbe89795bc199b37519eecd",
+      "body_sha256": "c8078b15067b6f86d25fd9453388f2490b55a9e005771cb0dad5cec12f3fd39f",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalSource/Domain.lean",
+      "origin": "canonical-production-boundary-audit/Domain.lean",
+      "original_sha256": "982a65b15e181f32b16c571ce6172f1729e2b0a36a943ffe08f2fe9c68b2aa04",
+      "relocated_sha256": "c36cd57c16231a905df7b936719cc174d0dfafec502c1867055ca7e0c6d2c94c",
+      "body_sha256": "a3a5f990b8d8c89378546316eaf2feece385b116250ad9945076f2c84ea9d890",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalSource/Expansion.lean",
+      "origin": "canonical-production-boundary-audit/Expansion.lean",
+      "original_sha256": "ba4a7cf51776af7c5bc640b03135f7ca51cb609c2606901ee31302460a8a9525",
+      "relocated_sha256": "c86b248a881262c3f9364265acbfe589a9e37559779471bd4a3bad88dca4669f",
+      "body_sha256": "bb135f7a09c67fc641859203ef5c1ed86602e3eaa0ab99c1c944e9664122ad61",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalSource/Link.lean",
+      "origin": "canonical-production-boundary-audit/Link.lean",
+      "original_sha256": "23ab63cf657b64abe39230050d11ccbc434fae4a62dab9398988bb052687eb5c",
+      "relocated_sha256": "129aee3025382aa50c79db022e8d9963692b31fcd61cf223628017b956e11af2",
+      "body_sha256": "5110ba326183a715e417c4175466c53909645a26cd997a6804a7a29b77e05b55",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalSource/RawExpansion.lean",
+      "origin": "canonical-production-boundary-audit/RawExpansion.lean",
+      "original_sha256": "b915fef38c89bb027bd299287896277699931b79013aeecd41f2b463dfdba253",
+      "relocated_sha256": "b915fef38c89bb027bd299287896277699931b79013aeecd41f2b463dfdba253",
+      "body_sha256": "49d67999137f745e01510130dfc746334f947940f23297b77a3b50facf80e8c1",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalSource/Checks.lean",
+      "origin": "canonical-production-boundary-audit/Audit.lean",
+      "original_sha256": "06ca301286232a4493d28cfe7b0e639a712ec7f3a5ac0c921079305d8b78c963",
+      "relocated_sha256": "d5105e8555a1f1f0e0f819bc589001049fc6fcf9f9331fecfc49d793d547a300",
+      "body_sha256": "a298ccc04ab508e1f3065fced7838fdd99067265b429cb0ebc45ba3322e14498",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/OldResolver.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/OldResolver.lean",
+      "original_sha256": "e9abe7943935a1f1b557ae1f9cc0d980ecb2ddfc8d746032c0e606bd6781c8f4",
+      "relocated_sha256": "e9abe7943935a1f1b557ae1f9cc0d980ecb2ddfc8d746032c0e606bd6781c8f4",
+      "body_sha256": "aec50f33eb15e31faa651fca3b93ab78f7c3567149a6a86073cb1473dfdd16c2",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/OldValidator.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/OldValidator.lean",
+      "original_sha256": "70ffe26a91f97f036f425e8311a5bbfff13593196444a038e4c85d251b2696ad",
+      "relocated_sha256": "154a4008ccafe00c432a042e7bc97934bfd27d6c02aa13e5a52564d0819e9282",
+      "body_sha256": "e3268dff58b734ad8d8494aaae565d47bb3921ad35d15abd3eb1e768bebef22a",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/OldSide/ExtractionAudit.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/ExtractionAudit.lean",
+      "original_sha256": "50b7073870420b09a386c483d1200524fcd098b4cf418e1201e277fcb7477767",
+      "relocated_sha256": "b14986ef8452b80492e14de9486a85e61aaa8d8abdfe2a359afcb59b7f5c905a",
+      "body_sha256": "28d189e8ee19b49e64c224d541633d7c9ff40a88493e1fec8abf73f29be9e2ac",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/Common.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/Common.lean",
+      "original_sha256": "107ae960ca95209dc4689a307f2d396fb29b45961172c04676e21c5613c4f252",
+      "relocated_sha256": "f414d3e4ef6010194ec434d6af1c2a28d700b25496dcbead4c996c9eef4eeb26",
+      "body_sha256": "ac1b6f3e1005f99847abfbe0172484e22d626f51e7baa5ef686ade776b83c676",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/Resolver.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/Resolver.lean",
+      "original_sha256": "0107904841974a9167e48fb57fb10b8e7f7fe9bcf8625a96637389213e98543b",
+      "relocated_sha256": "8f3aea398aa1eeedf240f83d6924cd2a8cb9794bca0191b861ef88a8d474bd97",
+      "body_sha256": "0019cfd1ce7c1f5667d152333bf56cbadbcaf3d0247dc558a6cd1d027a9c0094",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/SignedPhis.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/SignedPhis.lean",
+      "original_sha256": "aa32fd8445fe772fa385358815804da2220480b087fb2d400ec673e46f83e5f6",
+      "relocated_sha256": "998729965b4664a09ac90187935a60c73a0ecfdd51bb48ccc523f87d990a3e60",
+      "body_sha256": "a509521135efb792043935997bb507e6658455efb7b4a1c80a455fdeeda8c2f9",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/CheckerIdentity.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/CheckerIdentity.lean",
+      "original_sha256": "002e0696ae5cd117e532e11c2e05f0ea5f76a51108d68a6d3a4ae4b8be81bc40",
+      "relocated_sha256": "02056cd6f4dfeda6f5ef53ea679937db497fd6222ac102d28978683b56219c7e",
+      "body_sha256": "6064a48162222a4515ebc3b5b34d3ae54fb142701f9218fc812eb411f0d50d56",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/Shape.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/Shape.lean",
+      "original_sha256": "f4e4d7057acf35c9d128912167990cbb0d0377c899420fde063f39a369fa3316",
+      "relocated_sha256": "bb4636b9019ca537ecb44bcaf24e22bd5bb3ff09b3450cc144e73d140e213421",
+      "body_sha256": "eccadc756aaf63974bd3d5ec2063e5d12b0020e2456862140fb620923bbe5fe3",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/Diagnostics.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/Diagnostics.lean",
+      "original_sha256": "cda9aaa34a563aa4ff0b6f35e5e9cd7af20609d7d0ab79b269fd8e7c3ac131d0",
+      "relocated_sha256": "aa966deb27bd2b8b9551f10b4c1b4520aa2a6022452ee98d687f65e8eda7fe30",
+      "body_sha256": "0b0018b8936eb6d8f04be0548cb07c81f2b87ab8dab3a89258ce4e7709f57344",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/OldFrontend.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/OldFrontend.lean",
+      "original_sha256": "43256516123612c0076ccdbdf34dae463871749366fa4f2845a3445d67eb61b2",
+      "relocated_sha256": "e78e75ae135f01edc4ac03c143d75381a4068e793ab9b833db50d8ca89007c99",
+      "body_sha256": "085fb858da7c15233c3a0f7883795daa85d1108b56328330f39973e97929cc10",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/PublicPrefix.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/PublicPrefix.lean",
+      "original_sha256": "ee614b06a107df90791b19b86a5fe52e33c68238898315a8802109422bdbead1",
+      "relocated_sha256": "ee614b06a107df90791b19b86a5fe52e33c68238898315a8802109422bdbead1",
+      "body_sha256": "1eb125e3112bd4d975139088737b49fe4808ad571e7e7bb207535fdb78a81793",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/Frontend.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/Frontend.lean",
+      "original_sha256": "1e970e1dccf5613e6d18b27c199c5a091e5179ed05822a6de022ae6c71405cd1",
+      "relocated_sha256": "c1b6b805de3460d716aa5e7c8414ad08c6f986f3cae3b28a403b47e24477873b",
+      "body_sha256": "55379f56d7e707bd7c76b7613dd2b545265b3e9c54f9d540a9e03f346b995530",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/OldSide/OldPublicComparison.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/OldPublicComparison.lean",
+      "original_sha256": "b07423f77341c3c4025c19ce5a291134e1364df0c3d9ec55a7f7f0706b393b57",
+      "relocated_sha256": "37976ce481b891806c660d7726b7954931627f45543234a7399ad73c411abb11",
+      "body_sha256": "76480ad7096007a37f90ba2335b55e28da3288fb9ef5a94ffbb532ac09145ac3",
+      "only_import_relocation": true
+    },
+    {
+      "destination": "Audit/CanonicalMigration/RawBoundary.lean",
+      "origin": "canonical-migration-audit/CanonicalMigration/RawBoundary.lean",
+      "original_sha256": "9d6c387b7feb55e6ddad016cbb94e7dc27890cd76524bb7911a8f8735059a175",
+      "relocated_sha256": "b084536e6e62b27e4817d07115ba6a48a8b33a407cd08540c2330ccae77d8712",
+      "body_sha256": "4e627f74700b0671def66497567c43c82c200487a9cb1dee44f3a704d5786c7b",
+      "only_import_relocation": true
+    }
+  ],
+  "old_extraction_inputs": {
+    "Veir/Parser/NameResolutionSketch.lean": {
+      "git_blob": "d72d95cc696ad867ad062c6e4ae963c62f9117fa",
+      "sha256": "e219d1c1708ba03db9adf9d55de26b3333e96942a536aac84a0a700556866012"
+    },
+    "Veir/Parser/LLVM/Source/ControlFlow.lean": {
+      "git_blob": "152a3f854a858cf50e8b5eb4055a7ecb99983d0a",
+      "sha256": "83eba985accd58079cfe0e1c157baa2d80d005ba3c16696ebefa77b27a5f11dc"
+    },
+    "Veir/Parser/LLVM/Validator.lean": {
+      "git_blob": "32300c575576d3c89f941de25e74a90cc5ead110",
+      "sha256": "b027e0c5677ca078361aacf7a5ae10bf23250935401045873b5cce31f9b17a36"
+    },
+    "Veir/Parser/LLVM/Source/Typing.lean": {
+      "git_blob": "c96b0edb640375a89dae73cd837fde60dd6ec333",
+      "sha256": "5236359cb9d92ca900e954f0e15de0facdabc3fc70bf6d47ba4ed925578884e5"
+    }
+  },
+  "shared_declarations": [
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ValueId",
+      "sha256": "b5d861f0523c2b92bee006c28d4cd9597f6b203c0696c413ea7df78b3992af7b"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedValue",
+      "sha256": "d9471c84266cdda9c90152176461fe5e27e6fc7f13dc13507325e223ed7930a4"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedBinary",
+      "sha256": "268e88fa17d4c0ae756557b59c8f122da49c31546530635fa537ddfc95256aa3"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "NameEnv",
+      "sha256": "df22242b69d0b63990d6ebfeea230fb88400fcef7dc69efb7450c44e47863686"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "BlockId",
+      "sha256": "47d797b05b1384f6a6e371635b1db8ac69bf85b519bcd0380b9c5bbeb9be4913"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedInst",
+      "sha256": "48538fd4eb4ec1e63707b6b47693e107c03a46051a900211427787e6aa6a80f5"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedTerminator",
+      "sha256": "d7eb4003cd3605d6035b770ab610fc2a518bb169a5ebcc370a451146aa8c864b"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedBlock",
+      "sha256": "c3497add3e1f1400a47359048ecf64fe7be9434272e483528663b5643bc70419"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedFunction",
+      "sha256": "2bd95cbaa63fa490da4d7e1c5cc0c89d61ac07f874abaf8d107e802afb5cbb31"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedModule",
+      "sha256": "b39b83ecc1fbaeaa4a091e600cb3f85d748804ff69d476495be6845cef4a17b8"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "LabelEnv",
+      "sha256": "1b8a47e0310d68b33d618ff7b3899d698cfd35e211caddf137466b19a25822a5"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ValidResolvedValue",
+      "sha256": "12742255bf266f8c1b3a1584f474ecda7b66d70789e3802df8d607c9c7887a20"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ValidResolvedInst",
+      "sha256": "37af2267288e1114bd3e4c14f0a4be9c9ac258904e8f2ccfd83526cc4bfc3c50"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ValidResolvedTerminator",
+      "sha256": "875a5674950f975dec361b1347f4f0e793b4bf42f8c53901e0f3a87b79bd875f"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedTerminator.successors",
+      "sha256": "7e5db85b262d598c47a5b8e249cfa2aee44f7e8f0044ddc71125926ac441986c"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedInst.phiType",
+      "sha256": "6ef301e8ef01d8f1ea42737aa824c9f0adac2b77c3ff75f5ff629a364ccb0388"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "PhiInputsAgree",
+      "sha256": "cdb34fc4d1336714e84723bcb6e2df1451075bc5d19894c45f77a18057fd252f"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedFunction.valueType",
+      "sha256": "f0580bf53daed55dc705ae56d751792d4b910561e047dc52f99e32ccb42eac75"
+    },
+    {
+      "file": "Veir/Parser/NameResolutionSketch.lean",
+      "declaration": "ResolvedFunction.HasType",
+      "sha256": "b522e6702feec1616b2e4fba9464793223f0b7ea55e07b479efc68ef76a48924"
+    },
+    {
+      "file": "Veir/Parser/LLVM/Source/Typing.lean",
+      "declaration": "PhiInstructionTyped",
+      "sha256": "4227b0095abd09a7d7ce8b28e9388247198fcbe293035cf8797479a2d12e5bd8"
+    },
+    {
+      "file": "Veir/Parser/LLVM/Source/Typing.lean",
+      "declaration": "ConditionTyped",
+      "sha256": "70bef7f3d6d07a4584d8f4fd35b778bb46d6c873e3a538324ca121c22ca17c74"
+    },
+    {
+      "file": "Veir/Parser/LLVM/Validator.lean",
+      "declaration": "Clause",
+      "sha256": "e7c3104bd9e1c48cf34d2eedc8f68a4cb63e918c3b4dccd17c28a9620c290f6a"
+    },
+    {
+      "file": "Veir/Parser/LLVM/Validator.lean",
+      "declaration": "Clause.message",
+      "sha256": "a3a9f5661526848deb5d5b8b7c62cd2997bb928df997ed36358522308a08b830"
+    },
+    {
+      "file": "Veir/Parser/LLVM/Validator.lean",
+      "declaration": "Diagnostic",
+      "sha256": "10fe2b53aa4f5d60adb2d67230f546e746dd842fed1f992276579926eaf367c9"
+    },
+    {
+      "file": "Veir/Parser/LLVM/Validator.lean",
+      "declaration": "Diagnostic.render",
+      "sha256": "a7381bdfa4841855e72a769c98d0c740776e64a7e1afc8febb683e40ff33d9d1"
+    }
+  ],
+  "unchanged_whole_sources": {
+    "Veir/Parser/LLVMLexer.lean": "cdf5cdf862680d9c116debef257df27d0fd3658414cd2a8b802ef79c412cc6ad",
+    "Veir/Parser/LLVMAST.lean": "e3d115cde238a737c6f40a0469711a421262f095e7953ce8d2c4d077de89a531",
+    "Veir/Parser/LLVM/Expansion.lean": "11168a1b313f26adfb1c952a08333f5c0ae164979ba42d780cf40995316f4ac5"
+  },
+  "counts": {
+    "definition": "Physical lines and nonblank, noncomment Lean lines. All imports, scaffolding, extracted executables, optional helpers, checks and old-side files included.",
+    "by_role": {
+      "packaging / axiom checks": {
+        "files": 4,
+        "physical": 40,
+        "sloc": 35
+      },
+      "frozen text audit": {
+        "files": 14,
+        "physical": 770,
+        "sloc": 623
+      },
+      "frozen expansion audit": {
+        "files": 7,
+        "physical": 432,
+        "sloc": 342
+      }
+    },
+    "total": {
+      "files": 25,
+      "physical": 1242,
+      "sloc": 1000
+    },
+    "files": [
+      {
+        "file": "Audit/Axioms.lean",
+        "role": "packaging / axiom checks",
+        "physical": 25,
+        "sloc": 22,
+        "sha256": "ac1dde6b7fe53ce7a05bb3e73d1cded3ee40f0a47abc1c6c02c78b35707dcba4"
+      },
+      {
+        "file": "Audit/CanonicalMigration/CheckerIdentity.lean",
+        "role": "frozen text audit",
+        "physical": 33,
+        "sloc": 24,
+        "sha256": "02056cd6f4dfeda6f5ef53ea679937db497fd6222ac102d28978683b56219c7e"
+      },
+      {
+        "file": "Audit/CanonicalMigration/Common.lean",
+        "role": "frozen text audit",
+        "physical": 79,
+        "sloc": 66,
+        "sha256": "f414d3e4ef6010194ec434d6af1c2a28d700b25496dcbead4c996c9eef4eeb26"
+      },
+      {
+        "file": "Audit/CanonicalMigration/Diagnostics.lean",
+        "role": "frozen text audit",
+        "physical": 92,
+        "sloc": 78,
+        "sha256": "aa966deb27bd2b8b9551f10b4c1b4520aa2a6022452ee98d687f65e8eda7fe30"
+      },
+      {
+        "file": "Audit/CanonicalMigration/Frontend.lean",
+        "role": "frozen text audit",
+        "physical": 33,
+        "sloc": 25,
+        "sha256": "c1b6b805de3460d716aa5e7c8414ad08c6f986f3cae3b28a403b47e24477873b"
+      },
+      {
+        "file": "Audit/CanonicalMigration/OldFrontend.lean",
+        "role": "frozen text audit",
+        "physical": 16,
+        "sloc": 11,
+        "sha256": "e78e75ae135f01edc4ac03c143d75381a4068e793ab9b833db50d8ca89007c99"
+      },
+      {
+        "file": "Audit/CanonicalMigration/OldResolver.lean",
+        "role": "frozen text audit",
+        "physical": 64,
+        "sloc": 50,
+        "sha256": "e9abe7943935a1f1b557ae1f9cc0d980ecb2ddfc8d746032c0e606bd6781c8f4"
+      },
+      {
+        "file": "Audit/CanonicalMigration/OldValidator.lean",
+        "role": "frozen text audit",
+        "physical": 77,
+        "sloc": 64,
+        "sha256": "154a4008ccafe00c432a042e7bc97934bfd27d6c02aa13e5a52564d0819e9282"
+      },
+      {
+        "file": "Audit/CanonicalMigration/PublicPrefix.lean",
+        "role": "frozen text audit",
+        "physical": 38,
+        "sloc": 30,
+        "sha256": "ee614b06a107df90791b19b86a5fe52e33c68238898315a8802109422bdbead1"
+      },
+      {
+        "file": "Audit/CanonicalMigration/RawBoundary.lean",
+        "role": "frozen text audit",
+        "physical": 53,
+        "sloc": 42,
+        "sha256": "b084536e6e62b27e4817d07115ba6a48a8b33a407cd08540c2330ccae77d8712"
+      },
+      {
+        "file": "Audit/CanonicalMigration/Resolver.lean",
+        "role": "frozen text audit",
+        "physical": 68,
+        "sloc": 56,
+        "sha256": "8f3aea398aa1eeedf240f83d6924cd2a8cb9794bca0191b861ef88a8d474bd97"
+      },
+      {
+        "file": "Audit/CanonicalMigration/Shape.lean",
+        "role": "frozen text audit",
+        "physical": 79,
+        "sloc": 62,
+        "sha256": "bb4636b9019ca537ecb44bcaf24e22bd5bb3ff09b3450cc144e73d140e213421"
+      },
+      {
+        "file": "Audit/CanonicalMigration/SignedPhis.lean",
+        "role": "frozen text audit",
+        "physical": 68,
+        "sloc": 57,
+        "sha256": "998729965b4664a09ac90187935a60c73a0ecfdd51bb48ccc523f87d990a3e60"
+      },
+      {
+        "file": "Audit/CanonicalSource/AuditBase.lean",
+        "role": "frozen expansion audit",
+        "physical": 48,
+        "sloc": 47,
+        "sha256": "8881293bb33515c913ae53f793f533a9dc9877d34cbe89795bc199b37519eecd"
+      },
+      {
+        "file": "Audit/CanonicalSource/Checks.lean",
+        "role": "frozen expansion audit",
+        "physical": 4,
+        "sloc": 3,
+        "sha256": "d5105e8555a1f1f0e0f819bc589001049fc6fcf9f9331fecfc49d793d547a300"
+      },
+      {
+        "file": "Audit/CanonicalSource/Core.lean",
+        "role": "frozen expansion audit",
+        "physical": 99,
+        "sloc": 65,
+        "sha256": "573e09f8b38c9c2be9ecd3700b023f0f760cc0d5df70121d4c8dbdf92d1fcfc8"
+      },
+      {
+        "file": "Audit/CanonicalSource/Domain.lean",
+        "role": "frozen expansion audit",
+        "physical": 121,
+        "sloc": 102,
+        "sha256": "c36cd57c16231a905df7b936719cc174d0dfafec502c1867055ca7e0c6d2c94c"
+      },
+      {
+        "file": "Audit/CanonicalSource/Expansion.lean",
+        "role": "frozen expansion audit",
+        "physical": 132,
+        "sloc": 107,
+        "sha256": "c86b248a881262c3f9364265acbfe589a9e37559779471bd4a3bad88dca4669f"
+      },
+      {
+        "file": "Audit/CanonicalSource/Link.lean",
+        "role": "frozen expansion audit",
+        "physical": 15,
+        "sloc": 11,
+        "sha256": "129aee3025382aa50c79db022e8d9963692b31fcd61cf223628017b956e11af2"
+      },
+      {
+        "file": "Audit/CanonicalSource/RawExpansion.lean",
+        "role": "frozen expansion audit",
+        "physical": 13,
+        "sloc": 7,
+        "sha256": "b915fef38c89bb027bd299287896277699931b79013aeecd41f2b463dfdba253"
+      },
+      {
+        "file": "Audit/Checks.lean",
+        "role": "packaging / axiom checks",
+        "physical": 6,
+        "sloc": 5,
+        "sha256": "e743ad717776f043625dc6516fcc94e2e09b05cf7dd45f5b3871874eddfcdca5"
+      },
+      {
+        "file": "Audit/OldSide/Checks.lean",
+        "role": "packaging / axiom checks",
+        "physical": 5,
+        "sloc": 4,
+        "sha256": "7737737f0f681b6cc450d2fbd49571c7227145f2a92618ca3901edd333e030de"
+      },
+      {
+        "file": "Audit/OldSide/ExtractionAudit.lean",
+        "role": "frozen text audit",
+        "physical": 44,
+        "sloc": 39,
+        "sha256": "b14986ef8452b80492e14de9486a85e61aaa8d8abdfe2a359afcb59b7f5c905a"
+      },
+      {
+        "file": "Audit/OldSide/OldPublicComparison.lean",
+        "role": "frozen text audit",
+        "physical": 26,
+        "sloc": 19,
+        "sha256": "37976ce481b891806c660d7726b7954931627f45543234a7399ad73c411abb11"
+      },
+      {
+        "file": "Audit.lean",
+        "role": "packaging / axiom checks",
+        "physical": 4,
+        "sloc": 4,
+        "sha256": "db487002f4551daa42fcbb0bc8a118c77d2d00b7ecd73058d9b9287c66105f5c"
+      }
+    ]
+  },
+  "separate_old_root": "Audit.OldSide.Checks",
+  "new_root": "Audit",
+  "not_claimed": [
+    "Equality of successful old/new graph outputs from the text theorem.",
+    "Equality of arbitrary raw old/new validator acceptance.",
+    "Any production simplification credit for these audit-only sources."
+  ]
+}
