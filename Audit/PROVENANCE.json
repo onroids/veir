@@ -1,0 +1,2539 @@
+{
+  "old_commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86",
+  "new_commit": "83662200deda40eddda93ad8c01f182c37ec0658",
+  "base_receipt_sha256": "55071fe5126385511305d2b9b79e1ce32f8111cfc9baea4748612413b1e6b5a3",
+  "raw_input_receipt_sha256": "c5266a59a5c1b1f8dffff1ab47684ead783cbd0808c5efd2baefa1939e3211c9",
+  "relocation": "19 files; only import lines change. All namespaces, statements and proof bodies preserved byte for byte.",
+  "relocated_sources": [
+    {
+      "file": "Audit/CanonicalOrder/CFG.lean",
+      "origin": "FullC/CFG.lean",
+      "original_sha256": "45c89a6528c283b11330d16b8d2ad036ec5c9acdecc950b1f124b0ef60c5593b",
+      "relocated_sha256": "5db622b5e3d9975f751f38c7a58fdddb040bd792e0450641c0d2324d41cad246",
+      "body_sha256": "a5350c20173d5a0a13f6e5c5ffe2c08c2acdef93be3481d4b04c573d6e658ef3",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Canonical.lean",
+      "origin": "FullC/Canonical.lean",
+      "original_sha256": "f8fb59db2d3e02027ad6bf58be94920a70361e2fea01722ca4dbe087f1f3ae0c",
+      "relocated_sha256": "7ff9c8df1a330913576a0523cdf682766d520fc6289859b7f3a145e52625c812",
+      "body_sha256": "118edf4e33f22b9b38343a0e10d5da1402c1208482c569996c7e482ae3c8b38d",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/CanonicalFacts.lean",
+      "origin": "FullC/CanonicalFacts.lean",
+      "original_sha256": "c1445d7e305ab0b4bcff239d082bc4d6601f7f721fd8d08b1de1d4ea49f165b0",
+      "relocated_sha256": "29752ad55e212b3590fcb414b9d7b429f2750a5d0fe77a14950d7569a5561d4c",
+      "body_sha256": "d771925b6c4f5ccbee74b4ac1327df2d0d73dad8c621963335063c303ff7e455",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Checker.lean",
+      "origin": "FullC/Checker.lean",
+      "original_sha256": "9ce3eda827f0352a1c6a431757507161a586b25f4b39d9c12b27828a9e8d84eb",
+      "relocated_sha256": "cba53985f6b241083bcc81dce658b373e6f9d08e4af86bf15ffebb76798ff434",
+      "body_sha256": "1fa0e3f2c058c6e7fd8da179180baba4b385745e8b60bee61e51ef6a2b524258",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Common.lean",
+      "origin": "FullC/Common.lean",
+      "original_sha256": "e801a35e3bd7b0e96593caf68364cbe21d41bba5a6485ea1d3222cc9cc769510",
+      "relocated_sha256": "08d61c7290c3201ab225ad2fd00079120a51511e3a3619081dc41221645dbf2d",
+      "body_sha256": "1b84fc9d31309d2e03d63ac7edcecff3798ec4f3022cca41e7c8fcdb4a8d21fd",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Expansion.lean",
+      "origin": "FullC/Expansion.lean",
+      "original_sha256": "dc8e80cd14526acac1472fc07868e3c60d89e273cd0d300dcf6641a5447b006a",
+      "relocated_sha256": "4934e102dd765bc78bd6e1e795675d06a3ca0b7126969bc91ebbe06cf7e98066",
+      "body_sha256": "a7c8ef2b0e22a43f60fe87e6d8f0d4c3c1db042f8735279de15a02c40a4be79e",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/ExpansionSource.lean",
+      "origin": "FullC/ExpansionSource.lean",
+      "original_sha256": "3bb90b59e7f4f4f9fa369a4f37ed2009562cdd49ab286a25a9ab30e6d378e7fe",
+      "relocated_sha256": "8ecf4dad6cb60c6bd4e026fd82b53d5764b8f2e8971fc4e1ad149ca9c2c28081",
+      "body_sha256": "59ab31b6273a16db03143080ffe862069e0711d2f61d85f0c3e849c4aed25f37",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/ExpansionTiles.lean",
+      "origin": "FullC/ExpansionTiles.lean",
+      "original_sha256": "8750dbf8a85cd770e8cc7011ad4d6fd0490351ba7d3db6186cf8adb8365f4c58",
+      "relocated_sha256": "953f48362f2aa938eb4b937d53c09d1470257bf9dc83c410485b3acbb799f17b",
+      "body_sha256": "ac47de03e2feab35729129bb5cca1cdeb25c0d4a20e069aefe0b565027c4129d",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Extraction.lean",
+      "origin": "FullC/Extraction.lean",
+      "original_sha256": "c9562624df4aeec373a98c159d10df938aadf1126d127743a2340801131f8c90",
+      "relocated_sha256": "3f2cdf24f5d818fa9dc8bb775ddba6cf848b65ac9fade0f238b6ea9d40094db9",
+      "body_sha256": "23dcd9b6467a21d6dd91a747dd2672f252ab7e60a7cac243c142a8b1c4fe3525",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/NewLinks.lean",
+      "origin": "FullC/NewLinks.lean",
+      "original_sha256": "6b80306c6752c28ca59bdd19fcd64afabd72166a03d7c6fae301a5a618060d8a",
+      "relocated_sha256": "c53a20cea9dff53dee2dd9ed03314347c90875639b0cfa6337a69b0cf40a8ef6",
+      "body_sha256": "cefafd196d64c0689b10949ab86906cad98aecce800fdd5f4650d6edd395c133",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/OldSide/OldLinks.lean",
+      "origin": "FullC/OldLinks.lean",
+      "original_sha256": "1b956882925e5b11ed4a73f7238c725b6323b2d2d195768d08675cf5bd4b9972",
+      "relocated_sha256": "129aaee9087498b6e8fb6c0bb91caca8358d2d46350cc2aaef8d0fc8a37f5f8a",
+      "body_sha256": "c3201d928e6eebf9c1ba1294dac015cbc239931c3c2f29d511e4d7b1ed79b69c",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Passes.lean",
+      "origin": "FullC/Passes.lean",
+      "original_sha256": "73f0dc179d3124cbec4307064aca882de9ffe6ef2f50c855bb077e2c7e065ab3",
+      "relocated_sha256": "72d4ca9fbe91773ba44b7b67a82f84a974a8376e62e1263a4da3fc87beaee2f4",
+      "body_sha256": "48b47c5c5de0f5ede9057cc6b599cde3d7b485816a3d19d64e26db2ca2303767",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/PublicPrefix.lean",
+      "origin": "FullC/PublicPrefix.lean",
+      "original_sha256": "9ff5344b49445069be6c55ddbd384ee91d2a682188a2c4b7a2850025c70270c1",
+      "relocated_sha256": "9ff5344b49445069be6c55ddbd384ee91d2a682188a2c4b7a2850025c70270c1",
+      "body_sha256": "b38c5366c5cb32517a8bf48db58556a4951bc60558eff27748271600634aa936",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Range.lean",
+      "origin": "FullC/Range.lean",
+      "original_sha256": "64846089594e8479387837dcb153b485ad40951b850370bb3feb8cc52b7df36b",
+      "relocated_sha256": "25f59ee521791c08f6da712992e6c9eebf7babe8b122d74839aef9422615d962",
+      "body_sha256": "571b7bdb6d509db8e3f987705d875ce8ae75c50acc333caf3c7e87685c3dbcf2",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/RelationFacts.lean",
+      "origin": "FullC/RelationFacts.lean",
+      "original_sha256": "f50057ae55b76d08299f3289de3d8bd7477f5bef171d6a3e716d629be920f579",
+      "relocated_sha256": "d2d9339293ddc65d7f2d8db7d1d5bf8e75fe2f686252b07f95748ce7a9ec4f11",
+      "body_sha256": "09352d1c88974d9f3fc9192db83075984abe4579a6eedcd6cb4dce80108ef6dc",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Relations.lean",
+      "origin": "FullC/Relations.lean",
+      "original_sha256": "f01306fce4d369328f7b20e390578844f8f78f180eeb977666838a12e92d2322",
+      "relocated_sha256": "f01306fce4d369328f7b20e390578844f8f78f180eeb977666838a12e92d2322",
+      "body_sha256": "ec4f59c9bb4a47e040525ba1bc3b30e77e8145c9bbace6e50bacd39e4b1352ea",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Resolver.lean",
+      "origin": "FullC/Resolver.lean",
+      "original_sha256": "ec7c8bcf83836d8e4174298c4b38734fc2fe38d3b65ad7809a53f45331233535",
+      "relocated_sha256": "d6bde68bbd4fc68e2e32d949cc93ebe68a4b01df54b6668609f658b2440bfea7",
+      "body_sha256": "afb5a9092c24a7d85b4d17a392fd74e1c67f9de535c3c745f0140c7843fc8afe",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/Text.lean",
+      "origin": "FullC/Text.lean",
+      "original_sha256": "1bc6b1a6ab213b0a1dc44fe94b08d37906912d915fd1f8f2732a4083993c0df7",
+      "relocated_sha256": "986d76a44df7f192fd6b4d7f591db762a3c7d5266eea1bfbc318e4909dbde33b",
+      "body_sha256": "e2a852f766922324f2f4ea81e163cd9ebb7696c78b97143e9b72276140e84e4a",
+      "only_import_relocation": true
+    },
+    {
+      "file": "Audit/CanonicalOrder/RawInput.lean",
+      "origin": "addendum/RawInput.lean",
+      "original_sha256": "4f908da1acce5094eb890e97d8354f75cabcc5a8a39ef963511404c351f38b6b",
+      "relocated_sha256": "f2d842b66ed05da9b285933611b91d3732e77b544d939ba07882d2aacefafb6b",
+      "body_sha256": "03efa8d033a3199d3f4c90d73b2ab42feb9629543841a74e2f62a442ec01975a",
+      "only_import_relocation": true
+    }
+  ],
+  "extraction_provenance": {
+    "declarations": [
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "ResolvedFunction.eraseLocalNames",
+        "start": 335,
+        "end": 336,
+        "sha256": "c9c314ef1bdfd6e1a67bd75420bf2c4d6034607ac21a1c0037e9774ecaad1c79",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "ResolvedInst.Equiv",
+        "start": 440,
+        "end": 442,
+        "sha256": "407e4d154981a86aaac2d2051cfb73866924dd770e5adb0973802f24752d4a97",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "ResolvedBlock.Equiv",
+        "start": 447,
+        "end": 448,
+        "sha256": "8986cfb751295e1c7769792ae45d2faff3ee32f96b779f7b1bd33ca445f8b412",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "ResolvedFunction.Equiv",
+        "start": 450,
+        "end": 452,
+        "sha256": "79009984712695f859aca4dcff545a1d72d3f01142ca51aa8e7fc955a8cc1af5",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "ResolvedModule.Equiv",
+        "start": 468,
+        "end": 469,
+        "sha256": "796e0f8b30461467ea78bfb4970931bcadee6cfd12e087ee3a7d059b98cfac91",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "ResolvedFunction.normalizeLiterals",
+        "start": 350,
+        "end": 351,
+        "sha256": "d2c454d83769ba4e4beb463b31e28f3007de04e8cb434b9316a9e1dc43a689d0",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "ResolvedModule.normalizeLiterals",
+        "start": 353,
+        "end": 354,
+        "sha256": "42135fc5b38d4d2b0596a6e0a122c583dee40726876dfd850130e6dc75d693c8",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "function_ret_eq",
+        "start": 10,
+        "end": 11,
+        "sha256": "a03a872c58899f69e707a8fed8e84529bbf4394a8c450957535cf9c287095e89",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "function_param_types",
+        "start": 13,
+        "end": 16,
+        "sha256": "61fda7f6bb9d5afdee1cfcb2127b34f545201f6c8f11e194d09962e6060cbdc4",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "function_size",
+        "start": 18,
+        "end": 19,
+        "sha256": "63c953308d9d2e23a37c12873bb41811c11bf118df89863bc9f4ff7775f490c5",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "inst_phiType",
+        "start": 28,
+        "end": 29,
+        "sha256": "88354df18860f67a9bf659e659b255f85621846e183eed76a69711d9d1e4980a",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "inst_valid",
+        "start": 31,
+        "end": 34,
+        "sha256": "8f4a0230f299901a8151e45cccfcc0a985c2e0db59d5d2b66c7fab705e0bde83",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "instructionType_eq",
+        "start": 49,
+        "end": 50,
+        "sha256": "354cec37b0028815c4c028bf275c633e326a0429346ad4f830311f3887fcf2e0",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "valueType_eq",
+        "start": 52,
+        "end": 65,
+        "sha256": "db1b7270c7a7728c99a5c97ba28777b4fac0b9cfcc63ff9154c9c850c919d5cd",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "hasType_eq",
+        "start": 67,
+        "end": 68,
+        "sha256": "d690b8a441030e689c42c7493c62ec691c48120a59f0e10463214ff0741e667f",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Equivalence.lean",
+        "declaration": "function_name_eq",
+        "start": 139,
+        "end": 140,
+        "sha256": "644100ffb060cdfe972dfc902a2fe2a4554de8f7018155282bedaedc77a33615",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "bindings",
+        "start": 43,
+        "end": 47,
+        "sha256": "72d62b07569aa5b58ca01d7b28401f015d6bc721a19eea75dff8deea0ab0656c",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveValue",
+        "start": 119,
+        "end": 122,
+        "sha256": "eb1651a46453f32de089ea7455a3a560804feff01437a155a0659a0125f77ec0",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveBinInst",
+        "start": 124,
+        "end": 127,
+        "sha256": "bdefe38235942012394f8428b846966458053c19d46ef5457f7a63e5edc596c1",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveIncoming",
+        "start": 151,
+        "end": 153,
+        "sha256": "2ac16d0164be56cc88ac2bb3bc25066b985c3b5022dbbb58bb6cf90f29e11b2a",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveInst",
+        "start": 155,
+        "end": 157,
+        "sha256": "a66d00caea699ad2cedc7fa130e00d09716ba1b865407825e0aa09a066c1bcf8",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveTerminator",
+        "start": 159,
+        "end": 165,
+        "sha256": "ff1b4dcc7bbc86b1bff3e85810f4260ae50e8ae43955facaf0cb8f7c7e8fb74a",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveBlock",
+        "start": 167,
+        "end": 170,
+        "sha256": "b668c205b801d46467ee3f5030dff97d44d58eb265a466da03994494b04635bb",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "labelBindings",
+        "start": 172,
+        "end": 173,
+        "sha256": "44b2737603e470b99fcf6891cf0ae034fa4a71379427ff6b42b7b066bbd51d40",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "valueBindings",
+        "start": 175,
+        "end": 176,
+        "sha256": "9173c453a20a3d00a667d48327cc0cb561a62662bdd287d1bc9b5dac006c4a3f",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveFunction",
+        "start": 178,
+        "end": 185,
+        "sha256": "34a4e20343407799d777f1146f0ef2853fe0455a882ec7bfed46c6895bed15f7",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "declaration": "resolveModule",
+        "start": 187,
+        "end": 188,
+        "sha256": "8c0f66fddd05b76af5ba177265c302195a5a08d2876eebae2957dfac9d42d77e",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/ControlFlow.lean",
+        "declaration": "addPredecessor",
+        "start": 54,
+        "end": 58,
+        "sha256": "55ffd95fec118629c1628b0b2008aa03e69c8ddc5e274797b035d4a534127f41",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "located",
+        "start": 44,
+        "end": 49,
+        "sha256": "0444c36cf654cabec4e7f953553684ebf2ffd0050bb8ff0f1e9ab01ab8e2a582",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "checkPhis",
+        "start": 50,
+        "end": 61,
+        "sha256": "45b2d52772c6602196f20d893eb14d7cbefc93c3ef49785dda967bf240bc27eb",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "predecessors",
+        "start": 76,
+        "end": 81,
+        "sha256": "eac27df8a9e00f4b209324902fb7ae414a27f931a37eeb8befd459a6b3a3cbeb",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "checkCFG",
+        "start": 101,
+        "end": 107,
+        "sha256": "9225472c7886431b3e224d621d3ba93ed5dba3af837436ef1e13d29a84fa6bc8",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "require",
+        "start": 119,
+        "end": 120,
+        "sha256": "a5bd5c7376b96f2d8dac5e075b7cac927ffed8a8d907bea40b1fbfb20eabae63",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "checkReferences",
+        "start": 140,
+        "end": 148,
+        "sha256": "396c736f1fe102f2e13c95166920bb485fd2a6d166c0b0c0b46dead562ddbcb2",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "checkPhiTypes",
+        "start": 150,
+        "end": 153,
+        "sha256": "6044a85ca1ff41cd7ac49958025b43ead709e8835c56b3f672d05f0432f3f52b",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "checkConditionTypes",
+        "start": 155,
+        "end": 158,
+        "sha256": "556a2c496573ab09a7edc4a8a78af5478c1f39f3cc320f2dc16d36356d460940",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "checkFunction",
+        "start": 179,
+        "end": 183,
+        "sha256": "5343b58f41830d74e6f06d02d85239f726f10047ac22b0ff09f66175fcc2bac6",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "declaration": "checkModule",
+        "start": 191,
+        "end": 192,
+        "sha256": "3c2d89762f93e0ee1c560825728153f90565f5a0d2fbeac1888f6762a38c38ac",
+        "commit": "90deec44cd0b28f7cd6a25d7ed8a9566c8c10a86"
+      }
+    ],
+    "normalizer_source_sha256": "61ced6bb0a71742337740b1fad2bc7ddabe63939cdeb5ee7b998e572343a9426",
+    "changes": "Audit namespace/names/imports; private checker views public; canonical prefix excludes final exact-unresolve proofs. Source bodies retained."
+  },
+  "shared_semantics": {
+    "declarations": [
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ValueId",
+        "old_start": 13,
+        "new_start": 13,
+        "noncomment_source_sha256": "c3c05a525366e987eacb67bb724bfcc04efbc58efbc0c5c941055ec8a1c6cfd1"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedValue",
+        "old_start": 19,
+        "new_start": 19,
+        "noncomment_source_sha256": "fc98c74a7ce371aad1399e931fe9506a6af614e868bc50580345d8df5454bad5"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedBinary",
+        "old_start": 35,
+        "new_start": 35,
+        "noncomment_source_sha256": "c02c426c5b651990c9fd3b101251c107fa9ca31cc7fc1a41c11a94dbee28e496"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "NameEnv",
+        "old_start": 40,
+        "new_start": 40,
+        "noncomment_source_sha256": "7a8995fa477b910a5633be258dcb3c9d6a7a333621414bac9c05bedceed13928"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "BlockId",
+        "old_start": 61,
+        "new_start": 61,
+        "noncomment_source_sha256": "95d1c370fa5868a59210c3139500fde079a347258967a55ebe1978c149c01a55"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedInst",
+        "old_start": 64,
+        "new_start": 64,
+        "noncomment_source_sha256": "8ed45b4636ca934452e8a9d5e372bee5e42b79c32f39c3eed68d24e2742aab66"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedTerminator",
+        "old_start": 69,
+        "new_start": 69,
+        "noncomment_source_sha256": "191d94af700e570a13756948bf9ae478caa844c5a8e39ef8fb10758f2009f1db"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedBlock",
+        "old_start": 75,
+        "new_start": 75,
+        "noncomment_source_sha256": "58374556ff3c9d86389fbaaab25d49a77f77c15c09836b66a9aa573881488bb3"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedFunction",
+        "old_start": 80,
+        "new_start": 80,
+        "noncomment_source_sha256": "273c04d599f884c916213314263b549477ffd78a289eb28685656009f5273c15"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedModule",
+        "old_start": 85,
+        "new_start": 85,
+        "noncomment_source_sha256": "09d0a784f49c0fd771d831b0b336c01e5b8e80b9c828534d3dfe9a1e4e413ad9"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "LabelEnv",
+        "old_start": 149,
+        "new_start": 149,
+        "noncomment_source_sha256": "d2fc381f89b69f9fff4cd3d585271870cbf99495f182da91773ed645a2e04f0f"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ValidResolvedValue",
+        "old_start": 93,
+        "new_start": 93,
+        "noncomment_source_sha256": "966e27a92f64c97752d1d59fde08b60d7c856cde0773e39f543155db04cacc4a"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ValidResolvedInst",
+        "old_start": 98,
+        "new_start": 98,
+        "noncomment_source_sha256": "85c707e6eaf55d7c18674afbff6cb7fde2f61e88e0af3ab5cc03c98ba9e3b906"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ValidResolvedTerminator",
+        "old_start": 104,
+        "new_start": 104,
+        "noncomment_source_sha256": "447f3b0310a5bdcbd62f2e8a2616b660d7c9a7f1c0b0e635cecc7e496e8f2621"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ValidResolvedFunction",
+        "old_start": 111,
+        "new_start": 111,
+        "noncomment_source_sha256": "3d262dbcbf8e9f9bff4b75bdd381e53738e94fecae13365ae1e89e75fbd17c13"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedTerminator.successors",
+        "old_start": 267,
+        "new_start": 267,
+        "noncomment_source_sha256": "651b8231ff490d4de38094f646a7cfb5cb07b940b144e6091d225901df5883cb"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedInst.phiType",
+        "old_start": 285,
+        "new_start": 285,
+        "noncomment_source_sha256": "bdd6daeb23d4a4c2984a29801d16e24c9a96e5e24ba8954750fff72c4c1544a2"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "HasPredEdges",
+        "old_start": 290,
+        "new_start": 290,
+        "noncomment_source_sha256": "a6cffa475527c1a8fd1e3196ff43cdeb650a2e738cdc7bf204c702b474cbeab7"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "PhiInputsAgree",
+        "old_start": 298,
+        "new_start": 298,
+        "noncomment_source_sha256": "fd0ccb4afec2527fb228648acf30c8d0fbe3a4b645230d39b674950507b1c326"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedFunction.valueType",
+        "old_start": 303,
+        "new_start": 303,
+        "noncomment_source_sha256": "89bcded0c2cb70b33b4f3181a536028cbfbcaa1ed538c7db9db8baff03c0ae91"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedFunction.HasType",
+        "old_start": 309,
+        "new_start": 309,
+        "noncomment_source_sha256": "ccc892274e6b73f1da415d1a8e9df80fcf8ced177a16927b901ad163c1591d6d"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedValue.normalize",
+        "old_start": 26,
+        "new_start": 26,
+        "noncomment_source_sha256": "e8b4eeb0752cf0c51621e76956bd708b9260179965b53ad92993e3fd01d53b69"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedInst.normalizeLiterals",
+        "old_start": 338,
+        "new_start": 313,
+        "noncomment_source_sha256": "6e101378a9596cf3474f9399dff2123a34a30e5c17cc9aa316e0eb0c9ba25d7c"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedTerminator.normalizeLiterals",
+        "old_start": 342,
+        "new_start": 317,
+        "noncomment_source_sha256": "b5388898c467c6d9e377d59cc2578936c2d3f176013ff9e50f8ae5fc803b01b6"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "ResolvedBlock.normalizeLiterals",
+        "old_start": 347,
+        "new_start": 322,
+        "noncomment_source_sha256": "fa263884d12b4c7e878d0f9e6c93ffe61ddea97c90b9538858e77ed5a140e37c"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "bindings",
+        "old_start": 43,
+        "new_start": 43,
+        "noncomment_source_sha256": "f740717d0678f1b0ed97e9cf8d299c068935d6e3daa4a380a659a1664477e162"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveValue",
+        "old_start": 119,
+        "new_start": 119,
+        "noncomment_source_sha256": "eb1651a46453f32de089ea7455a3a560804feff01437a155a0659a0125f77ec0"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveBinInst",
+        "old_start": 124,
+        "new_start": 124,
+        "noncomment_source_sha256": "bdefe38235942012394f8428b846966458053c19d46ef5457f7a63e5edc596c1"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveIncoming",
+        "old_start": 151,
+        "new_start": 151,
+        "noncomment_source_sha256": "2ac16d0164be56cc88ac2bb3bc25066b985c3b5022dbbb58bb6cf90f29e11b2a"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveInst",
+        "old_start": 155,
+        "new_start": 155,
+        "noncomment_source_sha256": "a66d00caea699ad2cedc7fa130e00d09716ba1b865407825e0aa09a066c1bcf8"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveTerminator",
+        "old_start": 159,
+        "new_start": 159,
+        "noncomment_source_sha256": "ff1b4dcc7bbc86b1bff3e85810f4260ae50e8ae43955facaf0cb8f7c7e8fb74a"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveBlock",
+        "old_start": 167,
+        "new_start": 167,
+        "noncomment_source_sha256": "b668c205b801d46467ee3f5030dff97d44d58eb265a466da03994494b04635bb"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "labelBindings",
+        "old_start": 172,
+        "new_start": 172,
+        "noncomment_source_sha256": "44b2737603e470b99fcf6891cf0ae034fa4a71379427ff6b42b7b066bbd51d40"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "valueBindings",
+        "old_start": 175,
+        "new_start": 175,
+        "noncomment_source_sha256": "9173c453a20a3d00a667d48327cc0cb561a62662bdd287d1bc9b5dac006c4a3f"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveFunction",
+        "old_start": 178,
+        "new_start": 178,
+        "noncomment_source_sha256": "34a4e20343407799d777f1146f0ef2853fe0455a882ec7bfed46c6895bed15f7"
+      },
+      {
+        "file": "Veir/Parser/NameResolutionSketch.lean",
+        "name": "resolveModule",
+        "old_start": 187,
+        "new_start": 187,
+        "noncomment_source_sha256": "8c0f66fddd05b76af5ba177265c302195a5a08d2876eebae2957dfac9d42d77e"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "Clause",
+        "old_start": 9,
+        "new_start": 9,
+        "noncomment_source_sha256": "0d259a349acbded655ddba9bdf713d96c194b8d03f8e615ace7bfc736359c0dc"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "Clause.message",
+        "old_start": 16,
+        "new_start": 16,
+        "noncomment_source_sha256": "59442f220310f91b314429954b70f7e4d161624cbc79b4dcf80cf65c06588654"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "Diagnostic",
+        "old_start": 30,
+        "new_start": 30,
+        "noncomment_source_sha256": "343affb68befa0b31e625479b63a6b24c0b3ae1821e0bf5b3f2d025eab16096c"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "Diagnostic.render",
+        "old_start": 38,
+        "new_start": 38,
+        "noncomment_source_sha256": "d10c1520c1ee4b08a371f355a1adb942399623a5524b905f5b8703081469552c"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "located",
+        "old_start": 44,
+        "new_start": 44,
+        "noncomment_source_sha256": "9878813a8a09a415928e54a9bf429da29b84a04cf1363bd0b3019c3ef4709f67"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "checkPhis",
+        "old_start": 50,
+        "new_start": 50,
+        "noncomment_source_sha256": "45b2d52772c6602196f20d893eb14d7cbefc93c3ef49785dda967bf240bc27eb"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "predecessors",
+        "old_start": 76,
+        "new_start": 76,
+        "noncomment_source_sha256": "eac27df8a9e00f4b209324902fb7ae414a27f931a37eeb8befd459a6b3a3cbeb"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "checkCFG",
+        "old_start": 101,
+        "new_start": 101,
+        "noncomment_source_sha256": "9225472c7886431b3e224d621d3ba93ed5dba3af837436ef1e13d29a84fa6bc8"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "require",
+        "old_start": 119,
+        "new_start": 119,
+        "noncomment_source_sha256": "a5bd5c7376b96f2d8dac5e075b7cac927ffed8a8d907bea40b1fbfb20eabae63"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "checkReferences",
+        "old_start": 140,
+        "new_start": 140,
+        "noncomment_source_sha256": "396c736f1fe102f2e13c95166920bb485fd2a6d166c0b0c0b46dead562ddbcb2"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "checkPhiTypes",
+        "old_start": 150,
+        "new_start": 150,
+        "noncomment_source_sha256": "6044a85ca1ff41cd7ac49958025b43ead709e8835c56b3f672d05f0432f3f52b"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "checkConditionTypes",
+        "old_start": 155,
+        "new_start": 155,
+        "noncomment_source_sha256": "556a2c496573ab09a7edc4a8a78af5478c1f39f3cc320f2dc16d36356d460940"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "checkFunction",
+        "old_start": 179,
+        "new_start": 179,
+        "noncomment_source_sha256": "5343b58f41830d74e6f06d02d85239f726f10047ac22b0ff09f66175fcc2bac6"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Validator.lean",
+        "name": "checkModule",
+        "old_start": 191,
+        "new_start": 191,
+        "noncomment_source_sha256": "3c2d89762f93e0ee1c560825728153f90565f5a0d2fbeac1888f6762a38c38ac"
+      },
+      {
+        "file": "Veir/Parser/LLVM/Source/Domain.lean",
+        "name": "FunctionDomain",
+        "old_start": 12,
+        "new_start": 14,
+        "noncomment_source_sha256": "6e5b3aa0ff02adc5f2f5add100ce73a02ef24309e3842e2b6fc89b5d8dcb3d73"
+      },
+      {
+        "file": "Veir/Parser/LLVM/PrintableSource.lean",
+        "name": "PrintableNames",
+        "old_start": 150,
+        "new_start": 150,
+        "noncomment_source_sha256": "901a026d3d25e6e8c2d979e6ece339c3fdb8ae76b12901c0239f7bfc03c09b9f"
+      }
+    ],
+    "whole_identical_files": {
+      "Veir/Parser/LLVMLexer.lean": "cdf5cdf862680d9c116debef257df27d0fd3658414cd2a8b802ef79c412cc6ad",
+      "Veir/Parser/LLVMAST.lean": "e3d115cde238a737c6f40a0469711a421262f095e7953ce8d2c4d077de89a531",
+      "Veir/Parser/ResolvesList.lean": "f00cc18e4d7cf1cf94d565f8c4fdcca453b35dd1c8436686e9d0e3c87ced0b3d",
+      "Veir/Parser/LLVM/Expansion.lean": "11168a1b313f26adfb1c952a08333f5c0ae164979ba42d780cf40995316f4ac5",
+      "Veir/Parser/LLVM/Source/Attributes.lean": "e50d8d48c5f9f1c9f6fdef9c1ff3983dd27a2c2d5d962d6b41b6c33f7a7d0aaf",
+      "Veir/Parser/LLVM/Source/Typing.lean": "5236359cb9d92ca900e954f0e15de0facdabc3fc70bf6d47ba4ed925578884e5",
+      "Veir/Parser/LLVM/Source/ControlFlow.lean": "9196a951c0ea1a303d9af76cba7d16a687ad83047efad83b6cf0b3a55c04e072",
+      "Veir/IR/Skeleton/Schema.lean": "906228383a22049cb8cf61454e2e256575338d893a8f109f4446816497261c0c",
+      "Veir/IR/Skeleton/Build.lean": "b0354d5c8b2fb3a2a0a96de5db387f9305598bbf18a82cf92efbacdffd2059ce"
+    }
+  },
+  "costs": {
+    "definition": "All physical / nonblank, noncomment Lean lines, including copied executables, helpers, checks, scaffolding and both side links.",
+    "roles": {
+      "package roots and complete axiom checks": {
+        "files": 4,
+        "physical": 55,
+        "sloc": 50
+      },
+      "frozen audit and extracts": {
+        "files": 19,
+        "physical": 1141,
+        "sloc": 912
+      }
+    },
+    "total": {
+      "files": 23,
+      "physical": 1196,
+      "sloc": 962
+    },
+    "files": [
+      {
+        "file": "Audit/Axioms.lean",
+        "role": "package roots and complete axiom checks",
+        "physical": 44,
+        "sloc": 41,
+        "sha256": "582c1526aca10d7bc531a5f8717c12976bba91c5a2a9fa6302f2444fe3ea26a8"
+      },
+      {
+        "file": "Audit/CanonicalOrder/CFG.lean",
+        "role": "frozen audit and extracts",
+        "physical": 74,
+        "sloc": 66,
+        "sha256": "5db622b5e3d9975f751f38c7a58fdddb040bd792e0450641c0d2324d41cad246"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Canonical.lean",
+        "role": "frozen audit and extracts",
+        "physical": 103,
+        "sloc": 76,
+        "sha256": "7ff9c8df1a330913576a0523cdf682766d520fc6289859b7f3a145e52625c812"
+      },
+      {
+        "file": "Audit/CanonicalOrder/CanonicalFacts.lean",
+        "role": "frozen audit and extracts",
+        "physical": 58,
+        "sloc": 47,
+        "sha256": "29752ad55e212b3590fcb414b9d7b429f2750a5d0fe77a14950d7569a5561d4c"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Checker.lean",
+        "role": "frozen audit and extracts",
+        "physical": 80,
+        "sloc": 64,
+        "sha256": "cba53985f6b241083bcc81dce658b373e6f9d08e4af86bf15ffebb76798ff434"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Common.lean",
+        "role": "frozen audit and extracts",
+        "physical": 63,
+        "sloc": 54,
+        "sha256": "08d61c7290c3201ab225ad2fd00079120a51511e3a3619081dc41221645dbf2d"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Expansion.lean",
+        "role": "frozen audit and extracts",
+        "physical": 72,
+        "sloc": 60,
+        "sha256": "4934e102dd765bc78bd6e1e795675d06a3ca0b7126969bc91ebbe06cf7e98066"
+      },
+      {
+        "file": "Audit/CanonicalOrder/ExpansionSource.lean",
+        "role": "frozen audit and extracts",
+        "physical": 39,
+        "sloc": 30,
+        "sha256": "8ecf4dad6cb60c6bd4e026fd82b53d5764b8f2e8971fc4e1ad149ca9c2c28081"
+      },
+      {
+        "file": "Audit/CanonicalOrder/ExpansionTiles.lean",
+        "role": "frozen audit and extracts",
+        "physical": 55,
+        "sloc": 45,
+        "sha256": "953f48362f2aa938eb4b937d53c09d1470257bf9dc83c410485b3acbb799f17b"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Extraction.lean",
+        "role": "frozen audit and extracts",
+        "physical": 40,
+        "sloc": 36,
+        "sha256": "3f2cdf24f5d818fa9dc8bb775ddba6cf848b65ac9fade0f238b6ea9d40094db9"
+      },
+      {
+        "file": "Audit/CanonicalOrder/NewLinks.lean",
+        "role": "frozen audit and extracts",
+        "physical": 77,
+        "sloc": 57,
+        "sha256": "c53a20cea9dff53dee2dd9ed03314347c90875639b0cfa6337a69b0cf40a8ef6"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Passes.lean",
+        "role": "frozen audit and extracts",
+        "physical": 106,
+        "sloc": 90,
+        "sha256": "72d4ca9fbe91773ba44b7b67a82f84a974a8376e62e1263a4da3fc87beaee2f4"
+      },
+      {
+        "file": "Audit/CanonicalOrder/PublicPrefix.lean",
+        "role": "frozen audit and extracts",
+        "physical": 38,
+        "sloc": 30,
+        "sha256": "9ff5344b49445069be6c55ddbd384ee91d2a682188a2c4b7a2850025c70270c1"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Range.lean",
+        "role": "frozen audit and extracts",
+        "physical": 81,
+        "sloc": 63,
+        "sha256": "25f59ee521791c08f6da712992e6c9eebf7babe8b122d74839aef9422615d962"
+      },
+      {
+        "file": "Audit/CanonicalOrder/RawInput.lean",
+        "role": "frozen audit and extracts",
+        "physical": 16,
+        "sloc": 11,
+        "sha256": "f2d842b66ed05da9b285933611b91d3732e77b544d939ba07882d2aacefafb6b"
+      },
+      {
+        "file": "Audit/CanonicalOrder/RelationFacts.lean",
+        "role": "frozen audit and extracts",
+        "physical": 51,
+        "sloc": 40,
+        "sha256": "d2d9339293ddc65d7f2d8db7d1d5bf8e75fe2f686252b07f95748ce7a9ec4f11"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Relations.lean",
+        "role": "frozen audit and extracts",
+        "physical": 29,
+        "sloc": 20,
+        "sha256": "f01306fce4d369328f7b20e390578844f8f78f180eeb977666838a12e92d2322"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Resolver.lean",
+        "role": "frozen audit and extracts",
+        "physical": 61,
+        "sloc": 46,
+        "sha256": "d6bde68bbd4fc68e2e32d949cc93ebe68a4b01df54b6668609f658b2440bfea7"
+      },
+      {
+        "file": "Audit/CanonicalOrder/Text.lean",
+        "role": "frozen audit and extracts",
+        "physical": 37,
+        "sloc": 31,
+        "sha256": "986d76a44df7f192fd6b4d7f591db762a3c7d5266eea1bfbc318e4909dbde33b"
+      },
+      {
+        "file": "Audit/Checks.lean",
+        "role": "package roots and complete axiom checks",
+        "physical": 5,
+        "sloc": 4,
+        "sha256": "e8ef5c5c00ea8f95ad6c30f36e8b1995176949559247efdd87d5e8e657e30c52"
+      },
+      {
+        "file": "Audit/OldSide/Checks.lean",
+        "role": "package roots and complete axiom checks",
+        "physical": 5,
+        "sloc": 4,
+        "sha256": "715974dcb3df40e16370007281151d5c7e4a90cce950cd53d6a3fb3603890242"
+      },
+      {
+        "file": "Audit/OldSide/OldLinks.lean",
+        "role": "frozen audit and extracts",
+        "physical": 61,
+        "sloc": 46,
+        "sha256": "129aaee9087498b6e8fb6c0bb91caca8358d2d46350cc2aaef8d0fc8a37f5f8a"
+      },
+      {
+        "file": "Audit.lean",
+        "role": "package roots and complete axiom checks",
+        "physical": 1,
+        "sloc": 1,
+        "sha256": "a549aac09cb4e101945363a05225706b0b9e51747d4fbf1f74733779097b8689"
+      }
+    ]
+  },
+  "imported_source_costs": {
+    "old": {
+      "modules": {
+        "Veir.Parser.LLVM.Source.Attributes": {
+          "source_sha256": "e50d8d48c5f9f1c9f6fdef9c1ff3983dd27a2c2d5d962d6b41b6c33f7a7d0aaf",
+          "physical": 30,
+          "sloc": 19
+        },
+        "Veir.Parser.NameResolutionSketch": {
+          "source_sha256": "5339ad5a20a12211eed48520605bf4e424ad723907edb5314f0c5be89c1e3513",
+          "physical": 719,
+          "sloc": 571
+        },
+        "Veir.Parser.LLVMAST": {
+          "source_sha256": "e3d115cde238a737c6f40a0469711a421262f095e7953ce8d2c4d077de89a531",
+          "physical": 1150,
+          "sloc": 895
+        },
+        "Veir.Parser.LLVMLexer": {
+          "source_sha256": "cdf5cdf862680d9c116debef257df27d0fd3658414cd2a8b802ef79c412cc6ad",
+          "physical": 827,
+          "sloc": 629
+        },
+        "Veir.GlobalOpInfo": {
+          "source_sha256": "9d561c529d62ad947719f13e6b156c65427b54f643bc5cbffc8e31100e499813",
+          "physical": 626,
+          "sloc": 535
+        },
+        "Veir.Meta.OpCode": {
+          "source_sha256": "1dae244e06ef201fe5415ad89d30abf1b08484a6cffb362f232c2218f8e72b53",
+          "physical": 222,
+          "sloc": 130
+        },
+        "Veir.Meta.Attrs": {
+          "source_sha256": "36d2ee6f171a560c2196aab958215322c66368a002f9b270b89003716dc660a8",
+          "physical": 26,
+          "sloc": 20
+        },
+        "Veir.IR.Basic": {
+          "source_sha256": "31a0cda592fc53474e8ab7ce14882b59efdaedaabe9e218903fa6cadf7f6fe54",
+          "physical": 2465,
+          "sloc": 1785
+        },
+        "Veir.Prelude": {
+          "source_sha256": "eb22fd9b3b028bf84c169d6c6ca9d6140f0d65bf57d6493d91bbef9299c9dbdd",
+          "physical": 49,
+          "sloc": 35
+        },
+        "Veir.IR.OpCode": {
+          "source_sha256": "dd724156ab973e3877588593ad410c0024829c6b4e8f94038f95b120296d1302",
+          "physical": 218,
+          "sloc": 141
+        },
+        "Veir.IR.Attribute": {
+          "source_sha256": "5177275097d81a8017710aad5f7dbb99ca89e6e2309831da237f51d01b3e5af1",
+          "physical": 2219,
+          "sloc": 1405
+        },
+        "Veir.ForLean": {
+          "source_sha256": "a5fdd4f52a73d21df34f3ceaa56241c078485a017e8feb8720f469a9724572eb",
+          "physical": 1018,
+          "sloc": 800
+        },
+        "Veir.Meta.Tactic.BVNormalizeSimp": {
+          "source_sha256": "d31626f29a5ccd86202e84b06b19c3d043d64c656b50f1ddf0b9ff9befd84998",
+          "physical": 8,
+          "sloc": 4
+        },
+        "Veir.Data.Float": {
+          "source_sha256": "95146b0bc922b999fe4a83af713262733e81792b9c06c330f79e225916bd3527",
+          "physical": 3,
+          "sloc": 2
+        },
+        "Veir.Data.Float.Basic": {
+          "source_sha256": "8b5260bba9ab53ba49910b7c3362ae012a29e6b9f73417c9f8248367ad1604ab",
+          "physical": 263,
+          "sloc": 146
+        },
+        "Veir.Meta.Deriving": {
+          "source_sha256": "5056e8e63261036887527ebed1deb0cc2d46282847075f73ba3eeabd83b78abb",
+          "physical": 64,
+          "sloc": 26
+        },
+        "Veir.IR.Simp": {
+          "source_sha256": "4f0d6787f906b93f5fc91915b3427f772c553fc7c5231bffeb9903b54fc2f038",
+          "physical": 18,
+          "sloc": 10
+        },
+        "Veir.OpCode": {
+          "source_sha256": "b4b15c8f9370eef8485220dee1b2b86acc7ff745360e8f8f509596cbc09edf38",
+          "physical": 54,
+          "sloc": 32
+        },
+        "Veir.Dialects.Arith.OpInfo": {
+          "source_sha256": "a620b7f749c679f4d85307170f5acbb474c2e615331bc8db393a5cd976e6a7bc",
+          "physical": 465,
+          "sloc": 408
+        },
+        "Veir.IR.OpInfo": {
+          "source_sha256": "2856cb0799eb44d902d1d8c89a861340ccb5823afdf3517ce3fd72594e58a006",
+          "physical": 223,
+          "sloc": 93
+        },
+        "Veir.IR.WellFormed": {
+          "source_sha256": "64cabc96040f275d161e1e7d0ed7c9710524ae4ea6861a25756bbd42cff4b8a9",
+          "physical": 1639,
+          "sloc": 1405
+        },
+        "Veir.IR.Fields": {
+          "source_sha256": "71b844466d75efed49a83112e204e4b4da45dbe314def5939b7d7e874f72e890",
+          "physical": 916,
+          "sloc": 718
+        },
+        "Veir.IR.Mutators": {
+          "source_sha256": "86907f596d39ea4c4cd2d7d01f6b224ebf50c6ad2c7f3af4c6caa6ccb8cc0f81",
+          "physical": 914,
+          "sloc": 691
+        },
+        "Veir.IR.InBounds": {
+          "source_sha256": "6ddbe34387a3287b357baf9541481e8bd49aa946da670f8908ec106c9df4eafd",
+          "physical": 627,
+          "sloc": 487
+        },
+        "Veir.IR.GetSet": {
+          "source_sha256": "43f7c55c03294b5792adae06044eef4dd31a7df9ae33bfc968e6c0ee2406066b",
+          "physical": 16266,
+          "sloc": 13788
+        },
+        "Veir.IR.Grind": {
+          "source_sha256": "ff3bd0d977bdeaea5f1eba9a768bb6427155a7207d55633584c9d23e7740a6c8",
+          "physical": 57,
+          "sloc": 43
+        },
+        "Veir.FoldDecision": {
+          "source_sha256": "0da13cb316a738ff9354cd55051eb94e514bba713510d0f3cac99310a1d0568b",
+          "physical": 26,
+          "sloc": 9
+        },
+        "Veir.Interpreter.RuntimeValue.Basic": {
+          "source_sha256": "c8ac006e6e6fbe231c4f237f8bcbff661ede4c1c132d4309a90035c1f6796d7d",
+          "physical": 67,
+          "sloc": 39
+        },
+        "Veir.Data.LLVM.Byte.Basic": {
+          "source_sha256": "e70af105097c375bccd24b9aea9b9f7708d7205861ad06003035d8c662c74709",
+          "physical": 282,
+          "sloc": 192
+        },
+        "Veir.Data.LLVM.Int.Bitblast": {
+          "source_sha256": "c08f7e54c0347ff43d64f976ee555aa8f28cef1335a3180634270ddccd1ae926",
+          "physical": 926,
+          "sloc": 763
+        },
+        "Veir.Meta.Tactic.BVDecide": {
+          "source_sha256": "0fb264850abca1ef762d0817a1c7d64235660c990ae42d9ea98732d787404767",
+          "physical": 47,
+          "sloc": 19
+        },
+        "Veir.Data.LLVM.Int.Basic": {
+          "source_sha256": "527c8fada812b77ad47743b469e097eaa6b81347e0d878c3714c082f07fbf708",
+          "physical": 856,
+          "sloc": 334
+        },
+        "Veir.Data.Refinement": {
+          "source_sha256": "20dc4ea2b6daae3f14d32aa2728baa64bd13af5d8e320bef0e75772ad8b45291",
+          "physical": 43,
+          "sloc": 24
+        },
+        "Veir.Data.LLVM.Ptr": {
+          "source_sha256": "85a94195aec72213a4a806e0136a66068f5755358d5dc26b8a5ef50b34ec3d74",
+          "physical": 4,
+          "sloc": 3
+        },
+        "Veir.Data.LLVM.Ptr.Basic": {
+          "source_sha256": "3ba4d50dbafb87d6d72c0a72e855847bef02b2399f2b724e9153bf17a9e37f44",
+          "physical": 51,
+          "sloc": 30
+        },
+        "Veir.Data.Pointer.Basic": {
+          "source_sha256": "d8d5f2f47dee4eabc588e94e9c7a8f760b1d77e5be4c7098b7838718bdd42e93",
+          "physical": 32,
+          "sloc": 16
+        },
+        "Veir.Data.LLVM.Ptr.Lemmas": {
+          "source_sha256": "4a83b416d8cf0df0d76cadf0c8ea06d4dd4777b493f74eed8f9d2ac51bef2c56",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Data.RISCV.Reg.Basic": {
+          "source_sha256": "9e8cf0cc04b062135c0d7b1a485b5fcb862957532f52476eb704f40a177b89c5",
+          "physical": 755,
+          "sloc": 265
+        },
+        "Veir.Verifier.Basic": {
+          "source_sha256": "06e01cc2ebdbda217efa911ddd5627c9e740e1d0b0d4da74c03aa84998782aa7",
+          "physical": 523,
+          "sloc": 400
+        },
+        "Veir.Dialects.Arith.Properties": {
+          "source_sha256": "265963908a119a8e0b2eadf5da480050a64065047ae5245e44fdcce7c2140d2c",
+          "physical": 48,
+          "sloc": 33
+        },
+        "Veir.Dialects.LLVM.Properties": {
+          "source_sha256": "e7e0827e00759168639fde503dee0d1e8708f25ff605d74c28d54c7f177617a1",
+          "physical": 943,
+          "sloc": 743
+        },
+        "Veir.Data.LLVM.FloatPred": {
+          "source_sha256": "b94e01e129473820231e24a28ad87369464d923779e26c70a7d28be0e544b68c",
+          "physical": 69,
+          "sloc": 59
+        },
+        "Veir.Data.LLVM.AtomicOrdering": {
+          "source_sha256": "6846db3845830d617c8e44558382538bbcadf8de6572c941cb5af208721628bf",
+          "physical": 43,
+          "sloc": 32
+        },
+        "Veir.Data.LLVM.ComdatKind": {
+          "source_sha256": "85931c6b503ae2b7a3771f791d370ad38f1f90ed53c91eac074da113d62e7c89",
+          "physical": 34,
+          "sloc": 26
+        },
+        "Veir.Dialects.Builtin.Properties": {
+          "source_sha256": "a5378f796bc895bdc6da17491a546294bdfbc33d308babcadb15036d20792b7c",
+          "physical": 75,
+          "sloc": 48
+        },
+        "Veir.Dialects.LLVM.OpInfo": {
+          "source_sha256": "0fb6b3a8728f3187cbe26397104b5af165787d2e3acf62e97a2f71e7a13f1922",
+          "physical": 1718,
+          "sloc": 1615
+        },
+        "Veir.Interfaces.ControlFlowInterfaces": {
+          "source_sha256": "1fb9a5e848b1101b271153baa977e2235dad4a1eaac51ed33d3b849aba8c88aa",
+          "physical": 94,
+          "sloc": 51
+        },
+        "Veir.Dialects.Cf.Properties": {
+          "source_sha256": "f19ed21b318ec38a1f2e0f40f68dac570385ba56563ea154f8bd2da1ab95f293",
+          "physical": 34,
+          "sloc": 24
+        },
+        "Veir.ConstantMaterialization": {
+          "source_sha256": "63b512be9947050825c48e0fc2277a78fdab0585ef9ffe7852a0739a71f426d3",
+          "physical": 32,
+          "sloc": 13
+        },
+        "Veir.Interpreter.Interp": {
+          "source_sha256": "c00497d5f29f03dd77a7ccb191ed74eb97713b7fdf75dc6a4d0bc09818607d9c",
+          "physical": 165,
+          "sloc": 114
+        },
+        "Veir.Interfaces.DataLayoutInterfaces": {
+          "source_sha256": "b271e7f086c322cc2dfb251145a472f7e8f38012fe156b8b28130e904c3c39c2",
+          "physical": 73,
+          "sloc": 28
+        },
+        "Veir.Interpreter.Memory": {
+          "source_sha256": "8fee0df02ae0c731164bb7574968e740f002201299e237b58b0872703e0e17d1",
+          "physical": 343,
+          "sloc": 166
+        },
+        "Veir.Dialects.Builtin.OpInfo": {
+          "source_sha256": "2f5348509a541ffa467104e6b48baadd9b698c67e152d7a60d62377e553ee7d5",
+          "physical": 138,
+          "sloc": 109
+        },
+        "Veir.Dialects.Func.OpInfo": {
+          "source_sha256": "cbecdf6c2de2603bd1bc8da056f1947a531a0e758f830c903c76ee168072adfb",
+          "physical": 157,
+          "sloc": 128
+        },
+        "Veir.Dialects.Func.Properties": {
+          "source_sha256": "01807fae01f10dfb14b5e6ef49c16e16cddf7cc91c91e1c0df5bce56d3258901",
+          "physical": 58,
+          "sloc": 39
+        },
+        "Veir.Dialects.Cf.OpInfo": {
+          "source_sha256": "e944ef69b17d1921a5fed29159b81af28228be0212bb16fef7813d24cb7a1021",
+          "physical": 141,
+          "sloc": 117
+        },
+        "Veir.Dialects.RISCV.OpInfo": {
+          "source_sha256": "7ba12c7d959c0257d663b408165c97bb7f3d50a1db494f8c0fe6969186d0fd6c",
+          "physical": 931,
+          "sloc": 871
+        },
+        "Veir.Dialects.RISCV.Properties": {
+          "source_sha256": "3bebef148d1084301dd0327e66616455f9425c5d467eea04ade561e69d7c9844",
+          "physical": 78,
+          "sloc": 43
+        },
+        "Veir.Data.Casting": {
+          "source_sha256": "c73197ac5ca8830ac3dbb37245b1728ffaf0d9db3938ef93433ae9e05147aec9",
+          "physical": 83,
+          "sloc": 51
+        },
+        "Veir.Dialects.RISCV_Cf.OpInfo": {
+          "source_sha256": "764acb340fba48807bf5fce4a1666c6f3c76de47fac24a9635d18a6d4fba7c5f",
+          "physical": 448,
+          "sloc": 403
+        },
+        "Veir.Dialects.RISCV_Cf.Properties": {
+          "source_sha256": "eb42e8ea5900525048302ea5d70964b0ba10734296a5f92610cbcb6d44944b7d",
+          "physical": 75,
+          "sloc": 50
+        },
+        "Veir.Dialects.RISCV_Stack.OpInfo": {
+          "source_sha256": "0a59ade9451589bd517fed6ac9974811b2323ee116f1333dab226c90bffd8bca",
+          "physical": 101,
+          "sloc": 80
+        },
+        "Veir.Dialects.RISCV_Stack.Properties": {
+          "source_sha256": "85a8ba4d331e6b882599d0a1ae84902e2659b7b6e71754b41bbb3ee629460a5c",
+          "physical": 30,
+          "sloc": 17
+        },
+        "Veir.Dialects.RV64.OpInfo": {
+          "source_sha256": "6fa0926e57108d64c70feffeb9e331e9cbf6fcf8c76244e0d7d3262c5234a86e",
+          "physical": 84,
+          "sloc": 63
+        },
+        "Veir.Dialects.ModArith.OpInfo": {
+          "source_sha256": "decbb0850f4d87da5ae6df5b1b1149e96c9d8af7628ba8c82b2f21751e11942e",
+          "physical": 185,
+          "sloc": 155
+        },
+        "Veir.Dialects.ModArith.Properties": {
+          "source_sha256": "507e48e4cba1c2beafd623e688b55b8d92b2d383920466fe73f236037bb41184",
+          "physical": 29,
+          "sloc": 19
+        },
+        "Veir.Dialects.Datapath.OpInfo": {
+          "source_sha256": "fd4a3751fe68d7967d3d28f81e5abd653f4f0e5a9f2f400551b730e32f06ac16",
+          "physical": 97,
+          "sloc": 77
+        },
+        "Veir.Dialects.Comb.OpInfo": {
+          "source_sha256": "7694049f8a708b8b7391f36cf5f102e87720910d566446bd85ad7ac52a3e10d6",
+          "physical": 156,
+          "sloc": 133
+        },
+        "Veir.Dialects.Comb.Properties": {
+          "source_sha256": "22058670e912f746b1566c8c7f67f7928db4403c854913f263e577a022db29bf",
+          "physical": 46,
+          "sloc": 31
+        },
+        "Veir.Dialects.HW.OpInfo": {
+          "source_sha256": "bb066fe03b9444aec69ae973ec35cd95a965259009bf3e3c5d656504fe400da6",
+          "physical": 174,
+          "sloc": 144
+        },
+        "Veir.Dialects.HW.Properties": {
+          "source_sha256": "4999ce6e03e326f6b68aa62a26af29ac0098f939de800bee5518051accc6c971",
+          "physical": 83,
+          "sloc": 57
+        },
+        "Veir.Data.HW.Basic": {
+          "source_sha256": "d5ebff44d99d00fcec1c657500ac1aac39a2f8c5ef0f12883c3c9595a2c75c98",
+          "physical": 21,
+          "sloc": 10
+        },
+        "Veir.Data.Comb.Basic": {
+          "source_sha256": "2663232ea73e76c4b4e4ee77cb7a80b4e1cd9a77ced1f30aca23507410294d55",
+          "physical": 20,
+          "sloc": 11
+        },
+        "Veir.Dialects.Verif.OpInfo": {
+          "source_sha256": "a716b00f36c133da165063b311e1519f600d778e131e581dafdb020976d77c05",
+          "physical": 95,
+          "sloc": 77
+        },
+        "Veir.Dialects.Verif.Properties": {
+          "source_sha256": "ed8d4bd7551373457c56a0eca7a11905c81af4ff564f5117374bbb9c44005823",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Dialects.PDL.OpInfo": {
+          "source_sha256": "bc46deff0c998a3d32ef23e10c0cd7d1a63a99765987e54877cc0de9f66bb7ba",
+          "physical": 489,
+          "sloc": 411
+        },
+        "Veir.Dialects.PDL.Properties": {
+          "source_sha256": "f725a965f7724e520da0a6b15acbde39548722264146e43d851693f022b02236",
+          "physical": 239,
+          "sloc": 146
+        },
+        "Veir.Dialects.IO.OpInfo": {
+          "source_sha256": "32645142db22cdf6b494c57846ee3b2f5d58e6cd96b044baeda4dfbd16e1fc90",
+          "physical": 155,
+          "sloc": 99
+        },
+        "Veir.Dialects.GMIR.OpInfo": {
+          "source_sha256": "7748be90b54b36a2d88bb9236cfe60ecaa0ae78cb4dfcd1f4d1f2de6f3143945",
+          "physical": 537,
+          "sloc": 480
+        },
+        "Veir.Dialects.GMIR.Properties": {
+          "source_sha256": "857be7cd0c38a3d7e3207968c185844fc457c77f72920e3c3bdc3aef30f1eb16",
+          "physical": 43,
+          "sloc": 27
+        },
+        "Veir.Dialects.Test.OpInfo": {
+          "source_sha256": "cada640d8b3dbcfafe9dba0410c7fab3333c0e7acbd933e9a0d53dfca704eae1",
+          "physical": 63,
+          "sloc": 47
+        },
+        "Veir.Dialects.LLZK.Felt.OpInfo": {
+          "source_sha256": "26cd104208f71d8fb750d01857479737a2d5548f61e4a95b2751a801b0a98f22",
+          "physical": 223,
+          "sloc": 182
+        },
+        "Veir.Dialects.LLZK.Felt.Properties": {
+          "source_sha256": "ec292faf02071a8a7ae140401608e09023ee1a4f923b2363fec3e9e298bc1588",
+          "physical": 30,
+          "sloc": 18
+        },
+        "Veir.Data.Felt": {
+          "source_sha256": "c2ed710029741164eaad60f7c885357df58a5437ded4bcd65dd0f112525f74f1",
+          "physical": 66,
+          "sloc": 44
+        },
+        "Veir.Dialects.LLZK.Include.OpInfo": {
+          "source_sha256": "92a2726378b9377eb2e1c16d13c01f6ad47fa6f04e7f6273d929dca907ecd79f",
+          "physical": 86,
+          "sloc": 67
+        },
+        "Veir.Dialects.LLZK.Include.Properties": {
+          "source_sha256": "f37dd2854f25a757e93dbb31fd637fa78131a27ccd4186823e880f7bf392820f",
+          "physical": 34,
+          "sloc": 23
+        },
+        "Veir.Dialects.LLZK.Function.OpInfo": {
+          "source_sha256": "461f1e71d6d5d165da2db3da8afef99c82455d0d080071e37f623829aa57b74a",
+          "physical": 284,
+          "sloc": 238
+        },
+        "Veir.Dialects.LLZK.Function.Properties": {
+          "source_sha256": "3a7b370e60d8d8e016a17eb987a3e5ecdee0543553fcaa7d144b19c7ff447bcc",
+          "physical": 128,
+          "sloc": 107
+        },
+        "Veir.Dialects.Cir.OpInfo": {
+          "source_sha256": "71bffbe00f36ab2fd8d0912c3153fc6fb87e87fc59e85914e2ef9be77ef58f02",
+          "physical": 369,
+          "sloc": 305
+        },
+        "Veir.Dialects.Cir.Properties": {
+          "source_sha256": "7d24af921dc29b523f4340a0e63ec67dec57a2388ca4b0ac3edb039c076cabfa",
+          "physical": 270,
+          "sloc": 188
+        },
+        "Veir.Dialects.Seq.OpInfo": {
+          "source_sha256": "ab71bb0e4b10bc49cac490d7c819cbf781a80b9a2474e68b0fb7a4864d10cdc9",
+          "physical": 108,
+          "sloc": 86
+        },
+        "Veir.Dialects.Seq.Properties": {
+          "source_sha256": "2f708b86c4e5279fa34834a6dbc5ffb965458b3eca528b9df3340607904aac27",
+          "physical": 36,
+          "sloc": 23
+        },
+        "Veir.Printer.CustomPrinting": {
+          "source_sha256": "5d95b29afc07ea961e8d273af6f036f8bc89b569b9ced23723f02fbeaec1d292",
+          "physical": 188,
+          "sloc": 110
+        },
+        "Veir.Dialects.Func.Printing": {
+          "source_sha256": "91880d86a9def757eac89a8f0b850c80b8050775a27752199dd70b78a68a25f0",
+          "physical": 96,
+          "sloc": 67
+        },
+        "Veir.Parser.ResolvesList": {
+          "source_sha256": "f00cc18e4d7cf1cf94d565f8c4fdcca453b35dd1c8436686e9d0e3c87ced0b3d",
+          "physical": 235,
+          "sloc": 187
+        },
+        "Veir.Parser.LLVM.Source.Domain": {
+          "source_sha256": "b63f4db66096aa4a5bafdc4ac77f4e26845b807b6f9ac52c43cce8cd33f509e0",
+          "physical": 62,
+          "sloc": 41
+        },
+        "Veir.Parser.LLVM.Source.ControlFlow": {
+          "source_sha256": "9196a951c0ea1a303d9af76cba7d16a687ad83047efad83b6cf0b3a55c04e072",
+          "physical": 285,
+          "sloc": 248
+        },
+        "Veir.Parser.LLVM.Source.Typing": {
+          "source_sha256": "5236359cb9d92ca900e954f0e15de0facdabc3fc70bf6d47ba4ed925578884e5",
+          "physical": 112,
+          "sloc": 85
+        },
+        "Veir.Parser.LLVM.Validator": {
+          "source_sha256": "99a827bf9f08ce2b491d0de842672072397a1648e0dc63da1b26ae04ab710d9a",
+          "physical": 231,
+          "sloc": 184
+        },
+        "Veir.Parser.LLVM.Expansion": {
+          "source_sha256": "11168a1b313f26adfb1c952a08333f5c0ae164979ba42d780cf40995316f4ac5",
+          "physical": 122,
+          "sloc": 93
+        },
+        "Veir.Parser.LLVM.Atoms": {
+          "source_sha256": "c8dff9f41feae7370904d5fbb5504e322d9ba3a8592a345a74440ab4cfcbe2d6",
+          "physical": 55,
+          "sloc": 39
+        },
+        "Veir.IR.Skeleton.Schema": {
+          "source_sha256": "906228383a22049cb8cf61454e2e256575338d893a8f109f4446816497261c0c",
+          "physical": 157,
+          "sloc": 112
+        },
+        "Veir.IR.Skeleton.Paths": {
+          "source_sha256": "abd041a908f16bb5bbbefb8fd9c08db5026d146e670d323bf15463fcaf3ae49c",
+          "physical": 99,
+          "sloc": 74
+        },
+        "Veir.IR.Skeleton.Fold": {
+          "source_sha256": "ff50d00f03736c65674b4e1c606c6c550f93fee34237338c5005eb302a2e1519",
+          "physical": 58,
+          "sloc": 46
+        },
+        "Veir.Parser.LLVM.Importer": {
+          "source_sha256": "cc9d0a2ca273f982d2544dd0d913d3fff78faff932e601f0b28984ca73da51b9",
+          "physical": 71,
+          "sloc": 56
+        },
+        "Veir.Parser.LLVM.Lowering": {
+          "source_sha256": "9187bd64e15babe991f4cec5a844bfdec62900bfd788ed83de3d62dcde57047f",
+          "physical": 44,
+          "sloc": 28
+        },
+        "Veir.Parser.LLVM.Frontend": {
+          "source_sha256": "392be9a39c20cd72149f9d62f9ad1bd7677e87a0ac44fd625daa4409591e2bcf",
+          "physical": 29,
+          "sloc": 21
+        },
+        "Veir.Parser.LLVM.Closure": {
+          "source_sha256": "7c87d2a81471311cd248400a89e5376908b68b6fe3f6560c4e22efa5c1fc892d",
+          "physical": 69,
+          "sloc": 60
+        },
+        "Veir.Parser.LLVM.Bounds": {
+          "source_sha256": "cf22b3e00f86e68d644d9611a0205d5142a60a83a57f1f82e71a6ce1222addde",
+          "physical": 163,
+          "sloc": 149
+        },
+        "Veir.Parser.LLVM.Tiles": {
+          "source_sha256": "922b965ede3eb75649ce4163655d197a6561263ea0c5de3fb1e142d82020537f",
+          "physical": 38,
+          "sloc": 29
+        },
+        "Veir.Parser.LLVM.Definitions": {
+          "source_sha256": "47f14704ca7eb1b767a26142ecf571ee1a1c6e2fd11ddaed6d516fbd16b1aef1",
+          "physical": 181,
+          "sloc": 160
+        },
+        "Veir.Parser.LLVM.Inputs": {
+          "source_sha256": "89e43585b6c47c05ac6a08356c2ba3d646c531c2a12206d6f218d2c80fbd4813",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.Parser.LLVM.Rebase": {
+          "source_sha256": "03c5f900d02f91caaa8eda49fa93f7ad7b01c175ca99ebe83cffb1d46e1d872d",
+          "physical": 85,
+          "sloc": 73
+        },
+        "Veir.IR.Skeleton.Build": {
+          "source_sha256": "b0354d5c8b2fb3a2a0a96de5db387f9305598bbf18a82cf92efbacdffd2059ce",
+          "physical": 34,
+          "sloc": 12
+        },
+        "Veir.IR.Skeleton.Builder.Build": {
+          "source_sha256": "97cf68e9c76d50a3c95954547c6b21515deadf7d6224a3112557bff61fc9910a",
+          "physical": 62,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.Ownership": {
+          "source_sha256": "bf1c9a5fa14676df7e43545aa9c933e6270afeb1749aeba0e12c881ab9b55b0f",
+          "physical": 89,
+          "sloc": 81
+        },
+        "Veir.IR.Skeleton.Builder.FieldBounds": {
+          "source_sha256": "e8e2ea5add4b2c06a3a6153bfcb2ae9c810cda8e7bf569eb5b4c0429fcf4c829",
+          "physical": 93,
+          "sloc": 82
+        },
+        "Veir.IR.Skeleton.Builder.UseBounds": {
+          "source_sha256": "d3c4c48211a26a610bf67fb1f0c3bfe9beb9458bef8a1956cde942a6b0dfc808",
+          "physical": 66,
+          "sloc": 58
+        },
+        "Veir.IR.Skeleton.Builder.Observations": {
+          "source_sha256": "4cd35aaf97dfc1cbae7f538f255ce40d1de87c888374f314d722a20b18b473d9",
+          "physical": 61,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Containment": {
+          "source_sha256": "7f15925208dd215248771ad05c35ddcb648f59063fc34c299d36d26feead96d7",
+          "physical": 135,
+          "sloc": 124
+        },
+        "Veir.IR.Skeleton.Builder.SourcePaths": {
+          "source_sha256": "372208e191e9e029120a7ed31f49e58f0c2012af4baf68e179241ed1ac638c68",
+          "physical": 60,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.ValueChains": {
+          "source_sha256": "09111c641612a60681b3a14b47a4584f0ee2fc812087b4db6c4a65dff2a74481",
+          "physical": 68,
+          "sloc": 61
+        },
+        "Veir.IR.Skeleton.Builder.Occurrences": {
+          "source_sha256": "2ce8462d24f8d9b8fb916bbd514b67fe88adfdb897e7014c2e47b41e7b43de25",
+          "physical": 60,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Enumeration": {
+          "source_sha256": "84af0d673b7db0fbdf30878fb0e51c4909fd27e7b3b4df4b4432d675eb39168d",
+          "physical": 31,
+          "sloc": 26
+        },
+        "Veir.IR.Skeleton.Builder.Bounds": {
+          "source_sha256": "a15a361fe999764ec23cc3f8a03f2d2f46fc03e5945cda8dfed1654079feb5f3",
+          "physical": 95,
+          "sloc": 80
+        },
+        "Veir.IR.Skeleton.Builder.ArenaReads": {
+          "source_sha256": "78e074200a23ff1b3b2f04431bdee97d251f9cfe20cfdcd1c597cc2be4d422e1",
+          "physical": 36,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.Records": {
+          "source_sha256": "6ceb1bd2b5be7d8aac3aad933b48f775843878c5ccfba985c96d00c5cc3e5c7f",
+          "physical": 64,
+          "sloc": 54
+        },
+        "Veir.IR.Skeleton.Builder.Source": {
+          "source_sha256": "cb0979466c2fc4d42709bad06105c83973300ea9fd723126a78a29dee0138805",
+          "physical": 58,
+          "sloc": 41
+        },
+        "Veir.IR.Skeleton.Builder.UseIndex": {
+          "source_sha256": "056e6a999baa846bd062a4f7217dc40072561d8b14dbbc0a4c0d186d100674ef",
+          "physical": 26,
+          "sloc": 19
+        },
+        "Veir.IR.Skeleton.Builder.SourceFacts": {
+          "source_sha256": "9a108096c4a5defb66d6be3c110348aad8e68b128eacd654f30a4dcb09b19cf4",
+          "physical": 139,
+          "sloc": 125
+        },
+        "Veir.IR.Skeleton.Builder.RawReads": {
+          "source_sha256": "2e8880e14a76c3b8231911e12ee00022eefb152109246313cb76a994e6c81e61",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseReads": {
+          "source_sha256": "3b2f95530cbc523dd65bc33479ea19d7d4dc10d0bea047e6be76bc23bd6411f8",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseLinks": {
+          "source_sha256": "b697d12a28a43712d24382172691b81e35596c97b27c62945031804de9994332",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.IR.Skeleton.Builder.UseIndexFacts": {
+          "source_sha256": "71147debfdc167ee00309dd67df5fcef974c44e139e472525b80f1315b588428",
+          "physical": 74,
+          "sloc": 64
+        },
+        "Veir.IR.Skeleton.Builder.Threading": {
+          "source_sha256": "f6e80cd530f2c951f9c7556ccd8b9c7839b56a7fc462e41295544093d2d8e342",
+          "physical": 24,
+          "sloc": 20
+        },
+        "Veir.IR.Skeleton.Builder.BlockChains": {
+          "source_sha256": "3688eb0ecc30a78bae916fe33880b667f2f5de61be3281cc6070bd593d6ed9cb",
+          "physical": 45,
+          "sloc": 40
+        },
+        "Veir.IR.Skeleton.Builder.BlockOccurrences": {
+          "source_sha256": "7428013144a92772d28b97494e4c3364e7cd3daffd6e20baed69ed7b42268d8b",
+          "physical": 57,
+          "sloc": 51
+        },
+        "Veir.IR.Skeleton.Builder.MetadataReads": {
+          "source_sha256": "62a4dca57b952f5ffc429d9df895d46b797e836547bc140dfb2f09ea6cc2ca33",
+          "physical": 35,
+          "sloc": 35
+        },
+        "Veir.IR.Skeleton.Transport": {
+          "source_sha256": "4c3603de0fc1b600a9b0909708897ebeeb21b988648d51880562ee70f05ea6f8",
+          "physical": 233,
+          "sloc": 189
+        },
+        "Veir.IR.Skeleton.Uniqueness": {
+          "source_sha256": "73777570aee6184977aa0b5fcfb94b8798b6466552c45e360265278f7d1368c3",
+          "physical": 218,
+          "sloc": 172
+        },
+        "Veir.IR.RootedIso": {
+          "source_sha256": "d9165b7d047e808a70f8c15d276f2631fb0f70eb840d47842a19a683f18d8975",
+          "physical": 335,
+          "sloc": 258
+        },
+        "Veir.Parser.LLVM.PrintableSource": {
+          "source_sha256": "0c7f2ea2e91b6f2c0fa6a1d56dab8a4bbf6c99cea86ddd75f77e6a41601763ca",
+          "physical": 171,
+          "sloc": 141
+        },
+        "Veir.Parser.LLVM.Source.Equivalence": {
+          "source_sha256": "1efc3bde942178b7cba3bc6c7ab97c8070ca5cb8f713830b7fa5a649e700bbfc",
+          "physical": 216,
+          "sloc": 187
+        }
+      },
+      "whole_source_total": {
+        "files": 143,
+        "physical": 49900,
+        "sloc": 39201
+      },
+      "standard_library_boundary": [
+        "Init.Data.Array.Basic",
+        "Init.Data.Float.Model.Format.Basic",
+        "Init.Data.Float.Model.Unpacked.Basic",
+        "Init.Data.Float.Model.Unpacked.Operations.OfScientific",
+        "Init.Data.Float.Model.Unpacked.Operations.Sign",
+        "Init.Data.Float.Model.Unpacked.Pack.Basic",
+        "Init.Internal.Order.Basic",
+        "Lean",
+        "Lean.Elab.Command",
+        "Lean.Elab.Deriving.Hashable",
+        "Lean.Elab.Deriving.Repr",
+        "Lean.EnvExtension",
+        "Lean.Meta.Tactic.Simp.Attr",
+        "Lean.Meta.Tactic.Simp.SimpTheorems",
+        "Lean.Meta.Tactic.Simp.Simproc",
+        "Std",
+        "Std.Data.ExtHashMap",
+        "Std.Data.ExtHashSet",
+        "Std.Data.HashMap",
+        "Std.Data.HashMap.Lemmas",
+        "Std.Data.Iterators.Producers.Array",
+        "Std.Data.String.ToNat"
+      ]
+    },
+    "new": {
+      "modules": {
+        "Veir.Parser.LLVM.Source.Attributes": {
+          "source_sha256": "e50d8d48c5f9f1c9f6fdef9c1ff3983dd27a2c2d5d962d6b41b6c33f7a7d0aaf",
+          "physical": 30,
+          "sloc": 19
+        },
+        "Veir.Parser.NameResolutionSketch": {
+          "source_sha256": "2fb4f1cdf903fa7cae0b83ccea551e722b8992bfb793e2e310f2e6dcd9426b42",
+          "physical": 560,
+          "sloc": 438
+        },
+        "Veir.Parser.LLVMAST": {
+          "source_sha256": "e3d115cde238a737c6f40a0469711a421262f095e7953ce8d2c4d077de89a531",
+          "physical": 1150,
+          "sloc": 895
+        },
+        "Veir.Parser.LLVMLexer": {
+          "source_sha256": "cdf5cdf862680d9c116debef257df27d0fd3658414cd2a8b802ef79c412cc6ad",
+          "physical": 827,
+          "sloc": 629
+        },
+        "Veir.GlobalOpInfo": {
+          "source_sha256": "9d561c529d62ad947719f13e6b156c65427b54f643bc5cbffc8e31100e499813",
+          "physical": 626,
+          "sloc": 535
+        },
+        "Veir.Meta.OpCode": {
+          "source_sha256": "1dae244e06ef201fe5415ad89d30abf1b08484a6cffb362f232c2218f8e72b53",
+          "physical": 222,
+          "sloc": 130
+        },
+        "Veir.Meta.Attrs": {
+          "source_sha256": "36d2ee6f171a560c2196aab958215322c66368a002f9b270b89003716dc660a8",
+          "physical": 26,
+          "sloc": 20
+        },
+        "Veir.IR.Basic": {
+          "source_sha256": "31a0cda592fc53474e8ab7ce14882b59efdaedaabe9e218903fa6cadf7f6fe54",
+          "physical": 2465,
+          "sloc": 1785
+        },
+        "Veir.Prelude": {
+          "source_sha256": "eb22fd9b3b028bf84c169d6c6ca9d6140f0d65bf57d6493d91bbef9299c9dbdd",
+          "physical": 49,
+          "sloc": 35
+        },
+        "Veir.IR.OpCode": {
+          "source_sha256": "dd724156ab973e3877588593ad410c0024829c6b4e8f94038f95b120296d1302",
+          "physical": 218,
+          "sloc": 141
+        },
+        "Veir.IR.Attribute": {
+          "source_sha256": "5177275097d81a8017710aad5f7dbb99ca89e6e2309831da237f51d01b3e5af1",
+          "physical": 2219,
+          "sloc": 1405
+        },
+        "Veir.ForLean": {
+          "source_sha256": "a5fdd4f52a73d21df34f3ceaa56241c078485a017e8feb8720f469a9724572eb",
+          "physical": 1018,
+          "sloc": 800
+        },
+        "Veir.Meta.Tactic.BVNormalizeSimp": {
+          "source_sha256": "d31626f29a5ccd86202e84b06b19c3d043d64c656b50f1ddf0b9ff9befd84998",
+          "physical": 8,
+          "sloc": 4
+        },
+        "Veir.Data.Float": {
+          "source_sha256": "95146b0bc922b999fe4a83af713262733e81792b9c06c330f79e225916bd3527",
+          "physical": 3,
+          "sloc": 2
+        },
+        "Veir.Data.Float.Basic": {
+          "source_sha256": "8b5260bba9ab53ba49910b7c3362ae012a29e6b9f73417c9f8248367ad1604ab",
+          "physical": 263,
+          "sloc": 146
+        },
+        "Veir.Meta.Deriving": {
+          "source_sha256": "5056e8e63261036887527ebed1deb0cc2d46282847075f73ba3eeabd83b78abb",
+          "physical": 64,
+          "sloc": 26
+        },
+        "Veir.IR.Simp": {
+          "source_sha256": "4f0d6787f906b93f5fc91915b3427f772c553fc7c5231bffeb9903b54fc2f038",
+          "physical": 18,
+          "sloc": 10
+        },
+        "Veir.OpCode": {
+          "source_sha256": "b4b15c8f9370eef8485220dee1b2b86acc7ff745360e8f8f509596cbc09edf38",
+          "physical": 54,
+          "sloc": 32
+        },
+        "Veir.Dialects.Arith.OpInfo": {
+          "source_sha256": "a620b7f749c679f4d85307170f5acbb474c2e615331bc8db393a5cd976e6a7bc",
+          "physical": 465,
+          "sloc": 408
+        },
+        "Veir.IR.OpInfo": {
+          "source_sha256": "2856cb0799eb44d902d1d8c89a861340ccb5823afdf3517ce3fd72594e58a006",
+          "physical": 223,
+          "sloc": 93
+        },
+        "Veir.IR.WellFormed": {
+          "source_sha256": "64cabc96040f275d161e1e7d0ed7c9710524ae4ea6861a25756bbd42cff4b8a9",
+          "physical": 1639,
+          "sloc": 1405
+        },
+        "Veir.IR.Fields": {
+          "source_sha256": "71b844466d75efed49a83112e204e4b4da45dbe314def5939b7d7e874f72e890",
+          "physical": 916,
+          "sloc": 718
+        },
+        "Veir.IR.Mutators": {
+          "source_sha256": "86907f596d39ea4c4cd2d7d01f6b224ebf50c6ad2c7f3af4c6caa6ccb8cc0f81",
+          "physical": 914,
+          "sloc": 691
+        },
+        "Veir.IR.InBounds": {
+          "source_sha256": "6ddbe34387a3287b357baf9541481e8bd49aa946da670f8908ec106c9df4eafd",
+          "physical": 627,
+          "sloc": 487
+        },
+        "Veir.IR.GetSet": {
+          "source_sha256": "43f7c55c03294b5792adae06044eef4dd31a7df9ae33bfc968e6c0ee2406066b",
+          "physical": 16266,
+          "sloc": 13788
+        },
+        "Veir.IR.Grind": {
+          "source_sha256": "ff3bd0d977bdeaea5f1eba9a768bb6427155a7207d55633584c9d23e7740a6c8",
+          "physical": 57,
+          "sloc": 43
+        },
+        "Veir.FoldDecision": {
+          "source_sha256": "0da13cb316a738ff9354cd55051eb94e514bba713510d0f3cac99310a1d0568b",
+          "physical": 26,
+          "sloc": 9
+        },
+        "Veir.Interpreter.RuntimeValue.Basic": {
+          "source_sha256": "c8ac006e6e6fbe231c4f237f8bcbff661ede4c1c132d4309a90035c1f6796d7d",
+          "physical": 67,
+          "sloc": 39
+        },
+        "Veir.Data.LLVM.Byte.Basic": {
+          "source_sha256": "e70af105097c375bccd24b9aea9b9f7708d7205861ad06003035d8c662c74709",
+          "physical": 282,
+          "sloc": 192
+        },
+        "Veir.Data.LLVM.Int.Bitblast": {
+          "source_sha256": "c08f7e54c0347ff43d64f976ee555aa8f28cef1335a3180634270ddccd1ae926",
+          "physical": 926,
+          "sloc": 763
+        },
+        "Veir.Meta.Tactic.BVDecide": {
+          "source_sha256": "0fb264850abca1ef762d0817a1c7d64235660c990ae42d9ea98732d787404767",
+          "physical": 47,
+          "sloc": 19
+        },
+        "Veir.Data.LLVM.Int.Basic": {
+          "source_sha256": "527c8fada812b77ad47743b469e097eaa6b81347e0d878c3714c082f07fbf708",
+          "physical": 856,
+          "sloc": 334
+        },
+        "Veir.Data.Refinement": {
+          "source_sha256": "20dc4ea2b6daae3f14d32aa2728baa64bd13af5d8e320bef0e75772ad8b45291",
+          "physical": 43,
+          "sloc": 24
+        },
+        "Veir.Data.LLVM.Ptr": {
+          "source_sha256": "85a94195aec72213a4a806e0136a66068f5755358d5dc26b8a5ef50b34ec3d74",
+          "physical": 4,
+          "sloc": 3
+        },
+        "Veir.Data.LLVM.Ptr.Basic": {
+          "source_sha256": "3ba4d50dbafb87d6d72c0a72e855847bef02b2399f2b724e9153bf17a9e37f44",
+          "physical": 51,
+          "sloc": 30
+        },
+        "Veir.Data.Pointer.Basic": {
+          "source_sha256": "d8d5f2f47dee4eabc588e94e9c7a8f760b1d77e5be4c7098b7838718bdd42e93",
+          "physical": 32,
+          "sloc": 16
+        },
+        "Veir.Data.LLVM.Ptr.Lemmas": {
+          "source_sha256": "4a83b416d8cf0df0d76cadf0c8ea06d4dd4777b493f74eed8f9d2ac51bef2c56",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Data.RISCV.Reg.Basic": {
+          "source_sha256": "9e8cf0cc04b062135c0d7b1a485b5fcb862957532f52476eb704f40a177b89c5",
+          "physical": 755,
+          "sloc": 265
+        },
+        "Veir.Verifier.Basic": {
+          "source_sha256": "06e01cc2ebdbda217efa911ddd5627c9e740e1d0b0d4da74c03aa84998782aa7",
+          "physical": 523,
+          "sloc": 400
+        },
+        "Veir.Dialects.Arith.Properties": {
+          "source_sha256": "265963908a119a8e0b2eadf5da480050a64065047ae5245e44fdcce7c2140d2c",
+          "physical": 48,
+          "sloc": 33
+        },
+        "Veir.Dialects.LLVM.Properties": {
+          "source_sha256": "e7e0827e00759168639fde503dee0d1e8708f25ff605d74c28d54c7f177617a1",
+          "physical": 943,
+          "sloc": 743
+        },
+        "Veir.Data.LLVM.FloatPred": {
+          "source_sha256": "b94e01e129473820231e24a28ad87369464d923779e26c70a7d28be0e544b68c",
+          "physical": 69,
+          "sloc": 59
+        },
+        "Veir.Data.LLVM.AtomicOrdering": {
+          "source_sha256": "6846db3845830d617c8e44558382538bbcadf8de6572c941cb5af208721628bf",
+          "physical": 43,
+          "sloc": 32
+        },
+        "Veir.Data.LLVM.ComdatKind": {
+          "source_sha256": "85931c6b503ae2b7a3771f791d370ad38f1f90ed53c91eac074da113d62e7c89",
+          "physical": 34,
+          "sloc": 26
+        },
+        "Veir.Dialects.Builtin.Properties": {
+          "source_sha256": "a5378f796bc895bdc6da17491a546294bdfbc33d308babcadb15036d20792b7c",
+          "physical": 75,
+          "sloc": 48
+        },
+        "Veir.Dialects.LLVM.OpInfo": {
+          "source_sha256": "0fb6b3a8728f3187cbe26397104b5af165787d2e3acf62e97a2f71e7a13f1922",
+          "physical": 1718,
+          "sloc": 1615
+        },
+        "Veir.Interfaces.ControlFlowInterfaces": {
+          "source_sha256": "1fb9a5e848b1101b271153baa977e2235dad4a1eaac51ed33d3b849aba8c88aa",
+          "physical": 94,
+          "sloc": 51
+        },
+        "Veir.Dialects.Cf.Properties": {
+          "source_sha256": "f19ed21b318ec38a1f2e0f40f68dac570385ba56563ea154f8bd2da1ab95f293",
+          "physical": 34,
+          "sloc": 24
+        },
+        "Veir.ConstantMaterialization": {
+          "source_sha256": "63b512be9947050825c48e0fc2277a78fdab0585ef9ffe7852a0739a71f426d3",
+          "physical": 32,
+          "sloc": 13
+        },
+        "Veir.Interpreter.Interp": {
+          "source_sha256": "c00497d5f29f03dd77a7ccb191ed74eb97713b7fdf75dc6a4d0bc09818607d9c",
+          "physical": 165,
+          "sloc": 114
+        },
+        "Veir.Interfaces.DataLayoutInterfaces": {
+          "source_sha256": "b271e7f086c322cc2dfb251145a472f7e8f38012fe156b8b28130e904c3c39c2",
+          "physical": 73,
+          "sloc": 28
+        },
+        "Veir.Interpreter.Memory": {
+          "source_sha256": "8fee0df02ae0c731164bb7574968e740f002201299e237b58b0872703e0e17d1",
+          "physical": 343,
+          "sloc": 166
+        },
+        "Veir.Dialects.Builtin.OpInfo": {
+          "source_sha256": "2f5348509a541ffa467104e6b48baadd9b698c67e152d7a60d62377e553ee7d5",
+          "physical": 138,
+          "sloc": 109
+        },
+        "Veir.Dialects.Func.OpInfo": {
+          "source_sha256": "cbecdf6c2de2603bd1bc8da056f1947a531a0e758f830c903c76ee168072adfb",
+          "physical": 157,
+          "sloc": 128
+        },
+        "Veir.Dialects.Func.Properties": {
+          "source_sha256": "01807fae01f10dfb14b5e6ef49c16e16cddf7cc91c91e1c0df5bce56d3258901",
+          "physical": 58,
+          "sloc": 39
+        },
+        "Veir.Dialects.Cf.OpInfo": {
+          "source_sha256": "e944ef69b17d1921a5fed29159b81af28228be0212bb16fef7813d24cb7a1021",
+          "physical": 141,
+          "sloc": 117
+        },
+        "Veir.Dialects.RISCV.OpInfo": {
+          "source_sha256": "7ba12c7d959c0257d663b408165c97bb7f3d50a1db494f8c0fe6969186d0fd6c",
+          "physical": 931,
+          "sloc": 871
+        },
+        "Veir.Dialects.RISCV.Properties": {
+          "source_sha256": "3bebef148d1084301dd0327e66616455f9425c5d467eea04ade561e69d7c9844",
+          "physical": 78,
+          "sloc": 43
+        },
+        "Veir.Data.Casting": {
+          "source_sha256": "c73197ac5ca8830ac3dbb37245b1728ffaf0d9db3938ef93433ae9e05147aec9",
+          "physical": 83,
+          "sloc": 51
+        },
+        "Veir.Dialects.RISCV_Cf.OpInfo": {
+          "source_sha256": "764acb340fba48807bf5fce4a1666c6f3c76de47fac24a9635d18a6d4fba7c5f",
+          "physical": 448,
+          "sloc": 403
+        },
+        "Veir.Dialects.RISCV_Cf.Properties": {
+          "source_sha256": "eb42e8ea5900525048302ea5d70964b0ba10734296a5f92610cbcb6d44944b7d",
+          "physical": 75,
+          "sloc": 50
+        },
+        "Veir.Dialects.RISCV_Stack.OpInfo": {
+          "source_sha256": "0a59ade9451589bd517fed6ac9974811b2323ee116f1333dab226c90bffd8bca",
+          "physical": 101,
+          "sloc": 80
+        },
+        "Veir.Dialects.RISCV_Stack.Properties": {
+          "source_sha256": "85a8ba4d331e6b882599d0a1ae84902e2659b7b6e71754b41bbb3ee629460a5c",
+          "physical": 30,
+          "sloc": 17
+        },
+        "Veir.Dialects.RV64.OpInfo": {
+          "source_sha256": "6fa0926e57108d64c70feffeb9e331e9cbf6fcf8c76244e0d7d3262c5234a86e",
+          "physical": 84,
+          "sloc": 63
+        },
+        "Veir.Dialects.ModArith.OpInfo": {
+          "source_sha256": "decbb0850f4d87da5ae6df5b1b1149e96c9d8af7628ba8c82b2f21751e11942e",
+          "physical": 185,
+          "sloc": 155
+        },
+        "Veir.Dialects.ModArith.Properties": {
+          "source_sha256": "507e48e4cba1c2beafd623e688b55b8d92b2d383920466fe73f236037bb41184",
+          "physical": 29,
+          "sloc": 19
+        },
+        "Veir.Dialects.Datapath.OpInfo": {
+          "source_sha256": "fd4a3751fe68d7967d3d28f81e5abd653f4f0e5a9f2f400551b730e32f06ac16",
+          "physical": 97,
+          "sloc": 77
+        },
+        "Veir.Dialects.Comb.OpInfo": {
+          "source_sha256": "7694049f8a708b8b7391f36cf5f102e87720910d566446bd85ad7ac52a3e10d6",
+          "physical": 156,
+          "sloc": 133
+        },
+        "Veir.Dialects.Comb.Properties": {
+          "source_sha256": "22058670e912f746b1566c8c7f67f7928db4403c854913f263e577a022db29bf",
+          "physical": 46,
+          "sloc": 31
+        },
+        "Veir.Dialects.HW.OpInfo": {
+          "source_sha256": "bb066fe03b9444aec69ae973ec35cd95a965259009bf3e3c5d656504fe400da6",
+          "physical": 174,
+          "sloc": 144
+        },
+        "Veir.Dialects.HW.Properties": {
+          "source_sha256": "4999ce6e03e326f6b68aa62a26af29ac0098f939de800bee5518051accc6c971",
+          "physical": 83,
+          "sloc": 57
+        },
+        "Veir.Data.HW.Basic": {
+          "source_sha256": "d5ebff44d99d00fcec1c657500ac1aac39a2f8c5ef0f12883c3c9595a2c75c98",
+          "physical": 21,
+          "sloc": 10
+        },
+        "Veir.Data.Comb.Basic": {
+          "source_sha256": "2663232ea73e76c4b4e4ee77cb7a80b4e1cd9a77ced1f30aca23507410294d55",
+          "physical": 20,
+          "sloc": 11
+        },
+        "Veir.Dialects.Verif.OpInfo": {
+          "source_sha256": "a716b00f36c133da165063b311e1519f600d778e131e581dafdb020976d77c05",
+          "physical": 95,
+          "sloc": 77
+        },
+        "Veir.Dialects.Verif.Properties": {
+          "source_sha256": "ed8d4bd7551373457c56a0eca7a11905c81af4ff564f5117374bbb9c44005823",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Dialects.PDL.OpInfo": {
+          "source_sha256": "bc46deff0c998a3d32ef23e10c0cd7d1a63a99765987e54877cc0de9f66bb7ba",
+          "physical": 489,
+          "sloc": 411
+        },
+        "Veir.Dialects.PDL.Properties": {
+          "source_sha256": "f725a965f7724e520da0a6b15acbde39548722264146e43d851693f022b02236",
+          "physical": 239,
+          "sloc": 146
+        },
+        "Veir.Dialects.IO.OpInfo": {
+          "source_sha256": "32645142db22cdf6b494c57846ee3b2f5d58e6cd96b044baeda4dfbd16e1fc90",
+          "physical": 155,
+          "sloc": 99
+        },
+        "Veir.Dialects.GMIR.OpInfo": {
+          "source_sha256": "7748be90b54b36a2d88bb9236cfe60ecaa0ae78cb4dfcd1f4d1f2de6f3143945",
+          "physical": 537,
+          "sloc": 480
+        },
+        "Veir.Dialects.GMIR.Properties": {
+          "source_sha256": "857be7cd0c38a3d7e3207968c185844fc457c77f72920e3c3bdc3aef30f1eb16",
+          "physical": 43,
+          "sloc": 27
+        },
+        "Veir.Dialects.Test.OpInfo": {
+          "source_sha256": "cada640d8b3dbcfafe9dba0410c7fab3333c0e7acbd933e9a0d53dfca704eae1",
+          "physical": 63,
+          "sloc": 47
+        },
+        "Veir.Dialects.LLZK.Felt.OpInfo": {
+          "source_sha256": "26cd104208f71d8fb750d01857479737a2d5548f61e4a95b2751a801b0a98f22",
+          "physical": 223,
+          "sloc": 182
+        },
+        "Veir.Dialects.LLZK.Felt.Properties": {
+          "source_sha256": "ec292faf02071a8a7ae140401608e09023ee1a4f923b2363fec3e9e298bc1588",
+          "physical": 30,
+          "sloc": 18
+        },
+        "Veir.Data.Felt": {
+          "source_sha256": "c2ed710029741164eaad60f7c885357df58a5437ded4bcd65dd0f112525f74f1",
+          "physical": 66,
+          "sloc": 44
+        },
+        "Veir.Dialects.LLZK.Include.OpInfo": {
+          "source_sha256": "92a2726378b9377eb2e1c16d13c01f6ad47fa6f04e7f6273d929dca907ecd79f",
+          "physical": 86,
+          "sloc": 67
+        },
+        "Veir.Dialects.LLZK.Include.Properties": {
+          "source_sha256": "f37dd2854f25a757e93dbb31fd637fa78131a27ccd4186823e880f7bf392820f",
+          "physical": 34,
+          "sloc": 23
+        },
+        "Veir.Dialects.LLZK.Function.OpInfo": {
+          "source_sha256": "461f1e71d6d5d165da2db3da8afef99c82455d0d080071e37f623829aa57b74a",
+          "physical": 284,
+          "sloc": 238
+        },
+        "Veir.Dialects.LLZK.Function.Properties": {
+          "source_sha256": "3a7b370e60d8d8e016a17eb987a3e5ecdee0543553fcaa7d144b19c7ff447bcc",
+          "physical": 128,
+          "sloc": 107
+        },
+        "Veir.Dialects.Cir.OpInfo": {
+          "source_sha256": "71bffbe00f36ab2fd8d0912c3153fc6fb87e87fc59e85914e2ef9be77ef58f02",
+          "physical": 369,
+          "sloc": 305
+        },
+        "Veir.Dialects.Cir.Properties": {
+          "source_sha256": "7d24af921dc29b523f4340a0e63ec67dec57a2388ca4b0ac3edb039c076cabfa",
+          "physical": 270,
+          "sloc": 188
+        },
+        "Veir.Dialects.Seq.OpInfo": {
+          "source_sha256": "ab71bb0e4b10bc49cac490d7c819cbf781a80b9a2474e68b0fb7a4864d10cdc9",
+          "physical": 108,
+          "sloc": 86
+        },
+        "Veir.Dialects.Seq.Properties": {
+          "source_sha256": "2f708b86c4e5279fa34834a6dbc5ffb965458b3eca528b9df3340607904aac27",
+          "physical": 36,
+          "sloc": 23
+        },
+        "Veir.Printer.CustomPrinting": {
+          "source_sha256": "5d95b29afc07ea961e8d273af6f036f8bc89b569b9ced23723f02fbeaec1d292",
+          "physical": 188,
+          "sloc": 110
+        },
+        "Veir.Dialects.Func.Printing": {
+          "source_sha256": "91880d86a9def757eac89a8f0b850c80b8050775a27752199dd70b78a68a25f0",
+          "physical": 96,
+          "sloc": 67
+        },
+        "Veir.Parser.ResolvesList": {
+          "source_sha256": "f00cc18e4d7cf1cf94d565f8c4fdcca453b35dd1c8436686e9d0e3c87ced0b3d",
+          "physical": 235,
+          "sloc": 187
+        },
+        "Veir.Parser.LLVM.Source.Domain": {
+          "source_sha256": "76edd9a07d5c88e12f66f31f84d3c07c9fe93cf35ec7c5b241c29c38b6486158",
+          "physical": 64,
+          "sloc": 42
+        },
+        "Veir.Parser.LLVM.Source.ControlFlow": {
+          "source_sha256": "9196a951c0ea1a303d9af76cba7d16a687ad83047efad83b6cf0b3a55c04e072",
+          "physical": 285,
+          "sloc": 248
+        },
+        "Veir.Parser.LLVM.Source.Typing": {
+          "source_sha256": "5236359cb9d92ca900e954f0e15de0facdabc3fc70bf6d47ba4ed925578884e5",
+          "physical": 112,
+          "sloc": 85
+        },
+        "Veir.Parser.LLVM.Source.Canonical": {
+          "source_sha256": "61ced6bb0a71742337740b1fad2bc7ddabe63939cdeb5ee7b998e572343a9426",
+          "physical": 123,
+          "sloc": 93
+        },
+        "Veir.Parser.LLVM.Validator": {
+          "source_sha256": "f8d6d002776259085db2c2be6b9b98f14488d1bac2b7d3220348d7ca50fe20d6",
+          "physical": 231,
+          "sloc": 184
+        },
+        "Veir.Parser.LLVM.Expansion": {
+          "source_sha256": "11168a1b313f26adfb1c952a08333f5c0ae164979ba42d780cf40995316f4ac5",
+          "physical": 122,
+          "sloc": 93
+        },
+        "Veir.Parser.LLVM.Atoms": {
+          "source_sha256": "c8dff9f41feae7370904d5fbb5504e322d9ba3a8592a345a74440ab4cfcbe2d6",
+          "physical": 55,
+          "sloc": 39
+        },
+        "Veir.IR.Skeleton.Schema": {
+          "source_sha256": "906228383a22049cb8cf61454e2e256575338d893a8f109f4446816497261c0c",
+          "physical": 157,
+          "sloc": 112
+        },
+        "Veir.IR.Skeleton.Paths": {
+          "source_sha256": "abd041a908f16bb5bbbefb8fd9c08db5026d146e670d323bf15463fcaf3ae49c",
+          "physical": 99,
+          "sloc": 74
+        },
+        "Veir.IR.Skeleton.Fold": {
+          "source_sha256": "ff50d00f03736c65674b4e1c606c6c550f93fee34237338c5005eb302a2e1519",
+          "physical": 58,
+          "sloc": 46
+        },
+        "Veir.Parser.LLVM.Importer": {
+          "source_sha256": "50a8816cd7a9c2fdcba12ece7788db6d65e38cf74c1008bf6cbd244ab9571a33",
+          "physical": 68,
+          "sloc": 53
+        },
+        "Veir.Parser.LLVM.Lowering": {
+          "source_sha256": "34c37b855d71209ac65a3e2db2674ea33815f083c97c02bad59c03b7a0e30b0d",
+          "physical": 44,
+          "sloc": 28
+        },
+        "Veir.Parser.LLVM.Frontend": {
+          "source_sha256": "422b87f630818ce1e0ac983c8d43d73386f79229f2c934cf01387f9948da169c",
+          "physical": 29,
+          "sloc": 21
+        },
+        "Veir.Parser.LLVM.Closure": {
+          "source_sha256": "7c87d2a81471311cd248400a89e5376908b68b6fe3f6560c4e22efa5c1fc892d",
+          "physical": 69,
+          "sloc": 60
+        },
+        "Veir.Parser.LLVM.Bounds": {
+          "source_sha256": "cf22b3e00f86e68d644d9611a0205d5142a60a83a57f1f82e71a6ce1222addde",
+          "physical": 163,
+          "sloc": 149
+        },
+        "Veir.Parser.LLVM.Tiles": {
+          "source_sha256": "922b965ede3eb75649ce4163655d197a6561263ea0c5de3fb1e142d82020537f",
+          "physical": 38,
+          "sloc": 29
+        },
+        "Veir.Parser.LLVM.Definitions": {
+          "source_sha256": "47f14704ca7eb1b767a26142ecf571ee1a1c6e2fd11ddaed6d516fbd16b1aef1",
+          "physical": 181,
+          "sloc": 160
+        },
+        "Veir.Parser.LLVM.Inputs": {
+          "source_sha256": "89e43585b6c47c05ac6a08356c2ba3d646c531c2a12206d6f218d2c80fbd4813",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.Parser.LLVM.Rebase": {
+          "source_sha256": "03c5f900d02f91caaa8eda49fa93f7ad7b01c175ca99ebe83cffb1d46e1d872d",
+          "physical": 85,
+          "sloc": 73
+        },
+        "Veir.IR.Skeleton.Build": {
+          "source_sha256": "b0354d5c8b2fb3a2a0a96de5db387f9305598bbf18a82cf92efbacdffd2059ce",
+          "physical": 34,
+          "sloc": 12
+        },
+        "Veir.IR.Skeleton.Builder.Build": {
+          "source_sha256": "97cf68e9c76d50a3c95954547c6b21515deadf7d6224a3112557bff61fc9910a",
+          "physical": 62,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.Ownership": {
+          "source_sha256": "bf1c9a5fa14676df7e43545aa9c933e6270afeb1749aeba0e12c881ab9b55b0f",
+          "physical": 89,
+          "sloc": 81
+        },
+        "Veir.IR.Skeleton.Builder.FieldBounds": {
+          "source_sha256": "e8e2ea5add4b2c06a3a6153bfcb2ae9c810cda8e7bf569eb5b4c0429fcf4c829",
+          "physical": 93,
+          "sloc": 82
+        },
+        "Veir.IR.Skeleton.Builder.UseBounds": {
+          "source_sha256": "d3c4c48211a26a610bf67fb1f0c3bfe9beb9458bef8a1956cde942a6b0dfc808",
+          "physical": 66,
+          "sloc": 58
+        },
+        "Veir.IR.Skeleton.Builder.Observations": {
+          "source_sha256": "4cd35aaf97dfc1cbae7f538f255ce40d1de87c888374f314d722a20b18b473d9",
+          "physical": 61,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Containment": {
+          "source_sha256": "7f15925208dd215248771ad05c35ddcb648f59063fc34c299d36d26feead96d7",
+          "physical": 135,
+          "sloc": 124
+        },
+        "Veir.IR.Skeleton.Builder.SourcePaths": {
+          "source_sha256": "372208e191e9e029120a7ed31f49e58f0c2012af4baf68e179241ed1ac638c68",
+          "physical": 60,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.ValueChains": {
+          "source_sha256": "09111c641612a60681b3a14b47a4584f0ee2fc812087b4db6c4a65dff2a74481",
+          "physical": 68,
+          "sloc": 61
+        },
+        "Veir.IR.Skeleton.Builder.Occurrences": {
+          "source_sha256": "2ce8462d24f8d9b8fb916bbd514b67fe88adfdb897e7014c2e47b41e7b43de25",
+          "physical": 60,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Enumeration": {
+          "source_sha256": "84af0d673b7db0fbdf30878fb0e51c4909fd27e7b3b4df4b4432d675eb39168d",
+          "physical": 31,
+          "sloc": 26
+        },
+        "Veir.IR.Skeleton.Builder.Bounds": {
+          "source_sha256": "a15a361fe999764ec23cc3f8a03f2d2f46fc03e5945cda8dfed1654079feb5f3",
+          "physical": 95,
+          "sloc": 80
+        },
+        "Veir.IR.Skeleton.Builder.ArenaReads": {
+          "source_sha256": "78e074200a23ff1b3b2f04431bdee97d251f9cfe20cfdcd1c597cc2be4d422e1",
+          "physical": 36,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.Records": {
+          "source_sha256": "6ceb1bd2b5be7d8aac3aad933b48f775843878c5ccfba985c96d00c5cc3e5c7f",
+          "physical": 64,
+          "sloc": 54
+        },
+        "Veir.IR.Skeleton.Builder.Source": {
+          "source_sha256": "cb0979466c2fc4d42709bad06105c83973300ea9fd723126a78a29dee0138805",
+          "physical": 58,
+          "sloc": 41
+        },
+        "Veir.IR.Skeleton.Builder.UseIndex": {
+          "source_sha256": "056e6a999baa846bd062a4f7217dc40072561d8b14dbbc0a4c0d186d100674ef",
+          "physical": 26,
+          "sloc": 19
+        },
+        "Veir.IR.Skeleton.Builder.SourceFacts": {
+          "source_sha256": "9a108096c4a5defb66d6be3c110348aad8e68b128eacd654f30a4dcb09b19cf4",
+          "physical": 139,
+          "sloc": 125
+        },
+        "Veir.IR.Skeleton.Builder.RawReads": {
+          "source_sha256": "2e8880e14a76c3b8231911e12ee00022eefb152109246313cb76a994e6c81e61",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseReads": {
+          "source_sha256": "3b2f95530cbc523dd65bc33479ea19d7d4dc10d0bea047e6be76bc23bd6411f8",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseLinks": {
+          "source_sha256": "b697d12a28a43712d24382172691b81e35596c97b27c62945031804de9994332",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.IR.Skeleton.Builder.UseIndexFacts": {
+          "source_sha256": "71147debfdc167ee00309dd67df5fcef974c44e139e472525b80f1315b588428",
+          "physical": 74,
+          "sloc": 64
+        },
+        "Veir.IR.Skeleton.Builder.Threading": {
+          "source_sha256": "f6e80cd530f2c951f9c7556ccd8b9c7839b56a7fc462e41295544093d2d8e342",
+          "physical": 24,
+          "sloc": 20
+        },
+        "Veir.IR.Skeleton.Builder.BlockChains": {
+          "source_sha256": "3688eb0ecc30a78bae916fe33880b667f2f5de61be3281cc6070bd593d6ed9cb",
+          "physical": 45,
+          "sloc": 40
+        },
+        "Veir.IR.Skeleton.Builder.BlockOccurrences": {
+          "source_sha256": "7428013144a92772d28b97494e4c3364e7cd3daffd6e20baed69ed7b42268d8b",
+          "physical": 57,
+          "sloc": 51
+        },
+        "Veir.IR.Skeleton.Builder.MetadataReads": {
+          "source_sha256": "62a4dca57b952f5ffc429d9df895d46b797e836547bc140dfb2f09ea6cc2ca33",
+          "physical": 35,
+          "sloc": 35
+        },
+        "Veir.IR.Skeleton.Transport": {
+          "source_sha256": "4c3603de0fc1b600a9b0909708897ebeeb21b988648d51880562ee70f05ea6f8",
+          "physical": 233,
+          "sloc": 189
+        },
+        "Veir.IR.Skeleton.Uniqueness": {
+          "source_sha256": "73777570aee6184977aa0b5fcfb94b8798b6466552c45e360265278f7d1368c3",
+          "physical": 218,
+          "sloc": 172
+        },
+        "Veir.IR.RootedIso": {
+          "source_sha256": "d9165b7d047e808a70f8c15d276f2631fb0f70eb840d47842a19a683f18d8975",
+          "physical": 335,
+          "sloc": 258
+        },
+        "Veir.Parser.LLVM.PrintableSource": {
+          "source_sha256": "f505a383d4dd803c281581c379216403815bd90077792f6035e5a7606d146c25",
+          "physical": 153,
+          "sloc": 125
+        }
+      },
+      "whole_source_total": {
+        "files": 143,
+        "physical": 49629,
+        "sloc": 38956
+      },
+      "standard_library_boundary": [
+        "Init.Data.Array.Basic",
+        "Init.Data.Float.Model.Format.Basic",
+        "Init.Data.Float.Model.Unpacked.Basic",
+        "Init.Data.Float.Model.Unpacked.Operations.OfScientific",
+        "Init.Data.Float.Model.Unpacked.Operations.Sign",
+        "Init.Data.Float.Model.Unpacked.Pack.Basic",
+        "Init.Internal.Order.Basic",
+        "Lean",
+        "Lean.Elab.Command",
+        "Lean.Elab.Deriving.Hashable",
+        "Lean.Elab.Deriving.Repr",
+        "Lean.EnvExtension",
+        "Lean.Meta.Tactic.Simp.Attr",
+        "Lean.Meta.Tactic.Simp.SimpTheorems",
+        "Lean.Meta.Tactic.Simp.Simproc",
+        "Std",
+        "Std.Data.ExtHashMap",
+        "Std.Data.ExtHashSet",
+        "Std.Data.HashMap",
+        "Std.Data.HashMap.Lemmas",
+        "Std.Data.Iterators.Producers.Array",
+        "Std.Data.String.ToNat"
+      ]
+    }
+  },
+  "new_root": "Audit",
+  "old_root": "Audit.OldSide.Checks",
+  "limits": [
+    "All-String equality erases successful allocated graphs.",
+    "Per-raw-input expansion equality requires structural FunctionDomain after literal normalization.",
+    "Range signatures preserve global names and function types, excluding parameter spelling.",
+    "No pointwise allocated-graph equality or arbitrary full-header preservation claim."
+  ]
+}
