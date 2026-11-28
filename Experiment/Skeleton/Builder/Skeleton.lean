@@ -1,37 +1,8 @@
-import Experiment.Skeleton.Schema
+import Experiment.Skeleton.Fold
 
 namespace Veir.SkeletonPrototype
 
 variable {Code : Type} [IsOpCode Code]
-
-/- Fold the finite ordered containment tree, retaining block signatures.
-The four mutually recursive equations share traversal between erasure, allocation,
-and wiring; clients supply only the operation algebra. -/
-mutual
-  def Operation.fold {α : Type} (algebra : Label Code → List (Region α) → α) :
-      Operation Code → α
-    | .mk label regions => algebra label (foldRegions algebra regions)
-  termination_by op => sizeOf op
-
-  def foldRegions {α : Type} (algebra : Label Code → List (Region α) → α) :
-      List (Region (Operation Code)) → List (Region α)
-    | [] => []
-    | ⟨blocks⟩ :: regions => ⟨foldBlocks algebra blocks⟩ :: foldRegions algebra regions
-  termination_by regions => sizeOf regions
-
-  def foldBlocks {α : Type} (algebra : Label Code → List (Region α) → α) :
-      List (Block (Operation Code)) → List (Block α)
-    | [] => []
-    | ⟨arguments, operations⟩ :: blocks =>
-        ⟨arguments, foldOperations algebra operations⟩ :: foldBlocks algebra blocks
-  termination_by blocks => sizeOf blocks
-
-  def foldOperations {α : Type} (algebra : Label Code → List (Region α) → α) :
-      List (Operation Code) → List α
-    | [] => []
-    | op :: ops => op.fold algebra :: foldOperations algebra ops
-  termination_by ops => sizeOf ops
-end
 
 /-- Allocation establishes this shape before any SSA or CFG references are wired. -/
 def eraseReferences : Operation Code → Operation Code :=

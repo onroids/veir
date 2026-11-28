@@ -4,29 +4,6 @@ namespace Veir.SkeletonPrototype
 
 variable {Code : Type} [IsOpCode Code]
 
-theorem foldOperations_eq_map (algebra : Label Code → List (Region α) → α)
-    (operations : List (Operation Code)) :
-    foldOperations algebra operations = operations.map (fun op => op.fold algebra) := by
-  induction operations with
-  | nil => simp [foldOperations]
-  | cons op ops ih => simp [foldOperations, ih]
-
-theorem foldBlocks_eq_map (algebra : Label Code → List (Region α) → α)
-    (blocks : List (Block (Operation Code))) :
-    foldBlocks algebra blocks = blocks.map (fun b =>
-      ⟨b.arguments, b.operations.map (fun op => op.fold algebra)⟩) := by
-  induction blocks with
-  | nil => simp [foldBlocks]
-  | cons block blocks ih => cases block; simp [foldBlocks, foldOperations_eq_map, ih]
-
-theorem foldRegions_eq_map (algebra : Label Code → List (Region α) → α)
-    (regions : List (Region (Operation Code))) :
-    foldRegions algebra regions = regions.map (fun r =>
-      ⟨r.blocks.map (fun b => ⟨b.arguments, b.operations.map (fun op => op.fold algebra)⟩)⟩) := by
-  induction regions with
-  | nil => simp [foldRegions]
-  | cons region regions ih => cases region; simp [foldRegions, foldBlocks_eq_map, ih]
-
 theorem eraseReferences_mk (label : Label Code) (regions : List (Region (Operation Code))) :
     eraseReferences (.mk label regions) =
       .mk { label with operands := #[], successors := #[] }

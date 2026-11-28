@@ -1,7 +1,7 @@
 import Experiment.LLVM.Source.Domain
 import Experiment.LLVM.Atoms
 import Experiment.Skeleton.Paths
-import Experiment.Skeleton.Builder.ShapeLemmas
+import Experiment.Skeleton.Fold
 
 /-! Total, function-relative expansion after one domain decision. Internal helpers
 are defined on all syntax: missing definitions use argument 0 of entry, and missing
