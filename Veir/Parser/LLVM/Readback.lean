@@ -10,13 +10,7 @@ theorem reverseFunction_represents {ctx : WfIRContext OpCode} {p : Placement} {w
     (hd : FunctionDomain f) :
     reverseFunction ctx.raw (p.operation pre) = .ok f.canonicalize := by
   obtain ⟨decoded, decodeRead, decodeLength, decodeAgree⟩ := decoded_blocks hr he hd
-  obtain ⟨blocks, blocksRead, blocksLength, blocksAgree⟩ := rebuilt_blocks hr he hd decodeLength decodeAgree
-  have blockRows : ResolvesList (fun source rebuilt => rebuilt = source.canonicalize f.header.retType)
-      f.blocks.toList blocks :=
-    ResolvesList.of_getElem? (by simp [blocksLength]) fun i source rebuilt hs hb =>
-      blocksAgree i rebuilt source hb (by simpa using hs)
-  have blockArray : blocks.toArray = f.blocks.map (·.canonicalize f.header.retType) := by
-    rw [blockRows.eq_map, ← Array.toList_map, Array.toArray_toList]
+  have blocksRead := rebuilt_blocks hr he hd decodeLength decodeAgree
   obtain ⟨entry, entryAt, _⟩ := hd.entry
   have entryTypes := (function_block_observation hr he entryAt).arguments
   have first : (functionBlocks p pre f)[0]? = some (p.block (bodyBlock pre 0)) := by
@@ -45,7 +39,7 @@ theorem reverseFunction_represents {ctx : WfIRContext OpCode} {p : Placement} {w
     Array.toList_map, List.toList_toArray, mapM_reverseIntType, regionRead,
     entryCheck, beq_self_eq_true, ite_true, ok_bind, bind_pure_comp, bodyRead, decodeRead, blocksRead]
   simp only [Functor.map, Except.map]
-  rw [blockArray, params_canonical]
+  rw [← Array.toList_map (xs := f.blocks), Array.toArray_toList, params_canonical]
   rfl
 
 /-- The unchanged decoder recovers validated source exactly, independently of
@@ -54,20 +48,24 @@ theorem reverseModule_represents (m : ValidatedModule) (h : Represents ctx root 
     reverseModule ctx root = .ok m.val := by
   obtain ⟨_, p, rootEq, realizes⟩ := h
   rw [← rootEq, reverseModule_representation realizes]
-  obtain ⟨functions, read, agree⟩ := ResolvesList.mapM_ok (xs := m.val.funcs.zipIdx)
-    (g := fun row => reverseFunction ctx.raw (p.operation [⟨0, 0, row.2⟩]))
-    (P := fun row result => result = row.1.canonicalize) fun (f, i) hf => by
+  have read := mapM_eq_ok_map (xs := m.val.funcs.zipIdx)
+    (read := fun row => reverseFunction ctx.raw (p.operation [⟨0, 0, row.2⟩]))
+    (out := fun row => row.1.canonicalize) fun (f, i) hf => by
       have sourceAt := List.mk_mem_zipIdx_iff_getElem?.mp hf
-      refine ⟨f.canonicalize, reverseFunction_represents realizes ?_
-        (m.property.functions f (List.fst_mem_of_mem_zipIdx hf)), rfl⟩
+      apply reverseFunction_represents realizes ?_
+        (m.property.functions f (List.fst_mem_of_mem_zipIdx hf))
       simp [expand, moduleOp, Skeleton.Operation.at, Skeleton.Operation.regions, sourceAt]
   have positions := zipIdx_positions m.val.funcs (fun i => p.operation [⟨0, 0, i⟩])
   have readers : ((List.range m.val.funcs.length).map (fun i => p.operation [⟨0, 0, i⟩])).mapM
-      (reverseFunction ctx.raw) = .ok functions := by
+      (reverseFunction ctx.raw) = .ok (m.val.funcs.map ResolvedFunction.canonicalize) := by
     rw [← positions, List.mapM_map]
+    have sourceOrder := congrArg (List.map ResolvedFunction.canonicalize)
+      (List.zipIdx_map_fst 0 m.val.funcs)
+    simp only [List.map_map, Function.comp_def] at sourceOrder
+    rw [sourceOrder] at read
     exact read
-  have same : ResolvedModule.mk functions = m.val :=
-    (congrArg ResolvedModule.mk (ResolvesList.of_zipIdx agree).eq_map).trans m.property.canonical
+  have same : ResolvedModule.mk (m.val.funcs.map ResolvedFunction.canonicalize) = m.val :=
+    m.property.canonical
   simp [List.length_map, List.length_zipIdx, readers, same]
 
 #print axioms reverseFunction_represents

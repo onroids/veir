@@ -32,11 +32,11 @@ include hr he
 theorem instruction_read (hd : FunctionDomain f)
     (hv : ValidResolvedInst f.header.params.length (NumInsts f) f.blocks.size inst)
     (hl : OpsAt (function f) b next (instructionOps (definitionLocations f) b next inst)) :
-    ∃ out, (slicePointers p pre b next (instructionOps (definitionLocations f) b next inst)).filterMapM
-      (reverseInst ctx.raw (functionValue ctx p pre f)) = .ok out ∧
-      ResolvesList InstDecodes out ([inst].filter (·.phiType.isNone)) := by
+    (slicePointers p pre b next (instructionOps (definitionLocations f) b next inst)).filterMapM
+      (reverseInst ctx.raw (functionValue ctx p pre f)) =
+        .ok (([inst].filter (·.phiType.isNone)).map ResolvedInst.canonicalize) := by
   cases inst with
-  | phi => exact ⟨[], rfl, .nil⟩
+  | phi => rfl
   | bin binary => cases binary with
     | bin code ty lhs rhs =>
       have left := operand_read hr he hd hv.1 hl.left.left
@@ -47,39 +47,37 @@ theorem instruction_read (hd : FunctionDomain f)
       have last := hl.right 0 _ rfl
       have op := embedded_operation hr he last
       let decoded : ResolvedInst := .bin (.bin code ty (lhs.normalize ty) (rhs.normalize ty))
-      refine ⟨[decoded], ?_, ?_⟩
-      · simp only [instructionOps, slicePointers_append]
-        apply filterMapM_append_ok (filterMapM_append_ok skipLeft skipRight)
-        cases code
-        all_goals
-          dsimp only at op
-          simp only [Nat.add_zero, List.length_append, Array.length_toList, literalOps_size] at op
-          rw (transparency := .default) [rebase_leaf] at op
-          have hc := op.code
-          have ht := op.results
-          have ho := op.operands
-          have hp := dialect_properties op.code op.properties
-          simp only [leaf, Skeleton.Operation.label] at hc ht ho hp
-          simp only [slicePointers, List.zipIdx_cons, List.zipIdx_nil, List.map_cons, List.map_nil]
-          simp [reverseInst, reverseBinOp, reverseBinary, hc, ht, ho, reverseIntType_lowerType,
-            left, right, decoded, hp, literalOps_size, ofDialect, HasDialect.inject, HasDialect.ofDialectProperties]
-      · simp [decoded, InstDecodes, ResolvedInst.phiType, ResolvedInst.canonicalize, ResolvedInst.normalizeLiterals]
+      change _ = Except.ok (ε := LoweringError) [decoded]
+      simp only [instructionOps, slicePointers_append]
+      apply filterMapM_append_ok (filterMapM_append_ok skipLeft skipRight)
+      cases code
+      all_goals
+        dsimp only at op
+        simp only [Nat.add_zero, List.length_append, Array.length_toList, literalOps_size] at op
+        rw (transparency := .default) [rebase_leaf] at op
+        have hc := op.code
+        have ht := op.results
+        have ho := op.operands
+        have hp := dialect_properties op.code op.properties
+        simp only [leaf, Skeleton.Operation.label] at hc ht ho hp
+        simp only [slicePointers, List.zipIdx_cons, List.zipIdx_nil, List.map_cons, List.map_nil]
+        simp [reverseInst, reverseBinOp, reverseBinary, hc, ht, ho, reverseIntType_lowerType,
+          left, right, decoded, hp, literalOps_size, ofDialect, HasDialect.inject, HasDialect.ofDialectProperties]
 
 theorem instructions_read (hd : FunctionDomain f)
     (hv : ∀ inst ∈ insts, ValidResolvedInst f.header.params.length (NumInsts f) f.blocks.size inst)
     (hl : OpsAt (function f) b next (instructions (definitionLocations f) b insts next).2) :
-    ∃ out, (slicePointers p pre b next (instructions (definitionLocations f) b insts next).2).filterMapM
-      (reverseInst ctx.raw (functionValue ctx p pre f)) = .ok out ∧
-      ResolvesList InstDecodes out (insts.filter (·.phiType.isNone)) := by
+    (slicePointers p pre b next (instructions (definitionLocations f) b insts next).2).filterMapM
+      (reverseInst ctx.raw (functionValue ctx p pre f)) =
+        .ok ((insts.filter (·.phiType.isNone)).map ResolvedInst.canonicalize) := by
   induction insts generalizing next with
-  | nil => exact ⟨[], rfl, .nil⟩
+  | nil => rfl
   | cons inst rest ih =>
-    obtain ⟨head, hh, hhead⟩ := instruction_read hr he hd (hv inst List.mem_cons_self) hl.left
-    obtain ⟨tail, ht, htail⟩ := ih (fun i hi => hv i (List.mem_cons_of_mem _ hi)) (by
+    have head := instruction_read hr he hd (hv inst List.mem_cons_self) hl.left
+    have tail := ih (fun i hi => hv i (List.mem_cons_of_mem _ hi)) (by
       simpa only [instructionOps_length] using hl.right)
-    refine ⟨head ++ tail, ?_, ?_⟩
-    · simp only [instructions, slicePointers_append, instructionOps_length]
-      exact filterMapM_append_ok hh ht
-    · simpa only [← List.filter_append, List.singleton_append] using ResolvesList.append hhead htail
+    simp only [instructions, slicePointers_append, instructionOps_length]
+    simpa only [← List.map_append, ← List.filter_append, List.singleton_append] using
+      filterMapM_append_ok head tail
 
 end Veir.LLVMReadback

@@ -15,14 +15,15 @@ theorem block_read (hd : FunctionDomain f) (hb : f.blocks[i]? = some source) :
   have atBlock := function_opsAt hb
   have finish := instructions_end (definitionLocations f) (bodyBlock [] i) source.insts 0
   simp only [Nat.zero_add] at finish
-  obtain ⟨insts, instRead, instAgree⟩ := instructions_read hr he hd
+  let insts := (source.insts.filter (·.phiType.isNone)).map ResolvedInst.canonicalize
+  have instRead := instructions_read hr he hd
     (hd.references source (LLVMSource.mem_of_get hb)).1 atBlock.left
   obtain ⟨before, last, layout, skip, decoded, termRead, termAgree⟩ := terminator_read hr he hd hb (by
     simpa only [Nat.zero_add, ← finish] using atBlock.right)
   rw [← slicePointers_placed]
   simp only [block, slicePointers_append, Nat.zero_add, ← finish]
   rw [layout, ← List.append_assoc]
-  refine ⟨(insts, decoded), ?_, instAgree, termAgree⟩
+  refine ⟨(insts, decoded), ?_, rfl, termAgree⟩
   have prefixRead := filterMapM_append_ok instRead skip
   simp only [List.append_nil] at prefixRead
   simp only [reverseBlock, List.reverse_append, List.reverse_cons, List.reverse_nil,
@@ -47,10 +48,11 @@ theorem decoded_blocks (hd : FunctionDomain f) :
 
 theorem rebuilt_block (hd : FunctionDomain f) (hE : EdgesAgree f edges)
     (hb : f.blocks[i]? = some source) (hdec : BlockDecodes f i source (insts, term, outgoing)) :
-    ∃ rb, (do
+    (do
       let ps ← if i == 0 then pure [] else
         reversePhis ctx.raw (p.block (bodyBlock pre i)) (incomingEdges edges i)
-      return ResolvedBlock.mk (ps ++ insts) term) = Except.ok rb ∧ rb = source.canonicalize f.header.retType := by
+      return ResolvedBlock.mk (ps ++ insts) term) =
+        Except.ok (source.canonicalize f.header.retType) := by
   have hz : (source, i) ∈ f.blocks.toList.zipIdx :=
     List.mk_mem_zipIdx_iff_getElem?.mpr (by simpa using hb)
   have ordered := (hd.phis source i hz).1
@@ -59,12 +61,13 @@ theorem rebuilt_block (hd : FunctionDomain f) (hE : EdgesAgree f edges)
     obtain ⟨entry, he, noPhi⟩ := hd.entry
     cases he.symm.trans hb
     have empty : phis source = [] := List.filter_eq_nil_iff.mpr fun x hx => by simp [noPhi x hx]
-    exact ⟨_, rfl, block_eq ordered (by rw [empty]; rfl) hdec⟩
+    change Except.ok (ResolvedBlock.mk insts term) = _
+    exact congrArg Except.ok (block_eq ordered (ps := []) (by simp [empty]) hdec)
   · have types := (function_block_observation hr he hb).arguments
     have htypes : ((p.block (bodyBlock pre i)).getArgumentTypes! ctx.raw).toList =
         (phis source).filterMap (·.phiType.map lowerType) := by
       simp [types, block, hi, filterMap_phis]
-    obtain ⟨ps, read, agree⟩ := reversePhis_ok hE hb htypes fun ty incoming hm => by
+    have read := reversePhis_ok hE hb htypes fun ty incoming hm => by
       obtain ⟨ha, counts⟩ := (hd.phis source i hz).2 ty incoming (List.mem_filter.mp hm).1
       refine ⟨ha, fun s => ?_⟩
       have count := counts s
@@ -73,36 +76,31 @@ theorem rebuilt_block (hd : FunctionDomain f) (hE : EdgesAgree f edges)
       rw [predicates]
       cases hs : f.blocks[s]? <;>
         simpa [hs, List.count_eq_countP, List.countP_map, Function.comp_def] using count
-    exact ⟨_, by simp [hi, read], block_eq ordered agree hdec⟩
+    simpa [hi, read] using congrArg (Except.ok (ε := LoweringError))
+      (block_eq ordered (ps := (phis source).map ResolvedInst.canonicalize) rfl hdec)
 
 theorem rebuilt_blocks (hd : FunctionDomain f)
     {decoded : List (List ResolvedInst × ResolvedTerminator × List ReverseEdge)}
     (hlen : decoded.length = f.blocks.size)
     (hdec : ∀ (i : Nat) source d, f.blocks[i]? = some source → decoded[i]? = some d → BlockDecodes f i source d) :
-    ∃ blocks, (((functionBlocks p pre f).zip decoded).zipIdx.mapM fun ((b, insts, term, _), i) => do
+    (((functionBlocks p pre f).zip decoded).zipIdx.mapM fun ((b, insts, term, _), i) => do
       let ps ← if i == 0 then pure [] else reversePhis ctx.raw b (incomingEdges (decoded.map (·.2.2)) i)
-      return ResolvedBlock.mk (ps ++ insts) term) = Except.ok blocks ∧ blocks.length = f.blocks.size ∧
-      ∀ (i : Nat) rb source, blocks[i]? = some rb → f.blocks[i]? = some source → rb = source.canonicalize f.header.retType := by
+      return ResolvedBlock.mk (ps ++ insts) term) =
+        Except.ok (f.blocks.toList.map (·.canonicalize f.header.retType)) := by
   have edges : EdgesAgree f (decoded.map (·.2.2)) := ⟨by simp [hlen], fun i es source hes hs => by
     obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.mp (List.getElem?_map ▸ hes)
     exact (hdec i source d hs hd).2.2⟩
-  refine ResolvesList.mapM_ok' (fun (row : (BlockPtr × List ResolvedInst × ResolvedTerminator × List ReverseEdge) × Nat) rb =>
-      ∀ source, f.blocks[row.2]? = some source → rb = source.canonicalize f.header.retType) (fun row hm => ?_) fun blocks agree => ?_
-  · obtain ⟨⟨b, insts, term, outgoing⟩, i⟩ := row
-    obtain ⟨hb, hdecoded⟩ := List.getElem?_zip_eq_some.mp (List.mk_mem_zipIdx_iff_getElem?.mp hm)
-    obtain ⟨source, hs⟩ : ∃ source, f.blocks[i]? = some source :=
-      Option.isSome_iff_exists.mp (by simp [← hlen, (List.getElem?_eq_some_iff.mp hdecoded).1])
+  apply mapM_eq_ok_of_getElem?
+  · simp [functionBlocks, hlen]
+  · intro i row rb hrow hrb
+    simp only [List.getElem?_zipIdx, Nat.zero_add] at hrow
+    obtain ⟨⟨b, insts, term, outgoing⟩, hpair, rfl⟩ := Option.map_eq_some_iff.mp hrow
+    obtain ⟨hb, hdecoded⟩ := List.getElem?_zip_eq_some.mp hpair
+    obtain ⟨source, hs, rfl⟩ := Option.map_eq_some_iff.mp (List.getElem?_map ▸ hrb)
+    have sourceAt : f.blocks[i]? = some source := by simpa using hs
     have pointer : b = p.block (bodyBlock pre i) := by
-      simpa [functionBlocks, (Array.getElem?_eq_some_iff.mp hs).1] using hb.symm
+      simpa [functionBlocks, (Array.getElem?_eq_some_iff.mp sourceAt).1] using hb.symm
     subst b
-    obtain ⟨rb, read, same⟩ := rebuilt_block hr he hd edges hs (hdec i source _ hs hdecoded)
-    exact ⟨rb, read, fun source' hs' => by cases hs.symm.trans hs'; exact same⟩
-  · refine ⟨by simp [← agree.length_eq, functionBlocks, hlen], ?_⟩
-    intro i rb source hrb hs
-    have sourceBound := (Array.getElem?_eq_some_iff.mp hs).1
-    have pair : ((functionBlocks p pre f).zip decoded).zipIdx[i]? =
-        some ((p.block (bodyBlock pre i), decoded[i]'(hlen ▸ sourceBound)), i) := by
-      simp [functionBlocks, sourceBound, hlen]
-    exact agree.getElem? pair hrb source hs
+    exact rebuilt_block hr he hd edges sourceAt (hdec i source _ sourceAt hdecoded)
 
 end Veir.LLVMReadback

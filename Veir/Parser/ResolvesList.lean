@@ -74,10 +74,6 @@ theorem getElem? (h : ResolvesList R xs ys) {i : Nat}
   obtain ⟨_, hy⟩ := List.getElem?_eq_some_iff.mp hy
   simpa [hx, hy] using h.getElem i hi
 
-theorem of_getElem? (hl : xs.length = ys.length)
-    (h : ∀ (i : Nat) x y, xs[i]? = some x → ys[i]? = some y → R x y) : ResolvesList R xs ys :=
-  of_getElem hl fun i hi hj => h i _ _ (List.getElem?_eq_getElem hi) (List.getElem?_eq_getElem hj)
-
 theorem zip_snd (h : ResolvesList R xs ys) : (xs.zip ys).map Prod.snd = ys :=
   List.map_snd_zip (Nat.le_of_eq h.length_eq.symm)
 
@@ -133,18 +129,11 @@ theorem map {S : γ → δ → Prop} {g : α → γ} {f : β → δ} (h : Resolv
     (hs : ∀ x y, R x y → S (g x) (f y)) : ResolvesList S (xs.map g) (ys.map f) :=
   map_left_iff.mpr (map_right_iff.mpr (h.imp fun x y _ => hs x y))
 
-theorem of_zipIdx {xs : List α} (h : ResolvesList (fun x y => R x.1 y) (xs.zipIdx k) ys) :
-    ResolvesList R xs ys := by
-  simpa using (map_left_iff.mpr h : ResolvesList R ((xs.zipIdx k).map Prod.fst) ys)
-
 theorem map_eq {f : α → γ} {g : β → γ} (h : ResolvesList R xs ys)
     (he : ∀ x y, R x y → f x = g y) : xs.map f = ys.map g := by
   induction h with
   | nil => rfl
   | cons hr _ ih => simp [he _ _ hr, ih]
-
-theorem eq_map {g : α → β} (h : ResolvesList (fun x y => y = g x) xs ys) : ys = xs.map g := by
-  simpa using (h.map_eq (f := g) (g := id) fun _ _ he => he.symm).symm
 
 theorem mapM_iff (f : α → Option β) (R : α → β → Prop)
     (h : ∀ a b, f a = some b ↔ R a b) (xs : List α) (ys : List β) :
@@ -162,10 +151,6 @@ theorem mapM_ok {g : α → Except ε β} {P : α → β → Prop} :
     rw [List.mapM_cons, hy]
     change (List.cons y <$> xs.mapM g) = .ok (y :: ys)
     rw [hys]; rfl
-
-theorem mapM_ok' {g : α → Except ε β} {xs : List α} {Q : List β → Prop} (P : α → β → Prop) (h : ∀ x ∈ xs, ∃ y, g x = .ok y ∧ P x y)
-    (hq : ∀ ys, ResolvesList P xs ys → Q ys) : ∃ ys, xs.mapM g = .ok ys ∧ Q ys :=
-  let ⟨ys, hok, hr⟩ := mapM_ok h; ⟨ys, hok, hq ys hr⟩
 
 theorem toArray_mapM {f : α → Option β} (h : ResolvesList (fun a b => f a = some b) xs ys) :
     xs.toArray.mapM f = some ys.toArray := by
