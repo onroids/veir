@@ -1,7 +1,9 @@
 import Experiment.Skeleton.Build
-import Experiment.LLVM.Closure
-import Experiment.LLVM.ExpansionTests
+import Experiment.LLVM.Lowering
+import Experiment.LLVM.Tests.Diagnostics
+import Experiment.LLVM.Tests.Structure
 
-/-! Verified experimental components, checked with `lake build Experiment`.
-The generic builder and LLVM expansion each have correctness proofs; equivalence
-between their composition and the existing LLVM lowering is still pending. -/
+/-! Verified experimental source validation, total LLVM expansion and generic
+graph construction, checked with `lake build Experiment`. Successful lowering
+represents the expansion of the exact input source. Equivalence with the existing
+LLVM graph specification remains a separate obligation. -/

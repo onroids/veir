@@ -1,93 +1,69 @@
 import Experiment.LLVM.Bounds
+import Experiment.LLVM.Rebase
 
-namespace Veir.SkeletonPrototype.LLVMExpansion
+namespace Veir.LLVMFrontend
 
-open LLVMParserProp NameResolutionSketch
+open LLVMParserProp NameResolutionSketch LLVMSource SkeletonPrototype
 
-theorem functionOp_relative_bounds
-    (h : ∀ (i : Nat) (block : Block Op), blocks[i]? = some block → ∀ op ∈ block.operations,
-      SafeLeaf (functionOp header blocks) path op) :
-    RelativeReferencesInBounds (functionOp header blocks) path := by
+theorem functionOp_closed
+    (h : ∀ (i : Nat) (b : SkeletonPrototype.Block Op), blocks[i]? = some b → ∀ op ∈ b.operations,
+      SafeLeaf (functionOp header blocks) op) : ReferencesInBounds (functionOp header blocks) := by
   intro address op ho
   cases address with
-  | nil =>
-    cases ho
-    constructor <;> simp [functionOp, Operation.label]
+  | nil => cases ho; constructor <;> simp [functionOp, SkeletonPrototype.Operation.label]
   | cons step rest =>
-    obtain ⟨region, blockIndex, opIndex⟩ := step
+    obtain ⟨region, bi, oi⟩ := step
     cases region with
-    | succ region => simp [functionOp, Operation.at, Operation.regions] at ho
+    | succ region => simp [functionOp, SkeletonPrototype.Operation.at, SkeletonPrototype.Operation.regions] at ho
     | zero =>
-      change (blocks[blockIndex]?).bind (fun block =>
-        block.operations[opIndex]?.bind (fun child => child.at rest)) = some op at ho
-      obtain ⟨block, hb, ho⟩ := Option.bind_eq_some_iff.mp ho
+      change (blocks[bi]?).bind (fun b =>
+        b.operations[oi]?.bind (fun child => child.at rest)) = some op at ho
+      obtain ⟨b, hb, ho⟩ := Option.bind_eq_some_iff.mp ho
       obtain ⟨child, hc, hr⟩ := Option.bind_eq_some_iff.mp ho
-      have hs := h blockIndex block hb child (List.mem_of_getElem? hc)
+      have hs := h bi b hb child (List.mem_of_getElem? hc)
       cases rest with
       | nil => cases hr; exact hs.2
-      | cons step rest => simp [Operation.at, hs.1] at hr
+      | cons step rest => simp [SkeletonPrototype.Operation.at, hs.1] at hr
 
-/-- Operands and successors in the nested function are absolute, while their
-validity is observed at relative locations within that function's tree. -/
-theorem expandFunction_relative_bounds (hd : FunctionDomain f)
-    (he : expandFunction path f = .ok tree) : RelativeReferencesInBounds tree path := by
-  obtain ⟨blocks, rfl, hblocks⟩ := expandFunction_blocks he
-  apply functionOp_relative_bounds
-  intro i target ht op hop
+theorem function_closed (hd : FunctionDomain f) : ReferencesInBounds (function f) := by
+  apply functionOp_closed
+  intro i target ht
   have hi : i < f.blocks.size := by
     have hi := (List.getElem?_eq_some_iff.mp ht).1
-    simpa only [← hblocks.length_eq, List.length_zipIdx, Array.length_toList] using hi
+    simpa only [List.length_map, List.length_zipIdx, Array.length_toList] using hi
   have hs : f.blocks[i]? = some f.blocks[i] := Array.getElem?_eq_getElem hi
-  obtain ⟨target', ht', hx⟩ := expanded_block_at hblocks hs
-  have hsame : target' = target := Option.some.inj (ht'.symm.trans ht)
-  subst target'
-  exact expanded_block_safe hd he ht hx op hop
+  have he : target = block f (definitionLocations f) f.blocks[i] i := by
+    simpa [List.getElem?_map, List.getElem?_zipIdx, hs] using ht.symm
+  subst target
+  exact block_safe hd hs
 
-theorem expandFunction_closed (hd : FunctionDomain f)
-    (he : expandFunction [] f = .ok tree) : ReferencesInBounds tree :=
-  (relativeReferencesInBounds_nil tree).mp (expandFunction_relative_bounds hd he)
-
-theorem expandFunction_total_relative (hd : FunctionDomain f) (path : OpPath) :
-    ∃ tree, expandFunction path f = .ok tree ∧ RelativeReferencesInBounds tree path := by
-  obtain ⟨tree, he⟩ := expandFunction_total path hd
-  exact ⟨tree, he, expandFunction_relative_bounds hd he⟩
-
-theorem expandModule_closed (hd : ModuleDomain m)
-    (he : expandModule m = .ok tree) : ReferencesInBounds tree := by
-  unfold expandModule at he
-  obtain ⟨functions, hf, he⟩ := Except.bind_eq_ok.mp he
-  cases he
-  have hfunctions := mapM_result_relation hf
-  apply Operation.referencesInBounds_of_children
-  · constructor <;> simp [moduleOp, Operation.label]
+/-- The proof uses direct tile observations and generic rebasing only. -/
+theorem expand_closed (m : ValidatedModule) : ReferencesInBounds (expand m) := by
+  apply SkeletonPrototype.Operation.referencesInBounds_of_children
+  · constructor <;> simp [expand, moduleOp, SkeletonPrototype.Operation.label]
   · intro step child hc
-    obtain ⟨region, block, index⟩ := step
+    obtain ⟨region, bi, index⟩ := step
     cases region with
-    | succ region => simp [moduleOp, Operation.at, Operation.regions] at hc
+    | succ region => simp [expand, moduleOp, SkeletonPrototype.Operation.at, SkeletonPrototype.Operation.regions] at hc
     | zero =>
-      cases block with
-      | succ block => simp [moduleOp, Operation.at, Operation.regions] at hc
+      cases bi with
+      | succ bi => simp [expand, moduleOp, SkeletonPrototype.Operation.at, SkeletonPrototype.Operation.regions] at hc
       | zero =>
-        simp [moduleOp, Operation.at, Operation.regions] at hc
-        have hi : index < m.funcs.length := by
-          have hi := (List.getElem?_eq_some_iff.mp hc).1
-          simpa only [← hfunctions.length_eq, List.length_zipIdx] using hi
-        have hs : m.funcs[index]? = some m.funcs[index] := List.getElem?_eq_getElem hi
-        have hz : m.funcs.zipIdx[index]? = some (m.funcs[index], index) := by simp [hs]
-        have hexpand := hfunctions.getElem? hz hc
-        exact expandFunction_relative_bounds (hd _ (List.mem_of_getElem? hs)) hexpand
+        simp [expand, moduleOp, SkeletonPrototype.Operation.at, SkeletonPrototype.Operation.regions] at hc
+        obtain ⟨f, hs, rfl⟩ := hc
+        exact rebase_relative _ (function_closed (m.property _ (List.mem_of_getElem? hs)))
 
-/-- Complete pure module expansion succeeds on the explicit source domain and
-returns a closed skeleton. This does not assert old graph-lowering equivalence. -/
-theorem expandModule_total_closed (hd : ModuleDomain m) :
-    ∃ tree, expandModule m = .ok tree ∧ ReferencesInBounds tree := by
-  obtain ⟨tree, he⟩ := expandModule_total hd
-  exact ⟨tree, he, expandModule_closed hd he⟩
+theorem expand_sourceReference_type (m : ValidatedModule) (hf : m.val.funcs[i]? = some f)
+    {id : ValueId} (ht : f.valueType id = some ty) :
+    (expand m).valueType ((sourceReference (definitionLocations f) id).prefixed [⟨0, 0, i⟩]) =
+      some (LLVMSource.lowerType ty) := by
+  have hc : (expand m).at [⟨0, 0, i⟩] = some (rebase [⟨0, 0, i⟩] (function f)) := by
+    simp [expand, moduleOp, SkeletonPrototype.Operation.at, SkeletonPrototype.Operation.regions, hf]
+  rw [SkeletonPrototype.Operation.valueType_prefixed, hc, Option.bind_some, rebase_valueType]
+  exact sourceReference_type (m.property f (List.mem_of_getElem? hf)) ht
 
-#print axioms expandFunction_relative_bounds
-#print axioms expandFunction_closed
-#print axioms expandFunction_total_relative
-#print axioms expandModule_closed
-#print axioms expandModule_total_closed
+#print axioms function_closed
+#print axioms expand_closed
+#print axioms expand_sourceReference_type
 
-end Veir.SkeletonPrototype.LLVMExpansion
+end Veir.LLVMFrontend
