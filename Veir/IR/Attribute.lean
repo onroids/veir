@@ -141,6 +141,11 @@ def normalizeValue (type : IntegerType) (value : Int) : Int :=
   else
     (BitVec.ofInt type.bitwidth value).toInt
 
+@[simp] theorem normalizeValue_idem (type : IntegerType) (value : Int) :
+    normalizeValue type (normalizeValue type value) = normalizeValue type value := by
+  unfold normalizeValue
+  split <;> simp only [BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.ofInt_toInt]
+
 /-- An integer attribute holding the bits of `value`, normalized as MLIR does. -/
 def ofInt (value : Int) (type : IntegerType) : IntegerAttr :=
   ⟨normalizeValue type value, type⟩

@@ -1,5 +1,9 @@
 import Std
 
+theorem List.map_eq_self_iff {f : α → α} {xs : List α} :
+    xs.map f = xs ↔ ∀ x ∈ xs, f x = x := by
+  simpa only [List.map_id, id_eq] using (List.map_inj_left (f := f) (g := id) (l := xs))
+
 /-! Pointwise relations between equally long lists, shared by name resolution and lowering. -/
 
 namespace Veir.NameResolutionSketch
