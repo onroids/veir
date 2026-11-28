@@ -10,7 +10,7 @@ validated source
         │ expand: describe operations, nesting and references
         ▼
 ordered skeleton
-        │ buildTotal: allocate records and connect their links
+        │ build: fill records and connect their links
         ▼
 well-formed VeIR graph
 ```
@@ -41,6 +41,12 @@ certifies the internal parent, sibling and use-list links. The builder handles
 general operation codes and arbitrary nested containment; LLVM rules live in
 the source domain and expansion.
 
+The builder enumerates structural paths, assigns IDs, indexes use occurrences,
+and fills the final arena records. Its proofs read those records to establish
+ownership, ordered containment and use chains, and valid references. The core
+needs only `IsOpCode`. Placement still uses list searches, so construction has
+not been tuned for large wide graphs.
+
 The supported LLVM fragment currently has integer parameters and returns,
 `and`, `or`, `xor`, phi nodes, and unconditional/conditional branches. Its source
 domain preserves the existing lowerer's acceptance policy: it checks phi and
@@ -55,8 +61,8 @@ on 38 inputs: acceptance agreed on all; the 36 accepted cases passed graph
 checks in both directions and printed identically. That comparison shares the
 existing parser/resolver and is not differential testing against LLVM.
 
-The full proof connecting this representation to the existing `LowersModule`
-relation is still being developed, as is a corrected printer/parser round-trip
-contract. The checked composition currently proves representation of the expanded
-source and exact acceptance of the stated source domain. Migration proofs are
-kept outside the production tree.
+An external migration proof establishes that this representation and the existing
+`LowersModule` relation describe exactly the same graphs, with the same source
+domain. It permits embedded roots and repeated function occurrences. Migration
+proofs are kept outside the production tree. Integration into the default importer
+and a corrected graph printer/parser round-trip theorem remain separate work.

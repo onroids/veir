@@ -1,71 +1,62 @@
-import Experiment.Skeleton.Builder.Allocate
-import Experiment.Skeleton.Builder.Wire
+import Experiment.Skeleton.Builder.Ownership
 
-namespace Veir.SkeletonPrototype.RecursiveMaterializer
+/-! The complete certificate is assembled from final-record reads: exhaustive arena membership, containment chains, use chains, field bounds and ownership. -/
 
-variable {Code : Type} [HasOpInfo Code]
+namespace Veir.SkeletonPrototype.Builder
+variable {Code : Type} [IsOpCode Code]
 
-attribute [local simp] StateT.run StateT.bind StateT.get StateT.set StateT.pure StateT.lift
-  bind pure get getThe MonadState.get MonadStateOf.get set MonadStateOf.set
-  Except.pure Except.bind throw throwThe MonadExceptOf.throw
+/-- All eight existing invariants, with no omitted operands, successors, or operations. -/
+theorem wellFormed (s : Operation Code) (h : ReferencesInBounds s) : (ofSkeleton s).WellFormed where
+  inBounds := fields_inBounds h
+  valueDefUseChains v hv := ⟨_, by simpa using value_defUse s hv⟩
+  blockDefUseChains b hb := ⟨_, by simpa using block_defUse s hb⟩
+  opChain b hb := by
+    obtain ⟨path, block, hp, rfl⟩ := block_cases s hb
+    exact ⟨_, operation_chain hp⟩
+  blockChain r hr := by
+    obtain ⟨path, region, hp, rfl⟩ := region_cases s hr
+    exact ⟨_, block_chain hp⟩
+  operations _ hb := operation_wf h hb
+  blocks _ hb := block_wf hb
+  regions _ hr := region_wf hr
 
-/-- Every bounded-reference skeleton builds from empty and independently
-represents the original source, including forward references and cycles. -/
-theorem build_spec (source : Operation Code) (valid : ReferencesInBounds source) :
-    ∃ out root, build source = .ok (out, root) ∧ Represents out root source := by
-  obtain ⟨allocated, layout, allocationRun, allocationProof⟩ := allocate_fromEmpty source
-  have empty : EmptyBelow source (proofPlacement layout) allocated [] := by
-    intro path op hp
-    have old := allocationProof.shape.operations path (eraseReferences op) (by simpa [eraseReferences_at] using congrArg (Option.map eraseReferences) hp)
-    cases op with
-    | mk label regions =>
-      exact ⟨by simpa [eraseReferences_mk, Operation.label] using old.operands,
-        by simpa [eraseReferences_mk, Operation.label] using old.successors⟩
-  obtain ⟨out, wiringRun, wiringProof⟩ := wire_subtree_spec allocationProof.domain valid
-    allocationProof.shape source allocated [] (.refl _) rfl empty
-  have finalShape := wiringProof.frame.restoreReferences allocationProof.shape (by
-    intro path op hp
-    have refs := wiringProof.complete path op hp
-    exact ⟨refs.operands, refs.successors⟩)
-  refine ⟨out, layout.pointer, ?_, valid, proofPlacement layout, ?_, finalShape⟩
-  · have wireRun : wire source layout allocated = .ok ((), out) := wiringRun
-    simp only [StateT.run] at allocationRun
-    simp [build, allocationRun, wireRun]
-  · simp [proofPlacement, OperationLayout.at]
+/-- Proof erasure leaves only the direct arena constructor. -/
+def context (s : Operation Code) (h : ReferencesInBounds s) : WfIRContext Code :=
+  ⟨ofSkeleton s, wellFormed s h⟩
 
-/-- The public total interface bakes in the empty starting arena. The checked
-implementation is retained internally; its error branch is unreachable here. -/
-def buildTotal (source : Operation Code) (valid : ReferencesInBounds source) :
-    WfIRContext Code × OperationPtr :=
-  match result : build source with
-  | .ok pair => pair
-  | .error _ => False.elim (by
-      obtain ⟨out, root, success, _⟩ := build_spec source valid
-      rw [result] at success
-      contradiction)
+theorem realizes (s : Operation Code) (h : ReferencesInBounds s) :
+    (index s).placement.Realizes (context s h) s where
+  injective := placement_injective s
+  operations path op hp := by
+    have hm := operation_metadata hp
+    simp only [Prod.mk.injEq] at hm
+    exact {
+      inBounds := operation_inBounds s (by simp [hp])
+      code := hm.1
+      properties := operation_properties hp
+      attributes := hm.2.1
+      results := hm.2.2.1
+      operands := (operation_references hp).1
+      successors := (operation_references hp).2
+      regions := hm.2.2.2 }
+  regions path region hp := {
+    inBounds := region_inBounds s (by simp [hp])
+    parent := region_parent s (by simp [hp])
+    blocks := by simpa [context, blockChildren, childBlocks, hp, ← List.map_toArray, Function.comp_def] using block_chain hp }
+  blocks path block hp := {
+    inBounds := block_inBounds s (by simp [hp])
+    parent := block_parent s (by simp [hp])
+    arguments := block_arguments hp
+    operations := by simpa [context, operationChildren, children, hp, ← List.map_toArray, Function.comp_def] using operation_chain hp }
 
-theorem buildTotal_run (source : Operation Code) (valid : ReferencesInBounds source) :
-    build source = .ok (buildTotal source valid) := by
-  unfold buildTotal
-  split
-  · rename_i pair hp
-    exact hp
-  · rename_i err hp
-    obtain ⟨out, root, success, _⟩ := build_spec source valid
-    rw [hp] at success
-    contradiction
+/-- Construct the certified context and its root. The source premise checks references,
+not graph execution, typing, or dominance. -/
+def build (s : Operation Code) (h : ReferencesInBounds s) : WfIRContext Code × OperationPtr :=
+  (context s h, (index s).placement.operation [])
 
-theorem buildTotal_spec (source : Operation Code) (valid : ReferencesInBounds source) :
-    Represents (buildTotal source valid).1 (buildTotal source valid).2 source := by
-  obtain ⟨out, root, success, represented⟩ := build_spec source valid
-  unfold buildTotal
-  split
-  · rename_i pair hp
-    have he : pair = (out, root) := by grind
-    cases he
-    exact represented
-  · rename_i err hp
-    rw [hp] at success
-    contradiction
+/-- Direct final-record observations establish the independent representation relation. -/
+theorem build_spec (s : Operation Code) (h : ReferencesInBounds s) :
+    Represents (build s h).1 (build s h).2 s :=
+  ⟨h, (index s).placement, rfl, realizes s h⟩
 
-end Veir.SkeletonPrototype.RecursiveMaterializer
+end Veir.SkeletonPrototype.Builder

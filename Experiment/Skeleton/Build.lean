@@ -2,24 +2,24 @@ import Experiment.Skeleton.Builder.Build
 import Experiment.Skeleton.Transport
 
 /-!
-Build a well-formed VeIR graph from a finite ordered skeleton.
+Build a well-formed VeIR graph directly from a finite ordered skeleton.
 
-`RecursiveMaterializer.buildTotal source valid` is computable and starts from an
-empty context. Its only premise is that every SSA and CFG reference names a
-definition inside the source tree. Forward references, cycles, repeated uses,
-and references between nested subtrees are allowed. Dialect validity and
-dominance are separate concerns.
+`Builder.build source valid` is computable. Its only premise is that every SSA
+and CFG reference names a definition inside the source tree. Forward references,
+cycles, repeated uses, and references between nested subtrees are allowed.
+Dialect validity and dominance are separate concerns.
 
-The implementation first allocates the containment tree, then wires its
-references. The first phase proves the ordered shape and fresh placement; the
-second preserves that shape while installing operands and successors.
-`buildTotal_spec` proves the independent `Represents` relation from `Schema`.
-For VeIR's standard `OpCode`, the theorem below combines it with representation
-uniqueness and transport: representations are exactly the graphs isomorphic to
-the constructed graph. The builder itself works for any `HasOpInfo` instance.
+The constructor enumerates structural paths, assigns dense IDs, indexes use
+occurrences, and fills the final arena records. The proof reads those records:
+source membership characterizes every allocated object, ordered lists establish
+containment and use chains, and reference bounds establish field validity.
+`Builder.build_spec` proves the independent `Represents` relation from `Schema`.
+The constructor and certificate need only `IsOpCode`. For standard `OpCode`, the
+theorem below combines the certificate with representation uniqueness and transport.
 
-This is an experimental construction, not yet a replacement for LLVM lowering.
-Equivalence to the existing LLVM graph specification remains a separate task.
+Equivalence with the existing LLVM graph specification has been checked in
+external migration evidence. Moving the default importer to this pipeline and
+proving the graph print/parse round trip remain separate tasks.
 -/
 
 namespace Veir.SkeletonPrototype
@@ -27,13 +27,11 @@ namespace Veir.SkeletonPrototype
 theorem represents_iff_built {source : Operation OpCode}
     (valid : ReferencesInBounds source) {ctx : WfIRContext OpCode} {root : OperationPtr} :
     Represents ctx root source ↔
-      RootedIso ctx root (RecursiveMaterializer.buildTotal source valid).1
-        (RecursiveMaterializer.buildTotal source valid).2 :=
-  Transport.represents_iff_iso (RecursiveMaterializer.buildTotal_spec source valid)
+      RootedIso ctx root (Builder.build source valid).1 (Builder.build source valid).2 :=
+  Transport.represents_iff_iso (Builder.build_spec source valid)
 
-#print axioms RecursiveMaterializer.build_spec
-#print axioms RecursiveMaterializer.buildTotal_spec
-#print axioms RecursiveMaterializer.buildTotal_run
+#print axioms Builder.wellFormed
+#print axioms Builder.build_spec
 #print axioms represents_iff_built
 
 end Veir.SkeletonPrototype

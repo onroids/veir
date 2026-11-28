@@ -2,8 +2,9 @@ import Experiment.LLVM.Frontend
 import Experiment.Skeleton.Build
 
 /-! Compose source validation, total expansion and the generic graph builder.
-The result represents the expanded source; equivalence with the old LLVM graph
-specification remains a separate obligation. -/
+The result represents the expanded source. Equivalence with the existing LLVM
+graph specification has been checked in external migration evidence. Default
+importer integration and the graph print/parse round trip remain separate tasks. -/
 
 namespace Veir.LLVMFrontend
 
@@ -11,7 +12,7 @@ open NameResolutionSketch LLVMSource SkeletonPrototype
 
 /-- A validated source expands to a closed skeleton and builds a well-formed graph. -/
 def lowerValidated (m : ValidatedModule) : WfIRContext OpCode × OperationPtr :=
-  RecursiveMaterializer.buildTotal (expand m) (expand_closed m)
+  Builder.build (expand m) (expand_closed m)
 
 /-- Preserve located source errors; successful validation feeds the total pipeline. -/
 def lowerResolved (m : ResolvedModule) : Except Diagnostic (WfIRContext OpCode × OperationPtr) :=
@@ -19,7 +20,7 @@ def lowerResolved (m : ResolvedModule) : Except Diagnostic (WfIRContext OpCode �
 
 theorem lowerValidated_represents (m : ValidatedModule) :
     Represents (lowerValidated m).1 (lowerValidated m).2 (expand m) :=
-  RecursiveMaterializer.buildTotal_spec (expand m) (expand_closed m)
+  Builder.build_spec (expand m) (expand_closed m)
 
 theorem lowerResolved_accepts :
     (∃ graph, lowerResolved m = .ok graph) ↔ ModuleDomain m := by
