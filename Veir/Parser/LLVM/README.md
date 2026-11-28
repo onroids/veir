@@ -1,68 +1,92 @@
-This experiment separates LLVM translation from the mechanics of constructing a
-VeIR graph. Its input is the existing `ResolvedModule`: parsing and name
-resolution have already replaced local names with definition and block IDs.
+The LLVM fragment parser separates source syntax, name resolution, LLVM
+translation and VeIR graph construction. The public API is
+[`Veir.LLVMParser`](../LLVMParser.lean): `parseAndLower` imports text and
+`printLLVM` reconstructs text with regenerated local names.
 
 ```text
-resolved LLVM source
-        │ validate: check the supported source domain
-        ▼
+LLVM text
+    │ lex, parse, resolve local names to definition and block IDs
+    ▼
+resolved source
+    │ validate the supported source domain
+    ▼
 validated source
-        │ expand: describe operations, nesting and references
-        ▼
+    │ expand operations, nesting and references
+    ▼
 ordered skeleton
-        │ build: fill records and connect their links
-        ▼
+    │ fill arena records and connect links
+    ▼
 well-formed VeIR graph
 ```
 
-The composition is in [LLVM/Lowering.lean](Lowering.lean). `lowerValidated`
-expands the source and calls the generic builder; its proof follows directly
-from their separate contracts. Start there, then read
-the following boundaries.
+Start with [Lowering.lean](Lowering.lean). `lowerValidated` expands the source
+and calls the generic builder; its proof composes their separate contracts.
+The main boundaries are:
 
 | Boundary | What a reviewer checks | Established contract |
 | --- | --- | --- |
-| [Source domain](Source/Domain.lean) | Which resolved programs are supported | Clauses for references, entry, successors, phi placement/inputs/types and branch conditions |
-| [Validator](Validator.lean) | Check order and located diagnostics | Success exactly when the source satisfies those clauses; the source itself is preserved |
-| [Expansion](Expansion.lean) | The intended LLVM-to-VeIR translation | [Every emitted reference has a definition in the tree](Closure.lean) |
-| [Skeleton interpretation](../../IR/Skeleton/Schema.lean) | Which graph observations must agree | `Represents` specifies ordered containment, operation data and reference targets through an injective placement |
-| [Generic builder](../../IR/Skeleton/Build.lean) | How VeIR records and links are produced | Every closed skeleton produces a `WfIRContext` satisfying `Represents` |
+| [Source domain](Source/Domain.lean) | Supported references, control flow, phi placement and types | Clauses independent of validator execution and graph allocation |
+| [Validator](Validator.lean) | Check order and located diagnostics | Success exactly for that domain; source is preserved |
+| [Expansion](Expansion.lean) | LLVM-to-VeIR translation | [Every emitted reference has a definition](Closure.lean) |
+| [Skeleton interpretation](../../IR/Skeleton/Schema.lean) | Ordered containment, operation data and reference targets | `Represents` describes the graph through an injective placement |
+| [Generic builder](../../IR/Skeleton/Build.lean) | Arena records, ownership and use chains | Every closed skeleton builds a `WfIRContext` satisfying `Represents` |
+| [Decoder](Readback/Runtime.lean) | Source IDs, constants, instructions and reconstructed phis | [Every represented module decodes to equivalent source](Readback.lean) |
+| [Text composition](RoundTrip.lean) | Printability and normalization at the source boundary | Printing and reparsing preserves the rooted graph up to isomorphism |
 
 The skeleton is a tree of operations, regions and blocks. SSA operands and branch
-destinations are paths into that tree, so reference cycles do not make the tree
-recursive. A loop's phi becomes a block argument; each branch supplies the
-appropriate incoming value. Forward references work because expansion computes
-definition positions before emitting uses. Literal operands introduce constant
-operations at their use sites. Repeated edges and repeated uses remain distinct.
+destinations are paths into that tree, so cyclic references do not make the tree
+recursive. A phi becomes a block argument; branches supply its incoming values.
+Expansion computes definition positions before emitting uses. Literal operands
+introduce constant operations at their use sites. Repeated edges and uses remain
+distinct. The generic builder enumerates paths, assigns IDs, indexes uses and
+fills the final records. Its core needs only `IsOpCode`; LLVM rules live above it.
+Placement still uses list searches and has not been tuned for large wide graphs.
 
-`Represents` observes the graph through those paths. It says nothing about which
-numeric allocation IDs the builder chooses. VeIR's `WfIRContext` separately
-certifies the internal parent, sibling and use-list links. The builder handles
-general operation codes and arbitrary nested containment; LLVM rules live in
-the source domain and expansion.
+Three theorem statements connect the stages:
 
-The builder enumerates structural paths, assigns IDs, indexes use occurrences,
-and fills the final arena records. Its proofs read those records to establish
-ownership, ordered containment and use chains, and valid references. The core
-needs only `IsOpCode`. Placement still uses list searches, so construction has
-not been tuned for large wide graphs.
+- [`parseAndLower_correct`](Importer.lean): a graph satisfies `ParsesModule`
+  exactly when importing succeeds and returns a rooted-isomorphic graph.
+- [`reverseModule_represents`](Readback.lean): decoding any represented,
+  validated source succeeds and recovers an equivalent source module. This
+  includes embedded roots and does not depend on the builder's allocation IDs.
+- [`parseAndLower_printLLVM_round_trip`](RoundTrip.lean): for a `PrintableModule`,
+  printing and importing succeeds and preserves its rooted graph.
 
-The supported LLVM fragment currently has integer parameters and returns,
-`and`, `or`, `xor`, phi nodes, and unconditional/conditional branches. Its source
-domain preserves the existing lowerer's acceptance policy: it checks phi and
-condition types but does not impose binary/return type equality, dominance,
-positive integer widths or unique function names. These are deliberate limits
-of the current contract, visible in the source-domain definition.
+`PrintableModule` requires the supported source/graph representation and printable
+global function names. Internal well-formed links alone are insufficient: the
+operation kinds and bodies must also belong to the supported fragment. Local
+names are regenerated. Source equivalence permits local renaming, equal integer
+bit patterns and permutation of phi inputs. The decoder preserves its existing
+spelling convention, including unsigned `1` for a one-bit constant. Resolver
+normalization makes the printed phi inputs suitable for the exact validator.
+[Source equivalence](Source/Equivalence.lean), [domain transport](Source/NormalizedPhi.lean)
+and [expansion equivalence](Equivalence.lean) share this reasoning. Raw source
+acceptance is not invariant under arbitrary literal spelling changes.
 
-Run `lake build Veir UnitTest` to check the experimental library and its included
-diagnostic and structural fixtures. It is separate from the default build
-targets. The published composition was also compared with the existing importer
-on 38 inputs: acceptance agreed on all; the 36 accepted cases passed graph
-checks in both directions and printed identically. That comparison shares the
-existing parser/resolver and is not differential testing against LLVM.
+For semantic review, read `Lexes` in [LLVMLexer.lean](../LLVMLexer.lean),
+`Module.Spells` in [LLVMAST.lean](../LLVMAST.lean), `ResolvesModule` in
+[NameResolutionSketch.lean](../NameResolutionSketch.lean), then `ModuleDomain`,
+`expand`, `Represents` and [`RootedIso`](../../IR/RootedIso.lean), together with
+the three statements above. These definitions compose smaller token, syntax,
+reference and graph relations; their short wrappers are not the entire
+specification. The proofs establish the implementation's relation to this
+model. Review of the model and comparison with LLVM remain separate checks.
 
-An external migration proof establishes that this representation and the existing
-`LowersModule` relation describe exactly the same graphs, with the same source
-domain. It permits embedded roots and repeated function occurrences. Migration
-proofs are kept outside the production tree. Integration into the default importer
-and a corrected graph printer/parser round-trip theorem remain separate work.
+The current fragment has integer parameters and returns, `and`, `or`, `xor`,
+phi nodes, and unconditional/conditional branches. Its source domain checks phi
+and condition types but leaves binary/return type equality, dominance, positive
+integer widths and unique function names unrestricted. These limits preserve
+the existing lowerer's acceptance policy and are visible in `FunctionDomain`.
+
+Run `lake build Veir UnitTest` to check the library and included diagnostics,
+structural, normalization and decoder fixtures. The decoder fixtures exercise
+16 concrete builder outputs, including loops, forward references, repeated
+edges/functions, zero-width integers and phi input permutations. They also check
+print/import/print stability. The earlier migration comparison covered 38 inputs;
+all agreed on acceptance, and all 36 accepted cases agreed on rooted structure
+and printed text. It shares this parser/resolver and is not an LLVM oracle.
+
+The old/new graph-equivalence proof is retained separately on the
+[`audit/skeleton-round-trip`](https://github.com/onroids/veir/tree/audit/skeleton-round-trip/RefactorAudit)
+branch. It is migration evidence; the maintained parser, decoder and round-trip
+proofs have no dependency on the removed implementation or that audit.

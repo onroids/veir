@@ -2,9 +2,8 @@ import Veir.Parser.LLVM.Frontend
 import Veir.IR.Skeleton.Build
 
 /-! Compose source validation, total expansion and the generic graph builder.
-The result represents the expanded source. Equivalence with the existing LLVM
-graph specification has been checked in external migration evidence. Default
-importer integration and the graph print/parse round trip remain separate tasks. -/
+The result represents the expanded source. The public importer and graph
+round-trip proof compose this contract with parsing, resolution and readback. -/
 
 namespace Veir.LLVMFrontend
 

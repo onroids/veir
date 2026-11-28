@@ -148,6 +148,21 @@ theorem mapM_iff (f : α → Option β) (R : α → β → Prop)
   induction xs generalizing ys <;> cases ys <;>
     simp_all [List.mapM_cons, Option.bind_eq_some_iff]
 
+theorem mapM_ok {g : α → Except ε β} {P : α → β → Prop} :
+    ∀ {xs : List α}, (∀ x ∈ xs, ∃ y, g x = .ok y ∧ P x y) → ∃ ys, xs.mapM g = .ok ys ∧ ResolvesList P xs ys
+  | [], _ => ⟨[], rfl, .nil⟩
+  | x :: xs, h => by
+    obtain ⟨y, hy, hp⟩ := h x (by simp)
+    obtain ⟨ys, hys, hr⟩ := mapM_ok (xs := xs) fun x hx => h x (List.mem_cons_of_mem _ hx)
+    refine ⟨y :: ys, ?_, .cons hp hr⟩
+    rw [List.mapM_cons, hy]
+    change (List.cons y <$> xs.mapM g) = .ok (y :: ys)
+    rw [hys]; rfl
+
+theorem mapM_ok' {g : α → Except ε β} {xs : List α} {Q : List β → Prop} (P : α → β → Prop) (h : ∀ x ∈ xs, ∃ y, g x = .ok y ∧ P x y)
+    (hq : ∀ ys, ResolvesList P xs ys → Q ys) : ∃ ys, xs.mapM g = .ok ys ∧ Q ys :=
+  let ⟨ys, hok, hr⟩ := mapM_ok h; ⟨ys, hok, hq ys hr⟩
+
 theorem toArray_mapM {f : α → Option β} (h : ResolvesList (fun a b => f a = some b) xs ys) :
     xs.toArray.mapM f = some ys.toArray := by
   induction h <;> simp_all

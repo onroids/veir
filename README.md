@@ -6,7 +6,7 @@ VeIR is a compiler infrastructure written in Lean that offers both an
 VeIR connects with MLIR via the MLIR textual format, making it
 easy to combine MLIR and VeIR tools.
 
-The [experimental LLVM lowering refactor](Veir/Parser/LLVM/README.md) separates source
+The [LLVM fragment parser and lowering](Veir/Parser/LLVM/README.md) separates source
 validation, pure translation and verified graph construction, with a guide to
 its proof boundaries and current scope.
 
