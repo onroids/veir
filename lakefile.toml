@@ -37,3 +37,6 @@ root = "Exe.VeirInterpret"
 [[lean_exe]]
 name = "veir2mir"
 root = "Exe.VeirToMIR"
+
+[[lean_lib]]
+name = "Audit"

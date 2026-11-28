@@ -1,0 +1,1586 @@
+{
+  "method": "Nonblank/noncomment Lean SLoC; full statements/bodies, copied helpers and checks counted. Whole imported source views overlap and are not additive. Roles are review judgements.",
+  "owned_files": [
+    {
+      "file": "Audit/Checks.lean",
+      "sha256": "b6b53e781493d50ba05a8b07c53b83f627596565df4d947cdc87792f39cce750",
+      "physical": 4,
+      "sloc": 3,
+      "role": "audit declaration/dependency checks"
+    },
+    {
+      "file": "Audit/OldSide/Checks.lean",
+      "sha256": "e8f978649870916843db5d06b90c1a416aa93b65251ba7c8d7c265c4815e55d4",
+      "physical": 5,
+      "sloc": 4,
+      "role": "audit declaration/dependency checks"
+    },
+    {
+      "file": "Audit/OldSide/OldLinks.lean",
+      "sha256": "cdbfd37934eca79fa3a1cfb62cb7e5211b27182f345af8dd2a30d2c1d31ea91d",
+      "physical": 72,
+      "sloc": 52,
+      "role": "actual old definition/public-result links"
+    },
+    {
+      "file": "Audit/SharedValidation/Effects.lean",
+      "sha256": "81204a169a821e807791ea1a16c5262900f4a92b39da1367caf9a91a1d3090ef",
+      "physical": 31,
+      "sloc": 25,
+      "role": "shared exact error-mapping list laws"
+    },
+    {
+      "file": "Audit/SharedValidation/Frozen.lean",
+      "sha256": "03792687c27eccf8b46ccee36831d1b36297aa7b70b78c383050675ad146a356",
+      "physical": 106,
+      "sloc": 82,
+      "role": "exact old executable extraction"
+    },
+    {
+      "file": "Audit/SharedValidation/NewCFG.lean",
+      "sha256": "90b7b57e52a0e4e98160e3db6a726f362cdac4377b50faa68132cb7276cb2daf",
+      "physical": 73,
+      "sloc": 64,
+      "role": "new source-to-old located exact diagnostic proof"
+    },
+    {
+      "file": "Audit/SharedValidation/NewLinks.lean",
+      "sha256": "cbbce1f2cc8a67fa1737ec484aedb3394204355610735ae1705df8c477bd9a4e",
+      "physical": 47,
+      "sloc": 33,
+      "role": "actual new checker/public-result links"
+    },
+    {
+      "file": "Audit/SharedValidation/Reference.lean",
+      "sha256": "2f9de73c6838d95e3e9a5d2166d1924e03f591547623979a0d073ef69c6e10fa",
+      "physical": 85,
+      "sloc": 65,
+      "role": "proof-independent reference pipeline and full-result composition"
+    },
+    {
+      "file": "Audit/Support.lean",
+      "sha256": "46ba6e543ed5cf707b8891e1a66bf618893f48830730013f1f4397f5f00a1e5b",
+      "physical": 53,
+      "sloc": 51,
+      "role": "audit declaration/dependency checks"
+    },
+    {
+      "file": "Audit.lean",
+      "sha256": "a549aac09cb4e101945363a05225706b0b9e51747d4fbf1f74733779097b8689",
+      "physical": 1,
+      "sloc": 1,
+      "role": "audit declaration/dependency checks"
+    }
+  ],
+  "owned_total": {
+    "files": 10,
+    "physical": 477,
+    "sloc": 380
+  },
+  "core_total": {
+    "files": 6,
+    "physical": 414,
+    "sloc": 321
+  },
+  "imported": {
+    "old": {
+      "modules": {
+        "Veir.Parser.LLVM.Validator": {
+          "sha256": "f8d6d002776259085db2c2be6b9b98f14488d1bac2b7d3220348d7ca50fe20d6",
+          "physical": 231,
+          "sloc": 184
+        },
+        "Veir.Parser.LLVM.Source.Domain": {
+          "sha256": "76edd9a07d5c88e12f66f31f84d3c07c9fe93cf35ec7c5b241c29c38b6486158",
+          "physical": 64,
+          "sloc": 42
+        },
+        "Veir.Parser.LLVM.Source.ControlFlow": {
+          "sha256": "9196a951c0ea1a303d9af76cba7d16a687ad83047efad83b6cf0b3a55c04e072",
+          "physical": 285,
+          "sloc": 248
+        },
+        "Veir.Parser.NameResolutionSketch": {
+          "sha256": "2fb4f1cdf903fa7cae0b83ccea551e722b8992bfb793e2e310f2e6dcd9426b42",
+          "physical": 560,
+          "sloc": 438
+        },
+        "Veir.Parser.LLVMAST": {
+          "sha256": "e3d115cde238a737c6f40a0469711a421262f095e7953ce8d2c4d077de89a531",
+          "physical": 1150,
+          "sloc": 895
+        },
+        "Veir.Parser.LLVMLexer": {
+          "sha256": "cdf5cdf862680d9c116debef257df27d0fd3658414cd2a8b802ef79c412cc6ad",
+          "physical": 827,
+          "sloc": 629
+        },
+        "Veir.GlobalOpInfo": {
+          "sha256": "9d561c529d62ad947719f13e6b156c65427b54f643bc5cbffc8e31100e499813",
+          "physical": 626,
+          "sloc": 535
+        },
+        "Veir.Meta.OpCode": {
+          "sha256": "1dae244e06ef201fe5415ad89d30abf1b08484a6cffb362f232c2218f8e72b53",
+          "physical": 222,
+          "sloc": 130
+        },
+        "Veir.Meta.Attrs": {
+          "sha256": "36d2ee6f171a560c2196aab958215322c66368a002f9b270b89003716dc660a8",
+          "physical": 26,
+          "sloc": 20
+        },
+        "Veir.IR.Basic": {
+          "sha256": "31a0cda592fc53474e8ab7ce14882b59efdaedaabe9e218903fa6cadf7f6fe54",
+          "physical": 2465,
+          "sloc": 1785
+        },
+        "Veir.Prelude": {
+          "sha256": "eb22fd9b3b028bf84c169d6c6ca9d6140f0d65bf57d6493d91bbef9299c9dbdd",
+          "physical": 49,
+          "sloc": 35
+        },
+        "Veir.IR.OpCode": {
+          "sha256": "dd724156ab973e3877588593ad410c0024829c6b4e8f94038f95b120296d1302",
+          "physical": 218,
+          "sloc": 141
+        },
+        "Veir.IR.Attribute": {
+          "sha256": "5177275097d81a8017710aad5f7dbb99ca89e6e2309831da237f51d01b3e5af1",
+          "physical": 2219,
+          "sloc": 1405
+        },
+        "Veir.ForLean": {
+          "sha256": "a5fdd4f52a73d21df34f3ceaa56241c078485a017e8feb8720f469a9724572eb",
+          "physical": 1018,
+          "sloc": 800
+        },
+        "Veir.Meta.Tactic.BVNormalizeSimp": {
+          "sha256": "d31626f29a5ccd86202e84b06b19c3d043d64c656b50f1ddf0b9ff9befd84998",
+          "physical": 8,
+          "sloc": 4
+        },
+        "Veir.Data.Float": {
+          "sha256": "95146b0bc922b999fe4a83af713262733e81792b9c06c330f79e225916bd3527",
+          "physical": 3,
+          "sloc": 2
+        },
+        "Veir.Data.Float.Basic": {
+          "sha256": "8b5260bba9ab53ba49910b7c3362ae012a29e6b9f73417c9f8248367ad1604ab",
+          "physical": 263,
+          "sloc": 146
+        },
+        "Veir.Meta.Deriving": {
+          "sha256": "5056e8e63261036887527ebed1deb0cc2d46282847075f73ba3eeabd83b78abb",
+          "physical": 64,
+          "sloc": 26
+        },
+        "Veir.IR.Simp": {
+          "sha256": "4f0d6787f906b93f5fc91915b3427f772c553fc7c5231bffeb9903b54fc2f038",
+          "physical": 18,
+          "sloc": 10
+        },
+        "Veir.OpCode": {
+          "sha256": "b4b15c8f9370eef8485220dee1b2b86acc7ff745360e8f8f509596cbc09edf38",
+          "physical": 54,
+          "sloc": 32
+        },
+        "Veir.Dialects.Arith.OpInfo": {
+          "sha256": "a620b7f749c679f4d85307170f5acbb474c2e615331bc8db393a5cd976e6a7bc",
+          "physical": 465,
+          "sloc": 408
+        },
+        "Veir.IR.OpInfo": {
+          "sha256": "2856cb0799eb44d902d1d8c89a861340ccb5823afdf3517ce3fd72594e58a006",
+          "physical": 223,
+          "sloc": 93
+        },
+        "Veir.IR.WellFormed": {
+          "sha256": "64cabc96040f275d161e1e7d0ed7c9710524ae4ea6861a25756bbd42cff4b8a9",
+          "physical": 1639,
+          "sloc": 1405
+        },
+        "Veir.IR.Fields": {
+          "sha256": "71b844466d75efed49a83112e204e4b4da45dbe314def5939b7d7e874f72e890",
+          "physical": 916,
+          "sloc": 718
+        },
+        "Veir.IR.Mutators": {
+          "sha256": "86907f596d39ea4c4cd2d7d01f6b224ebf50c6ad2c7f3af4c6caa6ccb8cc0f81",
+          "physical": 914,
+          "sloc": 691
+        },
+        "Veir.IR.InBounds": {
+          "sha256": "6ddbe34387a3287b357baf9541481e8bd49aa946da670f8908ec106c9df4eafd",
+          "physical": 627,
+          "sloc": 487
+        },
+        "Veir.IR.GetSet": {
+          "sha256": "43f7c55c03294b5792adae06044eef4dd31a7df9ae33bfc968e6c0ee2406066b",
+          "physical": 16266,
+          "sloc": 13788
+        },
+        "Veir.IR.Grind": {
+          "sha256": "ff3bd0d977bdeaea5f1eba9a768bb6427155a7207d55633584c9d23e7740a6c8",
+          "physical": 57,
+          "sloc": 43
+        },
+        "Veir.FoldDecision": {
+          "sha256": "0da13cb316a738ff9354cd55051eb94e514bba713510d0f3cac99310a1d0568b",
+          "physical": 26,
+          "sloc": 9
+        },
+        "Veir.Interpreter.RuntimeValue.Basic": {
+          "sha256": "c8ac006e6e6fbe231c4f237f8bcbff661ede4c1c132d4309a90035c1f6796d7d",
+          "physical": 67,
+          "sloc": 39
+        },
+        "Veir.Data.LLVM.Byte.Basic": {
+          "sha256": "e70af105097c375bccd24b9aea9b9f7708d7205861ad06003035d8c662c74709",
+          "physical": 282,
+          "sloc": 192
+        },
+        "Veir.Data.LLVM.Int.Bitblast": {
+          "sha256": "c08f7e54c0347ff43d64f976ee555aa8f28cef1335a3180634270ddccd1ae926",
+          "physical": 926,
+          "sloc": 763
+        },
+        "Veir.Meta.Tactic.BVDecide": {
+          "sha256": "0fb264850abca1ef762d0817a1c7d64235660c990ae42d9ea98732d787404767",
+          "physical": 47,
+          "sloc": 19
+        },
+        "Veir.Data.LLVM.Int.Basic": {
+          "sha256": "527c8fada812b77ad47743b469e097eaa6b81347e0d878c3714c082f07fbf708",
+          "physical": 856,
+          "sloc": 334
+        },
+        "Veir.Data.Refinement": {
+          "sha256": "20dc4ea2b6daae3f14d32aa2728baa64bd13af5d8e320bef0e75772ad8b45291",
+          "physical": 43,
+          "sloc": 24
+        },
+        "Veir.Data.LLVM.Ptr": {
+          "sha256": "85a94195aec72213a4a806e0136a66068f5755358d5dc26b8a5ef50b34ec3d74",
+          "physical": 4,
+          "sloc": 3
+        },
+        "Veir.Data.LLVM.Ptr.Basic": {
+          "sha256": "3ba4d50dbafb87d6d72c0a72e855847bef02b2399f2b724e9153bf17a9e37f44",
+          "physical": 51,
+          "sloc": 30
+        },
+        "Veir.Data.Pointer.Basic": {
+          "sha256": "d8d5f2f47dee4eabc588e94e9c7a8f760b1d77e5be4c7098b7838718bdd42e93",
+          "physical": 32,
+          "sloc": 16
+        },
+        "Veir.Data.LLVM.Ptr.Lemmas": {
+          "sha256": "4a83b416d8cf0df0d76cadf0c8ea06d4dd4777b493f74eed8f9d2ac51bef2c56",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Data.RISCV.Reg.Basic": {
+          "sha256": "9e8cf0cc04b062135c0d7b1a485b5fcb862957532f52476eb704f40a177b89c5",
+          "physical": 755,
+          "sloc": 265
+        },
+        "Veir.Verifier.Basic": {
+          "sha256": "06e01cc2ebdbda217efa911ddd5627c9e740e1d0b0d4da74c03aa84998782aa7",
+          "physical": 523,
+          "sloc": 400
+        },
+        "Veir.Dialects.Arith.Properties": {
+          "sha256": "265963908a119a8e0b2eadf5da480050a64065047ae5245e44fdcce7c2140d2c",
+          "physical": 48,
+          "sloc": 33
+        },
+        "Veir.Dialects.LLVM.Properties": {
+          "sha256": "e7e0827e00759168639fde503dee0d1e8708f25ff605d74c28d54c7f177617a1",
+          "physical": 943,
+          "sloc": 743
+        },
+        "Veir.Data.LLVM.FloatPred": {
+          "sha256": "b94e01e129473820231e24a28ad87369464d923779e26c70a7d28be0e544b68c",
+          "physical": 69,
+          "sloc": 59
+        },
+        "Veir.Data.LLVM.AtomicOrdering": {
+          "sha256": "6846db3845830d617c8e44558382538bbcadf8de6572c941cb5af208721628bf",
+          "physical": 43,
+          "sloc": 32
+        },
+        "Veir.Data.LLVM.ComdatKind": {
+          "sha256": "85931c6b503ae2b7a3771f791d370ad38f1f90ed53c91eac074da113d62e7c89",
+          "physical": 34,
+          "sloc": 26
+        },
+        "Veir.Dialects.Builtin.Properties": {
+          "sha256": "a5378f796bc895bdc6da17491a546294bdfbc33d308babcadb15036d20792b7c",
+          "physical": 75,
+          "sloc": 48
+        },
+        "Veir.Dialects.LLVM.OpInfo": {
+          "sha256": "0fb6b3a8728f3187cbe26397104b5af165787d2e3acf62e97a2f71e7a13f1922",
+          "physical": 1718,
+          "sloc": 1615
+        },
+        "Veir.Interfaces.ControlFlowInterfaces": {
+          "sha256": "1fb9a5e848b1101b271153baa977e2235dad4a1eaac51ed33d3b849aba8c88aa",
+          "physical": 94,
+          "sloc": 51
+        },
+        "Veir.Dialects.Cf.Properties": {
+          "sha256": "f19ed21b318ec38a1f2e0f40f68dac570385ba56563ea154f8bd2da1ab95f293",
+          "physical": 34,
+          "sloc": 24
+        },
+        "Veir.ConstantMaterialization": {
+          "sha256": "63b512be9947050825c48e0fc2277a78fdab0585ef9ffe7852a0739a71f426d3",
+          "physical": 32,
+          "sloc": 13
+        },
+        "Veir.Interpreter.Interp": {
+          "sha256": "c00497d5f29f03dd77a7ccb191ed74eb97713b7fdf75dc6a4d0bc09818607d9c",
+          "physical": 165,
+          "sloc": 114
+        },
+        "Veir.Interfaces.DataLayoutInterfaces": {
+          "sha256": "b271e7f086c322cc2dfb251145a472f7e8f38012fe156b8b28130e904c3c39c2",
+          "physical": 73,
+          "sloc": 28
+        },
+        "Veir.Interpreter.Memory": {
+          "sha256": "8fee0df02ae0c731164bb7574968e740f002201299e237b58b0872703e0e17d1",
+          "physical": 343,
+          "sloc": 166
+        },
+        "Veir.Dialects.Builtin.OpInfo": {
+          "sha256": "2f5348509a541ffa467104e6b48baadd9b698c67e152d7a60d62377e553ee7d5",
+          "physical": 138,
+          "sloc": 109
+        },
+        "Veir.Dialects.Func.OpInfo": {
+          "sha256": "cbecdf6c2de2603bd1bc8da056f1947a531a0e758f830c903c76ee168072adfb",
+          "physical": 157,
+          "sloc": 128
+        },
+        "Veir.Dialects.Func.Properties": {
+          "sha256": "01807fae01f10dfb14b5e6ef49c16e16cddf7cc91c91e1c0df5bce56d3258901",
+          "physical": 58,
+          "sloc": 39
+        },
+        "Veir.Dialects.Cf.OpInfo": {
+          "sha256": "e944ef69b17d1921a5fed29159b81af28228be0212bb16fef7813d24cb7a1021",
+          "physical": 141,
+          "sloc": 117
+        },
+        "Veir.Dialects.RISCV.OpInfo": {
+          "sha256": "7ba12c7d959c0257d663b408165c97bb7f3d50a1db494f8c0fe6969186d0fd6c",
+          "physical": 931,
+          "sloc": 871
+        },
+        "Veir.Dialects.RISCV.Properties": {
+          "sha256": "3bebef148d1084301dd0327e66616455f9425c5d467eea04ade561e69d7c9844",
+          "physical": 78,
+          "sloc": 43
+        },
+        "Veir.Data.Casting": {
+          "sha256": "c73197ac5ca8830ac3dbb37245b1728ffaf0d9db3938ef93433ae9e05147aec9",
+          "physical": 83,
+          "sloc": 51
+        },
+        "Veir.Dialects.RISCV_Cf.OpInfo": {
+          "sha256": "764acb340fba48807bf5fce4a1666c6f3c76de47fac24a9635d18a6d4fba7c5f",
+          "physical": 448,
+          "sloc": 403
+        },
+        "Veir.Dialects.RISCV_Cf.Properties": {
+          "sha256": "eb42e8ea5900525048302ea5d70964b0ba10734296a5f92610cbcb6d44944b7d",
+          "physical": 75,
+          "sloc": 50
+        },
+        "Veir.Dialects.RISCV_Stack.OpInfo": {
+          "sha256": "0a59ade9451589bd517fed6ac9974811b2323ee116f1333dab226c90bffd8bca",
+          "physical": 101,
+          "sloc": 80
+        },
+        "Veir.Dialects.RISCV_Stack.Properties": {
+          "sha256": "85a8ba4d331e6b882599d0a1ae84902e2659b7b6e71754b41bbb3ee629460a5c",
+          "physical": 30,
+          "sloc": 17
+        },
+        "Veir.Dialects.RV64.OpInfo": {
+          "sha256": "6fa0926e57108d64c70feffeb9e331e9cbf6fcf8c76244e0d7d3262c5234a86e",
+          "physical": 84,
+          "sloc": 63
+        },
+        "Veir.Dialects.ModArith.OpInfo": {
+          "sha256": "decbb0850f4d87da5ae6df5b1b1149e96c9d8af7628ba8c82b2f21751e11942e",
+          "physical": 185,
+          "sloc": 155
+        },
+        "Veir.Dialects.ModArith.Properties": {
+          "sha256": "507e48e4cba1c2beafd623e688b55b8d92b2d383920466fe73f236037bb41184",
+          "physical": 29,
+          "sloc": 19
+        },
+        "Veir.Dialects.Datapath.OpInfo": {
+          "sha256": "fd4a3751fe68d7967d3d28f81e5abd653f4f0e5a9f2f400551b730e32f06ac16",
+          "physical": 97,
+          "sloc": 77
+        },
+        "Veir.Dialects.Comb.OpInfo": {
+          "sha256": "7694049f8a708b8b7391f36cf5f102e87720910d566446bd85ad7ac52a3e10d6",
+          "physical": 156,
+          "sloc": 133
+        },
+        "Veir.Dialects.Comb.Properties": {
+          "sha256": "22058670e912f746b1566c8c7f67f7928db4403c854913f263e577a022db29bf",
+          "physical": 46,
+          "sloc": 31
+        },
+        "Veir.Dialects.HW.OpInfo": {
+          "sha256": "bb066fe03b9444aec69ae973ec35cd95a965259009bf3e3c5d656504fe400da6",
+          "physical": 174,
+          "sloc": 144
+        },
+        "Veir.Dialects.HW.Properties": {
+          "sha256": "4999ce6e03e326f6b68aa62a26af29ac0098f939de800bee5518051accc6c971",
+          "physical": 83,
+          "sloc": 57
+        },
+        "Veir.Data.HW.Basic": {
+          "sha256": "d5ebff44d99d00fcec1c657500ac1aac39a2f8c5ef0f12883c3c9595a2c75c98",
+          "physical": 21,
+          "sloc": 10
+        },
+        "Veir.Data.Comb.Basic": {
+          "sha256": "2663232ea73e76c4b4e4ee77cb7a80b4e1cd9a77ced1f30aca23507410294d55",
+          "physical": 20,
+          "sloc": 11
+        },
+        "Veir.Dialects.Verif.OpInfo": {
+          "sha256": "a716b00f36c133da165063b311e1519f600d778e131e581dafdb020976d77c05",
+          "physical": 95,
+          "sloc": 77
+        },
+        "Veir.Dialects.Verif.Properties": {
+          "sha256": "ed8d4bd7551373457c56a0eca7a11905c81af4ff564f5117374bbb9c44005823",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Dialects.PDL.OpInfo": {
+          "sha256": "bc46deff0c998a3d32ef23e10c0cd7d1a63a99765987e54877cc0de9f66bb7ba",
+          "physical": 489,
+          "sloc": 411
+        },
+        "Veir.Dialects.PDL.Properties": {
+          "sha256": "f725a965f7724e520da0a6b15acbde39548722264146e43d851693f022b02236",
+          "physical": 239,
+          "sloc": 146
+        },
+        "Veir.Dialects.IO.OpInfo": {
+          "sha256": "32645142db22cdf6b494c57846ee3b2f5d58e6cd96b044baeda4dfbd16e1fc90",
+          "physical": 155,
+          "sloc": 99
+        },
+        "Veir.Dialects.GMIR.OpInfo": {
+          "sha256": "7748be90b54b36a2d88bb9236cfe60ecaa0ae78cb4dfcd1f4d1f2de6f3143945",
+          "physical": 537,
+          "sloc": 480
+        },
+        "Veir.Dialects.GMIR.Properties": {
+          "sha256": "857be7cd0c38a3d7e3207968c185844fc457c77f72920e3c3bdc3aef30f1eb16",
+          "physical": 43,
+          "sloc": 27
+        },
+        "Veir.Dialects.Test.OpInfo": {
+          "sha256": "cada640d8b3dbcfafe9dba0410c7fab3333c0e7acbd933e9a0d53dfca704eae1",
+          "physical": 63,
+          "sloc": 47
+        },
+        "Veir.Dialects.LLZK.Felt.OpInfo": {
+          "sha256": "26cd104208f71d8fb750d01857479737a2d5548f61e4a95b2751a801b0a98f22",
+          "physical": 223,
+          "sloc": 182
+        },
+        "Veir.Dialects.LLZK.Felt.Properties": {
+          "sha256": "ec292faf02071a8a7ae140401608e09023ee1a4f923b2363fec3e9e298bc1588",
+          "physical": 30,
+          "sloc": 18
+        },
+        "Veir.Data.Felt": {
+          "sha256": "c2ed710029741164eaad60f7c885357df58a5437ded4bcd65dd0f112525f74f1",
+          "physical": 66,
+          "sloc": 44
+        },
+        "Veir.Dialects.LLZK.Include.OpInfo": {
+          "sha256": "92a2726378b9377eb2e1c16d13c01f6ad47fa6f04e7f6273d929dca907ecd79f",
+          "physical": 86,
+          "sloc": 67
+        },
+        "Veir.Dialects.LLZK.Include.Properties": {
+          "sha256": "f37dd2854f25a757e93dbb31fd637fa78131a27ccd4186823e880f7bf392820f",
+          "physical": 34,
+          "sloc": 23
+        },
+        "Veir.Dialects.LLZK.Function.OpInfo": {
+          "sha256": "461f1e71d6d5d165da2db3da8afef99c82455d0d080071e37f623829aa57b74a",
+          "physical": 284,
+          "sloc": 238
+        },
+        "Veir.Dialects.LLZK.Function.Properties": {
+          "sha256": "3a7b370e60d8d8e016a17eb987a3e5ecdee0543553fcaa7d144b19c7ff447bcc",
+          "physical": 128,
+          "sloc": 107
+        },
+        "Veir.Dialects.Cir.OpInfo": {
+          "sha256": "71bffbe00f36ab2fd8d0912c3153fc6fb87e87fc59e85914e2ef9be77ef58f02",
+          "physical": 369,
+          "sloc": 305
+        },
+        "Veir.Dialects.Cir.Properties": {
+          "sha256": "7d24af921dc29b523f4340a0e63ec67dec57a2388ca4b0ac3edb039c076cabfa",
+          "physical": 270,
+          "sloc": 188
+        },
+        "Veir.Dialects.Seq.OpInfo": {
+          "sha256": "ab71bb0e4b10bc49cac490d7c819cbf781a80b9a2474e68b0fb7a4864d10cdc9",
+          "physical": 108,
+          "sloc": 86
+        },
+        "Veir.Dialects.Seq.Properties": {
+          "sha256": "2f708b86c4e5279fa34834a6dbc5ffb965458b3eca528b9df3340607904aac27",
+          "physical": 36,
+          "sloc": 23
+        },
+        "Veir.Printer.CustomPrinting": {
+          "sha256": "5d95b29afc07ea961e8d273af6f036f8bc89b569b9ced23723f02fbeaec1d292",
+          "physical": 188,
+          "sloc": 110
+        },
+        "Veir.Dialects.Func.Printing": {
+          "sha256": "91880d86a9def757eac89a8f0b850c80b8050775a27752199dd70b78a68a25f0",
+          "physical": 96,
+          "sloc": 67
+        },
+        "Veir.Parser.ResolvesList": {
+          "sha256": "f00cc18e4d7cf1cf94d565f8c4fdcca453b35dd1c8436686e9d0e3c87ced0b3d",
+          "physical": 235,
+          "sloc": 187
+        },
+        "Veir.Parser.LLVM.Source.Typing": {
+          "sha256": "5236359cb9d92ca900e954f0e15de0facdabc3fc70bf6d47ba4ed925578884e5",
+          "physical": 112,
+          "sloc": 85
+        },
+        "Veir.Parser.LLVM.Source.Canonical": {
+          "sha256": "61ced6bb0a71742337740b1fad2bc7ddabe63939cdeb5ee7b998e572343a9426",
+          "physical": 123,
+          "sloc": 93
+        },
+        "Veir.Parser.LLVM.Importer": {
+          "sha256": "50a8816cd7a9c2fdcba12ece7788db6d65e38cf74c1008bf6cbd244ab9571a33",
+          "physical": 68,
+          "sloc": 53
+        },
+        "Veir.Parser.LLVM.Lowering": {
+          "sha256": "34c37b855d71209ac65a3e2db2674ea33815f083c97c02bad59c03b7a0e30b0d",
+          "physical": 44,
+          "sloc": 28
+        },
+        "Veir.Parser.LLVM.Frontend": {
+          "sha256": "422b87f630818ce1e0ac983c8d43d73386f79229f2c934cf01387f9948da169c",
+          "physical": 29,
+          "sloc": 21
+        },
+        "Veir.Parser.LLVM.Closure": {
+          "sha256": "7c87d2a81471311cd248400a89e5376908b68b6fe3f6560c4e22efa5c1fc892d",
+          "physical": 69,
+          "sloc": 60
+        },
+        "Veir.Parser.LLVM.Bounds": {
+          "sha256": "cf22b3e00f86e68d644d9611a0205d5142a60a83a57f1f82e71a6ce1222addde",
+          "physical": 163,
+          "sloc": 149
+        },
+        "Veir.Parser.LLVM.Tiles": {
+          "sha256": "922b965ede3eb75649ce4163655d197a6561263ea0c5de3fb1e142d82020537f",
+          "physical": 38,
+          "sloc": 29
+        },
+        "Veir.Parser.LLVM.Definitions": {
+          "sha256": "47f14704ca7eb1b767a26142ecf571ee1a1c6e2fd11ddaed6d516fbd16b1aef1",
+          "physical": 181,
+          "sloc": 160
+        },
+        "Veir.Parser.LLVM.Expansion": {
+          "sha256": "11168a1b313f26adfb1c952a08333f5c0ae164979ba42d780cf40995316f4ac5",
+          "physical": 122,
+          "sloc": 93
+        },
+        "Veir.Parser.LLVM.Atoms": {
+          "sha256": "c8dff9f41feae7370904d5fbb5504e322d9ba3a8592a345a74440ab4cfcbe2d6",
+          "physical": 55,
+          "sloc": 39
+        },
+        "Veir.IR.Skeleton.Schema": {
+          "sha256": "906228383a22049cb8cf61454e2e256575338d893a8f109f4446816497261c0c",
+          "physical": 157,
+          "sloc": 112
+        },
+        "Veir.Parser.LLVM.Source.Attributes": {
+          "sha256": "e50d8d48c5f9f1c9f6fdef9c1ff3983dd27a2c2d5d962d6b41b6c33f7a7d0aaf",
+          "physical": 30,
+          "sloc": 19
+        },
+        "Veir.IR.Skeleton.Paths": {
+          "sha256": "abd041a908f16bb5bbbefb8fd9c08db5026d146e670d323bf15463fcaf3ae49c",
+          "physical": 99,
+          "sloc": 74
+        },
+        "Veir.IR.Skeleton.Fold": {
+          "sha256": "ff50d00f03736c65674b4e1c606c6c550f93fee34237338c5005eb302a2e1519",
+          "physical": 58,
+          "sloc": 46
+        },
+        "Veir.Parser.LLVM.Inputs": {
+          "sha256": "89e43585b6c47c05ac6a08356c2ba3d646c531c2a12206d6f218d2c80fbd4813",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.Parser.LLVM.Rebase": {
+          "sha256": "03c5f900d02f91caaa8eda49fa93f7ad7b01c175ca99ebe83cffb1d46e1d872d",
+          "physical": 85,
+          "sloc": 73
+        },
+        "Veir.IR.Skeleton.Build": {
+          "sha256": "b0354d5c8b2fb3a2a0a96de5db387f9305598bbf18a82cf92efbacdffd2059ce",
+          "physical": 34,
+          "sloc": 12
+        },
+        "Veir.IR.Skeleton.Builder.Build": {
+          "sha256": "97cf68e9c76d50a3c95954547c6b21515deadf7d6224a3112557bff61fc9910a",
+          "physical": 62,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.Ownership": {
+          "sha256": "bf1c9a5fa14676df7e43545aa9c933e6270afeb1749aeba0e12c881ab9b55b0f",
+          "physical": 89,
+          "sloc": 81
+        },
+        "Veir.IR.Skeleton.Builder.FieldBounds": {
+          "sha256": "e8e2ea5add4b2c06a3a6153bfcb2ae9c810cda8e7bf569eb5b4c0429fcf4c829",
+          "physical": 93,
+          "sloc": 82
+        },
+        "Veir.IR.Skeleton.Builder.UseBounds": {
+          "sha256": "d3c4c48211a26a610bf67fb1f0c3bfe9beb9458bef8a1956cde942a6b0dfc808",
+          "physical": 66,
+          "sloc": 58
+        },
+        "Veir.IR.Skeleton.Builder.Observations": {
+          "sha256": "4cd35aaf97dfc1cbae7f538f255ce40d1de87c888374f314d722a20b18b473d9",
+          "physical": 61,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Containment": {
+          "sha256": "7f15925208dd215248771ad05c35ddcb648f59063fc34c299d36d26feead96d7",
+          "physical": 135,
+          "sloc": 124
+        },
+        "Veir.IR.Skeleton.Builder.SourcePaths": {
+          "sha256": "372208e191e9e029120a7ed31f49e58f0c2012af4baf68e179241ed1ac638c68",
+          "physical": 60,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.ValueChains": {
+          "sha256": "09111c641612a60681b3a14b47a4584f0ee2fc812087b4db6c4a65dff2a74481",
+          "physical": 68,
+          "sloc": 61
+        },
+        "Veir.IR.Skeleton.Builder.Occurrences": {
+          "sha256": "2ce8462d24f8d9b8fb916bbd514b67fe88adfdb897e7014c2e47b41e7b43de25",
+          "physical": 60,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Enumeration": {
+          "sha256": "84af0d673b7db0fbdf30878fb0e51c4909fd27e7b3b4df4b4432d675eb39168d",
+          "physical": 31,
+          "sloc": 26
+        },
+        "Veir.IR.Skeleton.Builder.Bounds": {
+          "sha256": "a15a361fe999764ec23cc3f8a03f2d2f46fc03e5945cda8dfed1654079feb5f3",
+          "physical": 95,
+          "sloc": 80
+        },
+        "Veir.IR.Skeleton.Builder.ArenaReads": {
+          "sha256": "78e074200a23ff1b3b2f04431bdee97d251f9cfe20cfdcd1c597cc2be4d422e1",
+          "physical": 36,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.Records": {
+          "sha256": "6ceb1bd2b5be7d8aac3aad933b48f775843878c5ccfba985c96d00c5cc3e5c7f",
+          "physical": 64,
+          "sloc": 54
+        },
+        "Veir.IR.Skeleton.Builder.Source": {
+          "sha256": "cb0979466c2fc4d42709bad06105c83973300ea9fd723126a78a29dee0138805",
+          "physical": 58,
+          "sloc": 41
+        },
+        "Veir.IR.Skeleton.Builder.UseIndex": {
+          "sha256": "056e6a999baa846bd062a4f7217dc40072561d8b14dbbc0a4c0d186d100674ef",
+          "physical": 26,
+          "sloc": 19
+        },
+        "Veir.IR.Skeleton.Builder.SourceFacts": {
+          "sha256": "9a108096c4a5defb66d6be3c110348aad8e68b128eacd654f30a4dcb09b19cf4",
+          "physical": 139,
+          "sloc": 125
+        },
+        "Veir.IR.Skeleton.Builder.RawReads": {
+          "sha256": "2e8880e14a76c3b8231911e12ee00022eefb152109246313cb76a994e6c81e61",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseReads": {
+          "sha256": "3b2f95530cbc523dd65bc33479ea19d7d4dc10d0bea047e6be76bc23bd6411f8",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseLinks": {
+          "sha256": "b697d12a28a43712d24382172691b81e35596c97b27c62945031804de9994332",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.IR.Skeleton.Builder.UseIndexFacts": {
+          "sha256": "71147debfdc167ee00309dd67df5fcef974c44e139e472525b80f1315b588428",
+          "physical": 74,
+          "sloc": 64
+        },
+        "Veir.IR.Skeleton.Builder.Threading": {
+          "sha256": "f6e80cd530f2c951f9c7556ccd8b9c7839b56a7fc462e41295544093d2d8e342",
+          "physical": 24,
+          "sloc": 20
+        },
+        "Veir.IR.Skeleton.Builder.BlockChains": {
+          "sha256": "3688eb0ecc30a78bae916fe33880b667f2f5de61be3281cc6070bd593d6ed9cb",
+          "physical": 45,
+          "sloc": 40
+        },
+        "Veir.IR.Skeleton.Builder.BlockOccurrences": {
+          "sha256": "7428013144a92772d28b97494e4c3364e7cd3daffd6e20baed69ed7b42268d8b",
+          "physical": 57,
+          "sloc": 51
+        },
+        "Veir.IR.Skeleton.Builder.MetadataReads": {
+          "sha256": "62a4dca57b952f5ffc429d9df895d46b797e836547bc140dfb2f09ea6cc2ca33",
+          "physical": 35,
+          "sloc": 35
+        },
+        "Veir.IR.Skeleton.Transport": {
+          "sha256": "4c3603de0fc1b600a9b0909708897ebeeb21b988648d51880562ee70f05ea6f8",
+          "physical": 233,
+          "sloc": 189
+        },
+        "Veir.IR.Skeleton.Uniqueness": {
+          "sha256": "73777570aee6184977aa0b5fcfb94b8798b6466552c45e360265278f7d1368c3",
+          "physical": 218,
+          "sloc": 172
+        },
+        "Veir.IR.RootedIso": {
+          "sha256": "d9165b7d047e808a70f8c15d276f2631fb0f70eb840d47842a19a683f18d8975",
+          "physical": 335,
+          "sloc": 258
+        }
+      },
+      "total": {
+        "files": 142,
+        "physical": 49476,
+        "sloc": 38831
+      },
+      "standard_library_boundary": [
+        "Init.Data.Array.Basic",
+        "Init.Data.Float.Model.Format.Basic",
+        "Init.Data.Float.Model.Unpacked.Basic",
+        "Init.Data.Float.Model.Unpacked.Operations.OfScientific",
+        "Init.Data.Float.Model.Unpacked.Operations.Sign",
+        "Init.Data.Float.Model.Unpacked.Pack.Basic",
+        "Init.Internal.Order.Basic",
+        "Lean",
+        "Lean.Elab.Command",
+        "Lean.Elab.Deriving.Hashable",
+        "Lean.Elab.Deriving.Repr",
+        "Lean.EnvExtension",
+        "Lean.Meta.Tactic.Simp.Attr",
+        "Lean.Meta.Tactic.Simp.SimpTheorems",
+        "Lean.Meta.Tactic.Simp.Simproc",
+        "Std",
+        "Std.Data.ExtHashMap",
+        "Std.Data.ExtHashSet",
+        "Std.Data.HashMap",
+        "Std.Data.HashMap.Lemmas",
+        "Std.Data.Iterators.Producers.Array",
+        "Std.Data.String.ToNat"
+      ]
+    },
+    "new": {
+      "modules": {
+        "Veir.Parser.LLVM.Validator": {
+          "sha256": "ba73ff497f3211d598f08ad690a9a014506885e0e98a97613c9e1660ef3c0341",
+          "physical": 134,
+          "sloc": 101
+        },
+        "Veir.Parser.LLVM.Source.Domain": {
+          "sha256": "76edd9a07d5c88e12f66f31f84d3c07c9fe93cf35ec7c5b241c29c38b6486158",
+          "physical": 64,
+          "sloc": 42
+        },
+        "Veir.Parser.LLVM.Source.ControlFlow": {
+          "sha256": "7998c6bcbb25d15e62313424599df18667fb976d66571283a50de6ccb9889ee4",
+          "physical": 302,
+          "sloc": 259
+        },
+        "Veir.Parser.NameResolutionSketch": {
+          "sha256": "2fb4f1cdf903fa7cae0b83ccea551e722b8992bfb793e2e310f2e6dcd9426b42",
+          "physical": 560,
+          "sloc": 438
+        },
+        "Veir.Parser.LLVMAST": {
+          "sha256": "e3d115cde238a737c6f40a0469711a421262f095e7953ce8d2c4d077de89a531",
+          "physical": 1150,
+          "sloc": 895
+        },
+        "Veir.Parser.LLVMLexer": {
+          "sha256": "cdf5cdf862680d9c116debef257df27d0fd3658414cd2a8b802ef79c412cc6ad",
+          "physical": 827,
+          "sloc": 629
+        },
+        "Veir.GlobalOpInfo": {
+          "sha256": "9d561c529d62ad947719f13e6b156c65427b54f643bc5cbffc8e31100e499813",
+          "physical": 626,
+          "sloc": 535
+        },
+        "Veir.Meta.OpCode": {
+          "sha256": "1dae244e06ef201fe5415ad89d30abf1b08484a6cffb362f232c2218f8e72b53",
+          "physical": 222,
+          "sloc": 130
+        },
+        "Veir.Meta.Attrs": {
+          "sha256": "36d2ee6f171a560c2196aab958215322c66368a002f9b270b89003716dc660a8",
+          "physical": 26,
+          "sloc": 20
+        },
+        "Veir.IR.Basic": {
+          "sha256": "31a0cda592fc53474e8ab7ce14882b59efdaedaabe9e218903fa6cadf7f6fe54",
+          "physical": 2465,
+          "sloc": 1785
+        },
+        "Veir.Prelude": {
+          "sha256": "eb22fd9b3b028bf84c169d6c6ca9d6140f0d65bf57d6493d91bbef9299c9dbdd",
+          "physical": 49,
+          "sloc": 35
+        },
+        "Veir.IR.OpCode": {
+          "sha256": "dd724156ab973e3877588593ad410c0024829c6b4e8f94038f95b120296d1302",
+          "physical": 218,
+          "sloc": 141
+        },
+        "Veir.IR.Attribute": {
+          "sha256": "5177275097d81a8017710aad5f7dbb99ca89e6e2309831da237f51d01b3e5af1",
+          "physical": 2219,
+          "sloc": 1405
+        },
+        "Veir.ForLean": {
+          "sha256": "a5fdd4f52a73d21df34f3ceaa56241c078485a017e8feb8720f469a9724572eb",
+          "physical": 1018,
+          "sloc": 800
+        },
+        "Veir.Meta.Tactic.BVNormalizeSimp": {
+          "sha256": "d31626f29a5ccd86202e84b06b19c3d043d64c656b50f1ddf0b9ff9befd84998",
+          "physical": 8,
+          "sloc": 4
+        },
+        "Veir.Data.Float": {
+          "sha256": "95146b0bc922b999fe4a83af713262733e81792b9c06c330f79e225916bd3527",
+          "physical": 3,
+          "sloc": 2
+        },
+        "Veir.Data.Float.Basic": {
+          "sha256": "8b5260bba9ab53ba49910b7c3362ae012a29e6b9f73417c9f8248367ad1604ab",
+          "physical": 263,
+          "sloc": 146
+        },
+        "Veir.Meta.Deriving": {
+          "sha256": "5056e8e63261036887527ebed1deb0cc2d46282847075f73ba3eeabd83b78abb",
+          "physical": 64,
+          "sloc": 26
+        },
+        "Veir.IR.Simp": {
+          "sha256": "4f0d6787f906b93f5fc91915b3427f772c553fc7c5231bffeb9903b54fc2f038",
+          "physical": 18,
+          "sloc": 10
+        },
+        "Veir.OpCode": {
+          "sha256": "b4b15c8f9370eef8485220dee1b2b86acc7ff745360e8f8f509596cbc09edf38",
+          "physical": 54,
+          "sloc": 32
+        },
+        "Veir.Dialects.Arith.OpInfo": {
+          "sha256": "a620b7f749c679f4d85307170f5acbb474c2e615331bc8db393a5cd976e6a7bc",
+          "physical": 465,
+          "sloc": 408
+        },
+        "Veir.IR.OpInfo": {
+          "sha256": "2856cb0799eb44d902d1d8c89a861340ccb5823afdf3517ce3fd72594e58a006",
+          "physical": 223,
+          "sloc": 93
+        },
+        "Veir.IR.WellFormed": {
+          "sha256": "64cabc96040f275d161e1e7d0ed7c9710524ae4ea6861a25756bbd42cff4b8a9",
+          "physical": 1639,
+          "sloc": 1405
+        },
+        "Veir.IR.Fields": {
+          "sha256": "71b844466d75efed49a83112e204e4b4da45dbe314def5939b7d7e874f72e890",
+          "physical": 916,
+          "sloc": 718
+        },
+        "Veir.IR.Mutators": {
+          "sha256": "86907f596d39ea4c4cd2d7d01f6b224ebf50c6ad2c7f3af4c6caa6ccb8cc0f81",
+          "physical": 914,
+          "sloc": 691
+        },
+        "Veir.IR.InBounds": {
+          "sha256": "6ddbe34387a3287b357baf9541481e8bd49aa946da670f8908ec106c9df4eafd",
+          "physical": 627,
+          "sloc": 487
+        },
+        "Veir.IR.GetSet": {
+          "sha256": "43f7c55c03294b5792adae06044eef4dd31a7df9ae33bfc968e6c0ee2406066b",
+          "physical": 16266,
+          "sloc": 13788
+        },
+        "Veir.IR.Grind": {
+          "sha256": "ff3bd0d977bdeaea5f1eba9a768bb6427155a7207d55633584c9d23e7740a6c8",
+          "physical": 57,
+          "sloc": 43
+        },
+        "Veir.FoldDecision": {
+          "sha256": "0da13cb316a738ff9354cd55051eb94e514bba713510d0f3cac99310a1d0568b",
+          "physical": 26,
+          "sloc": 9
+        },
+        "Veir.Interpreter.RuntimeValue.Basic": {
+          "sha256": "c8ac006e6e6fbe231c4f237f8bcbff661ede4c1c132d4309a90035c1f6796d7d",
+          "physical": 67,
+          "sloc": 39
+        },
+        "Veir.Data.LLVM.Byte.Basic": {
+          "sha256": "e70af105097c375bccd24b9aea9b9f7708d7205861ad06003035d8c662c74709",
+          "physical": 282,
+          "sloc": 192
+        },
+        "Veir.Data.LLVM.Int.Bitblast": {
+          "sha256": "c08f7e54c0347ff43d64f976ee555aa8f28cef1335a3180634270ddccd1ae926",
+          "physical": 926,
+          "sloc": 763
+        },
+        "Veir.Meta.Tactic.BVDecide": {
+          "sha256": "0fb264850abca1ef762d0817a1c7d64235660c990ae42d9ea98732d787404767",
+          "physical": 47,
+          "sloc": 19
+        },
+        "Veir.Data.LLVM.Int.Basic": {
+          "sha256": "527c8fada812b77ad47743b469e097eaa6b81347e0d878c3714c082f07fbf708",
+          "physical": 856,
+          "sloc": 334
+        },
+        "Veir.Data.Refinement": {
+          "sha256": "20dc4ea2b6daae3f14d32aa2728baa64bd13af5d8e320bef0e75772ad8b45291",
+          "physical": 43,
+          "sloc": 24
+        },
+        "Veir.Data.LLVM.Ptr": {
+          "sha256": "85a94195aec72213a4a806e0136a66068f5755358d5dc26b8a5ef50b34ec3d74",
+          "physical": 4,
+          "sloc": 3
+        },
+        "Veir.Data.LLVM.Ptr.Basic": {
+          "sha256": "3ba4d50dbafb87d6d72c0a72e855847bef02b2399f2b724e9153bf17a9e37f44",
+          "physical": 51,
+          "sloc": 30
+        },
+        "Veir.Data.Pointer.Basic": {
+          "sha256": "d8d5f2f47dee4eabc588e94e9c7a8f760b1d77e5be4c7098b7838718bdd42e93",
+          "physical": 32,
+          "sloc": 16
+        },
+        "Veir.Data.LLVM.Ptr.Lemmas": {
+          "sha256": "4a83b416d8cf0df0d76cadf0c8ea06d4dd4777b493f74eed8f9d2ac51bef2c56",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Data.RISCV.Reg.Basic": {
+          "sha256": "9e8cf0cc04b062135c0d7b1a485b5fcb862957532f52476eb704f40a177b89c5",
+          "physical": 755,
+          "sloc": 265
+        },
+        "Veir.Verifier.Basic": {
+          "sha256": "06e01cc2ebdbda217efa911ddd5627c9e740e1d0b0d4da74c03aa84998782aa7",
+          "physical": 523,
+          "sloc": 400
+        },
+        "Veir.Dialects.Arith.Properties": {
+          "sha256": "265963908a119a8e0b2eadf5da480050a64065047ae5245e44fdcce7c2140d2c",
+          "physical": 48,
+          "sloc": 33
+        },
+        "Veir.Dialects.LLVM.Properties": {
+          "sha256": "e7e0827e00759168639fde503dee0d1e8708f25ff605d74c28d54c7f177617a1",
+          "physical": 943,
+          "sloc": 743
+        },
+        "Veir.Data.LLVM.FloatPred": {
+          "sha256": "b94e01e129473820231e24a28ad87369464d923779e26c70a7d28be0e544b68c",
+          "physical": 69,
+          "sloc": 59
+        },
+        "Veir.Data.LLVM.AtomicOrdering": {
+          "sha256": "6846db3845830d617c8e44558382538bbcadf8de6572c941cb5af208721628bf",
+          "physical": 43,
+          "sloc": 32
+        },
+        "Veir.Data.LLVM.ComdatKind": {
+          "sha256": "85931c6b503ae2b7a3771f791d370ad38f1f90ed53c91eac074da113d62e7c89",
+          "physical": 34,
+          "sloc": 26
+        },
+        "Veir.Dialects.Builtin.Properties": {
+          "sha256": "a5378f796bc895bdc6da17491a546294bdfbc33d308babcadb15036d20792b7c",
+          "physical": 75,
+          "sloc": 48
+        },
+        "Veir.Dialects.LLVM.OpInfo": {
+          "sha256": "0fb6b3a8728f3187cbe26397104b5af165787d2e3acf62e97a2f71e7a13f1922",
+          "physical": 1718,
+          "sloc": 1615
+        },
+        "Veir.Interfaces.ControlFlowInterfaces": {
+          "sha256": "1fb9a5e848b1101b271153baa977e2235dad4a1eaac51ed33d3b849aba8c88aa",
+          "physical": 94,
+          "sloc": 51
+        },
+        "Veir.Dialects.Cf.Properties": {
+          "sha256": "f19ed21b318ec38a1f2e0f40f68dac570385ba56563ea154f8bd2da1ab95f293",
+          "physical": 34,
+          "sloc": 24
+        },
+        "Veir.ConstantMaterialization": {
+          "sha256": "63b512be9947050825c48e0fc2277a78fdab0585ef9ffe7852a0739a71f426d3",
+          "physical": 32,
+          "sloc": 13
+        },
+        "Veir.Interpreter.Interp": {
+          "sha256": "c00497d5f29f03dd77a7ccb191ed74eb97713b7fdf75dc6a4d0bc09818607d9c",
+          "physical": 165,
+          "sloc": 114
+        },
+        "Veir.Interfaces.DataLayoutInterfaces": {
+          "sha256": "b271e7f086c322cc2dfb251145a472f7e8f38012fe156b8b28130e904c3c39c2",
+          "physical": 73,
+          "sloc": 28
+        },
+        "Veir.Interpreter.Memory": {
+          "sha256": "8fee0df02ae0c731164bb7574968e740f002201299e237b58b0872703e0e17d1",
+          "physical": 343,
+          "sloc": 166
+        },
+        "Veir.Dialects.Builtin.OpInfo": {
+          "sha256": "2f5348509a541ffa467104e6b48baadd9b698c67e152d7a60d62377e553ee7d5",
+          "physical": 138,
+          "sloc": 109
+        },
+        "Veir.Dialects.Func.OpInfo": {
+          "sha256": "cbecdf6c2de2603bd1bc8da056f1947a531a0e758f830c903c76ee168072adfb",
+          "physical": 157,
+          "sloc": 128
+        },
+        "Veir.Dialects.Func.Properties": {
+          "sha256": "01807fae01f10dfb14b5e6ef49c16e16cddf7cc91c91e1c0df5bce56d3258901",
+          "physical": 58,
+          "sloc": 39
+        },
+        "Veir.Dialects.Cf.OpInfo": {
+          "sha256": "e944ef69b17d1921a5fed29159b81af28228be0212bb16fef7813d24cb7a1021",
+          "physical": 141,
+          "sloc": 117
+        },
+        "Veir.Dialects.RISCV.OpInfo": {
+          "sha256": "7ba12c7d959c0257d663b408165c97bb7f3d50a1db494f8c0fe6969186d0fd6c",
+          "physical": 931,
+          "sloc": 871
+        },
+        "Veir.Dialects.RISCV.Properties": {
+          "sha256": "3bebef148d1084301dd0327e66616455f9425c5d467eea04ade561e69d7c9844",
+          "physical": 78,
+          "sloc": 43
+        },
+        "Veir.Data.Casting": {
+          "sha256": "c73197ac5ca8830ac3dbb37245b1728ffaf0d9db3938ef93433ae9e05147aec9",
+          "physical": 83,
+          "sloc": 51
+        },
+        "Veir.Dialects.RISCV_Cf.OpInfo": {
+          "sha256": "764acb340fba48807bf5fce4a1666c6f3c76de47fac24a9635d18a6d4fba7c5f",
+          "physical": 448,
+          "sloc": 403
+        },
+        "Veir.Dialects.RISCV_Cf.Properties": {
+          "sha256": "eb42e8ea5900525048302ea5d70964b0ba10734296a5f92610cbcb6d44944b7d",
+          "physical": 75,
+          "sloc": 50
+        },
+        "Veir.Dialects.RISCV_Stack.OpInfo": {
+          "sha256": "0a59ade9451589bd517fed6ac9974811b2323ee116f1333dab226c90bffd8bca",
+          "physical": 101,
+          "sloc": 80
+        },
+        "Veir.Dialects.RISCV_Stack.Properties": {
+          "sha256": "85a8ba4d331e6b882599d0a1ae84902e2659b7b6e71754b41bbb3ee629460a5c",
+          "physical": 30,
+          "sloc": 17
+        },
+        "Veir.Dialects.RV64.OpInfo": {
+          "sha256": "6fa0926e57108d64c70feffeb9e331e9cbf6fcf8c76244e0d7d3262c5234a86e",
+          "physical": 84,
+          "sloc": 63
+        },
+        "Veir.Dialects.ModArith.OpInfo": {
+          "sha256": "decbb0850f4d87da5ae6df5b1b1149e96c9d8af7628ba8c82b2f21751e11942e",
+          "physical": 185,
+          "sloc": 155
+        },
+        "Veir.Dialects.ModArith.Properties": {
+          "sha256": "507e48e4cba1c2beafd623e688b55b8d92b2d383920466fe73f236037bb41184",
+          "physical": 29,
+          "sloc": 19
+        },
+        "Veir.Dialects.Datapath.OpInfo": {
+          "sha256": "fd4a3751fe68d7967d3d28f81e5abd653f4f0e5a9f2f400551b730e32f06ac16",
+          "physical": 97,
+          "sloc": 77
+        },
+        "Veir.Dialects.Comb.OpInfo": {
+          "sha256": "7694049f8a708b8b7391f36cf5f102e87720910d566446bd85ad7ac52a3e10d6",
+          "physical": 156,
+          "sloc": 133
+        },
+        "Veir.Dialects.Comb.Properties": {
+          "sha256": "22058670e912f746b1566c8c7f67f7928db4403c854913f263e577a022db29bf",
+          "physical": 46,
+          "sloc": 31
+        },
+        "Veir.Dialects.HW.OpInfo": {
+          "sha256": "bb066fe03b9444aec69ae973ec35cd95a965259009bf3e3c5d656504fe400da6",
+          "physical": 174,
+          "sloc": 144
+        },
+        "Veir.Dialects.HW.Properties": {
+          "sha256": "4999ce6e03e326f6b68aa62a26af29ac0098f939de800bee5518051accc6c971",
+          "physical": 83,
+          "sloc": 57
+        },
+        "Veir.Data.HW.Basic": {
+          "sha256": "d5ebff44d99d00fcec1c657500ac1aac39a2f8c5ef0f12883c3c9595a2c75c98",
+          "physical": 21,
+          "sloc": 10
+        },
+        "Veir.Data.Comb.Basic": {
+          "sha256": "2663232ea73e76c4b4e4ee77cb7a80b4e1cd9a77ced1f30aca23507410294d55",
+          "physical": 20,
+          "sloc": 11
+        },
+        "Veir.Dialects.Verif.OpInfo": {
+          "sha256": "a716b00f36c133da165063b311e1519f600d778e131e581dafdb020976d77c05",
+          "physical": 95,
+          "sloc": 77
+        },
+        "Veir.Dialects.Verif.Properties": {
+          "sha256": "ed8d4bd7551373457c56a0eca7a11905c81af4ff564f5117374bbb9c44005823",
+          "physical": 29,
+          "sloc": 18
+        },
+        "Veir.Dialects.PDL.OpInfo": {
+          "sha256": "bc46deff0c998a3d32ef23e10c0cd7d1a63a99765987e54877cc0de9f66bb7ba",
+          "physical": 489,
+          "sloc": 411
+        },
+        "Veir.Dialects.PDL.Properties": {
+          "sha256": "f725a965f7724e520da0a6b15acbde39548722264146e43d851693f022b02236",
+          "physical": 239,
+          "sloc": 146
+        },
+        "Veir.Dialects.IO.OpInfo": {
+          "sha256": "32645142db22cdf6b494c57846ee3b2f5d58e6cd96b044baeda4dfbd16e1fc90",
+          "physical": 155,
+          "sloc": 99
+        },
+        "Veir.Dialects.GMIR.OpInfo": {
+          "sha256": "7748be90b54b36a2d88bb9236cfe60ecaa0ae78cb4dfcd1f4d1f2de6f3143945",
+          "physical": 537,
+          "sloc": 480
+        },
+        "Veir.Dialects.GMIR.Properties": {
+          "sha256": "857be7cd0c38a3d7e3207968c185844fc457c77f72920e3c3bdc3aef30f1eb16",
+          "physical": 43,
+          "sloc": 27
+        },
+        "Veir.Dialects.Test.OpInfo": {
+          "sha256": "cada640d8b3dbcfafe9dba0410c7fab3333c0e7acbd933e9a0d53dfca704eae1",
+          "physical": 63,
+          "sloc": 47
+        },
+        "Veir.Dialects.LLZK.Felt.OpInfo": {
+          "sha256": "26cd104208f71d8fb750d01857479737a2d5548f61e4a95b2751a801b0a98f22",
+          "physical": 223,
+          "sloc": 182
+        },
+        "Veir.Dialects.LLZK.Felt.Properties": {
+          "sha256": "ec292faf02071a8a7ae140401608e09023ee1a4f923b2363fec3e9e298bc1588",
+          "physical": 30,
+          "sloc": 18
+        },
+        "Veir.Data.Felt": {
+          "sha256": "c2ed710029741164eaad60f7c885357df58a5437ded4bcd65dd0f112525f74f1",
+          "physical": 66,
+          "sloc": 44
+        },
+        "Veir.Dialects.LLZK.Include.OpInfo": {
+          "sha256": "92a2726378b9377eb2e1c16d13c01f6ad47fa6f04e7f6273d929dca907ecd79f",
+          "physical": 86,
+          "sloc": 67
+        },
+        "Veir.Dialects.LLZK.Include.Properties": {
+          "sha256": "f37dd2854f25a757e93dbb31fd637fa78131a27ccd4186823e880f7bf392820f",
+          "physical": 34,
+          "sloc": 23
+        },
+        "Veir.Dialects.LLZK.Function.OpInfo": {
+          "sha256": "461f1e71d6d5d165da2db3da8afef99c82455d0d080071e37f623829aa57b74a",
+          "physical": 284,
+          "sloc": 238
+        },
+        "Veir.Dialects.LLZK.Function.Properties": {
+          "sha256": "3a7b370e60d8d8e016a17eb987a3e5ecdee0543553fcaa7d144b19c7ff447bcc",
+          "physical": 128,
+          "sloc": 107
+        },
+        "Veir.Dialects.Cir.OpInfo": {
+          "sha256": "71bffbe00f36ab2fd8d0912c3153fc6fb87e87fc59e85914e2ef9be77ef58f02",
+          "physical": 369,
+          "sloc": 305
+        },
+        "Veir.Dialects.Cir.Properties": {
+          "sha256": "7d24af921dc29b523f4340a0e63ec67dec57a2388ca4b0ac3edb039c076cabfa",
+          "physical": 270,
+          "sloc": 188
+        },
+        "Veir.Dialects.Seq.OpInfo": {
+          "sha256": "ab71bb0e4b10bc49cac490d7c819cbf781a80b9a2474e68b0fb7a4864d10cdc9",
+          "physical": 108,
+          "sloc": 86
+        },
+        "Veir.Dialects.Seq.Properties": {
+          "sha256": "2f708b86c4e5279fa34834a6dbc5ffb965458b3eca528b9df3340607904aac27",
+          "physical": 36,
+          "sloc": 23
+        },
+        "Veir.Printer.CustomPrinting": {
+          "sha256": "5d95b29afc07ea961e8d273af6f036f8bc89b569b9ced23723f02fbeaec1d292",
+          "physical": 188,
+          "sloc": 110
+        },
+        "Veir.Dialects.Func.Printing": {
+          "sha256": "91880d86a9def757eac89a8f0b850c80b8050775a27752199dd70b78a68a25f0",
+          "physical": 96,
+          "sloc": 67
+        },
+        "Veir.Parser.ResolvesList": {
+          "sha256": "f00cc18e4d7cf1cf94d565f8c4fdcca453b35dd1c8436686e9d0e3c87ced0b3d",
+          "physical": 235,
+          "sloc": 187
+        },
+        "Veir.Parser.LLVM.Source.Failure": {
+          "sha256": "7190161f83289d92ca013abb3d30928921b294569342e9df740da1e42ad2ac96",
+          "physical": 53,
+          "sloc": 37
+        },
+        "Veir.Parser.LLVM.Source.Typing": {
+          "sha256": "5236359cb9d92ca900e954f0e15de0facdabc3fc70bf6d47ba4ed925578884e5",
+          "physical": 112,
+          "sloc": 85
+        },
+        "Veir.Parser.LLVM.Source.Canonical": {
+          "sha256": "61ced6bb0a71742337740b1fad2bc7ddabe63939cdeb5ee7b998e572343a9426",
+          "physical": 123,
+          "sloc": 93
+        },
+        "Veir.Parser.LLVM.Importer": {
+          "sha256": "50a8816cd7a9c2fdcba12ece7788db6d65e38cf74c1008bf6cbd244ab9571a33",
+          "physical": 68,
+          "sloc": 53
+        },
+        "Veir.Parser.LLVM.Lowering": {
+          "sha256": "34c37b855d71209ac65a3e2db2674ea33815f083c97c02bad59c03b7a0e30b0d",
+          "physical": 44,
+          "sloc": 28
+        },
+        "Veir.Parser.LLVM.Frontend": {
+          "sha256": "422b87f630818ce1e0ac983c8d43d73386f79229f2c934cf01387f9948da169c",
+          "physical": 29,
+          "sloc": 21
+        },
+        "Veir.Parser.LLVM.Closure": {
+          "sha256": "7c87d2a81471311cd248400a89e5376908b68b6fe3f6560c4e22efa5c1fc892d",
+          "physical": 69,
+          "sloc": 60
+        },
+        "Veir.Parser.LLVM.Bounds": {
+          "sha256": "cf22b3e00f86e68d644d9611a0205d5142a60a83a57f1f82e71a6ce1222addde",
+          "physical": 163,
+          "sloc": 149
+        },
+        "Veir.Parser.LLVM.Tiles": {
+          "sha256": "922b965ede3eb75649ce4163655d197a6561263ea0c5de3fb1e142d82020537f",
+          "physical": 38,
+          "sloc": 29
+        },
+        "Veir.Parser.LLVM.Definitions": {
+          "sha256": "47f14704ca7eb1b767a26142ecf571ee1a1c6e2fd11ddaed6d516fbd16b1aef1",
+          "physical": 181,
+          "sloc": 160
+        },
+        "Veir.Parser.LLVM.Expansion": {
+          "sha256": "11168a1b313f26adfb1c952a08333f5c0ae164979ba42d780cf40995316f4ac5",
+          "physical": 122,
+          "sloc": 93
+        },
+        "Veir.Parser.LLVM.Atoms": {
+          "sha256": "c8dff9f41feae7370904d5fbb5504e322d9ba3a8592a345a74440ab4cfcbe2d6",
+          "physical": 55,
+          "sloc": 39
+        },
+        "Veir.IR.Skeleton.Schema": {
+          "sha256": "906228383a22049cb8cf61454e2e256575338d893a8f109f4446816497261c0c",
+          "physical": 157,
+          "sloc": 112
+        },
+        "Veir.Parser.LLVM.Source.Attributes": {
+          "sha256": "e50d8d48c5f9f1c9f6fdef9c1ff3983dd27a2c2d5d962d6b41b6c33f7a7d0aaf",
+          "physical": 30,
+          "sloc": 19
+        },
+        "Veir.IR.Skeleton.Paths": {
+          "sha256": "abd041a908f16bb5bbbefb8fd9c08db5026d146e670d323bf15463fcaf3ae49c",
+          "physical": 99,
+          "sloc": 74
+        },
+        "Veir.IR.Skeleton.Fold": {
+          "sha256": "ff50d00f03736c65674b4e1c606c6c550f93fee34237338c5005eb302a2e1519",
+          "physical": 58,
+          "sloc": 46
+        },
+        "Veir.Parser.LLVM.Inputs": {
+          "sha256": "89e43585b6c47c05ac6a08356c2ba3d646c531c2a12206d6f218d2c80fbd4813",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.Parser.LLVM.Rebase": {
+          "sha256": "03c5f900d02f91caaa8eda49fa93f7ad7b01c175ca99ebe83cffb1d46e1d872d",
+          "physical": 85,
+          "sloc": 73
+        },
+        "Veir.IR.Skeleton.Build": {
+          "sha256": "b0354d5c8b2fb3a2a0a96de5db387f9305598bbf18a82cf92efbacdffd2059ce",
+          "physical": 34,
+          "sloc": 12
+        },
+        "Veir.IR.Skeleton.Builder.Build": {
+          "sha256": "97cf68e9c76d50a3c95954547c6b21515deadf7d6224a3112557bff61fc9910a",
+          "physical": 62,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.Ownership": {
+          "sha256": "bf1c9a5fa14676df7e43545aa9c933e6270afeb1749aeba0e12c881ab9b55b0f",
+          "physical": 89,
+          "sloc": 81
+        },
+        "Veir.IR.Skeleton.Builder.FieldBounds": {
+          "sha256": "e8e2ea5add4b2c06a3a6153bfcb2ae9c810cda8e7bf569eb5b4c0429fcf4c829",
+          "physical": 93,
+          "sloc": 82
+        },
+        "Veir.IR.Skeleton.Builder.UseBounds": {
+          "sha256": "d3c4c48211a26a610bf67fb1f0c3bfe9beb9458bef8a1956cde942a6b0dfc808",
+          "physical": 66,
+          "sloc": 58
+        },
+        "Veir.IR.Skeleton.Builder.Observations": {
+          "sha256": "4cd35aaf97dfc1cbae7f538f255ce40d1de87c888374f314d722a20b18b473d9",
+          "physical": 61,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Containment": {
+          "sha256": "7f15925208dd215248771ad05c35ddcb648f59063fc34c299d36d26feead96d7",
+          "physical": 135,
+          "sloc": 124
+        },
+        "Veir.IR.Skeleton.Builder.SourcePaths": {
+          "sha256": "372208e191e9e029120a7ed31f49e58f0c2012af4baf68e179241ed1ac638c68",
+          "physical": 60,
+          "sloc": 48
+        },
+        "Veir.IR.Skeleton.Builder.ValueChains": {
+          "sha256": "09111c641612a60681b3a14b47a4584f0ee2fc812087b4db6c4a65dff2a74481",
+          "physical": 68,
+          "sloc": 61
+        },
+        "Veir.IR.Skeleton.Builder.Occurrences": {
+          "sha256": "2ce8462d24f8d9b8fb916bbd514b67fe88adfdb897e7014c2e47b41e7b43de25",
+          "physical": 60,
+          "sloc": 53
+        },
+        "Veir.IR.Skeleton.Builder.Enumeration": {
+          "sha256": "84af0d673b7db0fbdf30878fb0e51c4909fd27e7b3b4df4b4432d675eb39168d",
+          "physical": 31,
+          "sloc": 26
+        },
+        "Veir.IR.Skeleton.Builder.Bounds": {
+          "sha256": "a15a361fe999764ec23cc3f8a03f2d2f46fc03e5945cda8dfed1654079feb5f3",
+          "physical": 95,
+          "sloc": 80
+        },
+        "Veir.IR.Skeleton.Builder.ArenaReads": {
+          "sha256": "78e074200a23ff1b3b2f04431bdee97d251f9cfe20cfdcd1c597cc2be4d422e1",
+          "physical": 36,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.Records": {
+          "sha256": "6ceb1bd2b5be7d8aac3aad933b48f775843878c5ccfba985c96d00c5cc3e5c7f",
+          "physical": 64,
+          "sloc": 54
+        },
+        "Veir.IR.Skeleton.Builder.Source": {
+          "sha256": "cb0979466c2fc4d42709bad06105c83973300ea9fd723126a78a29dee0138805",
+          "physical": 58,
+          "sloc": 41
+        },
+        "Veir.IR.Skeleton.Builder.UseIndex": {
+          "sha256": "056e6a999baa846bd062a4f7217dc40072561d8b14dbbc0a4c0d186d100674ef",
+          "physical": 26,
+          "sloc": 19
+        },
+        "Veir.IR.Skeleton.Builder.SourceFacts": {
+          "sha256": "9a108096c4a5defb66d6be3c110348aad8e68b128eacd654f30a4dcb09b19cf4",
+          "physical": 139,
+          "sloc": 125
+        },
+        "Veir.IR.Skeleton.Builder.RawReads": {
+          "sha256": "2e8880e14a76c3b8231911e12ee00022eefb152109246313cb76a994e6c81e61",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseReads": {
+          "sha256": "3b2f95530cbc523dd65bc33479ea19d7d4dc10d0bea047e6be76bc23bd6411f8",
+          "physical": 31,
+          "sloc": 31
+        },
+        "Veir.IR.Skeleton.Builder.UseLinks": {
+          "sha256": "b697d12a28a43712d24382172691b81e35596c97b27c62945031804de9994332",
+          "physical": 28,
+          "sloc": 24
+        },
+        "Veir.IR.Skeleton.Builder.UseIndexFacts": {
+          "sha256": "71147debfdc167ee00309dd67df5fcef974c44e139e472525b80f1315b588428",
+          "physical": 74,
+          "sloc": 64
+        },
+        "Veir.IR.Skeleton.Builder.Threading": {
+          "sha256": "f6e80cd530f2c951f9c7556ccd8b9c7839b56a7fc462e41295544093d2d8e342",
+          "physical": 24,
+          "sloc": 20
+        },
+        "Veir.IR.Skeleton.Builder.BlockChains": {
+          "sha256": "3688eb0ecc30a78bae916fe33880b667f2f5de61be3281cc6070bd593d6ed9cb",
+          "physical": 45,
+          "sloc": 40
+        },
+        "Veir.IR.Skeleton.Builder.BlockOccurrences": {
+          "sha256": "7428013144a92772d28b97494e4c3364e7cd3daffd6e20baed69ed7b42268d8b",
+          "physical": 57,
+          "sloc": 51
+        },
+        "Veir.IR.Skeleton.Builder.MetadataReads": {
+          "sha256": "62a4dca57b952f5ffc429d9df895d46b797e836547bc140dfb2f09ea6cc2ca33",
+          "physical": 35,
+          "sloc": 35
+        },
+        "Veir.IR.Skeleton.Transport": {
+          "sha256": "4c3603de0fc1b600a9b0909708897ebeeb21b988648d51880562ee70f05ea6f8",
+          "physical": 233,
+          "sloc": 189
+        },
+        "Veir.IR.Skeleton.Uniqueness": {
+          "sha256": "73777570aee6184977aa0b5fcfb94b8798b6466552c45e360265278f7d1368c3",
+          "physical": 218,
+          "sloc": 172
+        },
+        "Veir.IR.RootedIso": {
+          "sha256": "d9165b7d047e808a70f8c15d276f2631fb0f70eb840d47842a19a683f18d8975",
+          "physical": 335,
+          "sloc": 258
+        }
+      },
+      "total": {
+        "files": 143,
+        "physical": 49449,
+        "sloc": 38796
+      },
+      "standard_library_boundary": [
+        "Init.Data.Array.Basic",
+        "Init.Data.Float.Model.Format.Basic",
+        "Init.Data.Float.Model.Unpacked.Basic",
+        "Init.Data.Float.Model.Unpacked.Operations.OfScientific",
+        "Init.Data.Float.Model.Unpacked.Operations.Sign",
+        "Init.Data.Float.Model.Unpacked.Pack.Basic",
+        "Init.Internal.Order.Basic",
+        "Lean",
+        "Lean.Elab.Command",
+        "Lean.Elab.Deriving.Hashable",
+        "Lean.Elab.Deriving.Repr",
+        "Lean.EnvExtension",
+        "Lean.Meta.Tactic.Simp.Attr",
+        "Lean.Meta.Tactic.Simp.SimpTheorems",
+        "Lean.Meta.Tactic.Simp.Simproc",
+        "Std",
+        "Std.Data.ExtHashMap",
+        "Std.Data.ExtHashSet",
+        "Std.Data.HashMap",
+        "Std.Data.HashMap.Lemmas",
+        "Std.Data.Iterators.Producers.Array",
+        "Std.Data.String.ToNat"
+      ]
+    }
+  },
+  "support_scripts": {
+    "Audit/check-old.py": {
+      "physical": 44,
+      "sha256": "0f09eb21bae9a40e94370c4762c9972e381d53af7acc915db58186a8c51fec05"
+    }
+  },
+  "documentation_physical": 63,
+  "configuration_added_lines": 3
+}
