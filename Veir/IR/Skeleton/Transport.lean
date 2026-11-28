@@ -1,19 +1,13 @@
 import Veir.IR.Skeleton.Uniqueness
 
-/-!
-This supplies the converse-direction ingredient for a future frontend
-correctness equivalence: representation is preserved under rooted isomorphism.
-Together with representation uniqueness, this is independent of the allocator.
-It does not yet establish materializer or LLVM expansion correctness.
-
-Reproduce after compiling Schema and Paths as described in Uniqueness.lean:
-  lake env lean -o .lake/build/lib/lean/Experiment/Skeleton/Uniqueness.olean Experiment/Skeleton/Uniqueness.lean
-  lake env lean Experiment/Skeleton/Transport.lean
--/
-
 /-! Transport a skeleton realization through a rooted isomorphism.
 Complete ordered containment makes every valid path available in the partial
 maps. Defaults are used only outside that domain and satisfy no obligations.
+
+The final `represents_transport` theorem preserves `Represents` under a rooted
+isomorphism.
+
+Check with `lake build Veir.IR.Skeleton.Transport`.
 -/
 
 namespace Veir.Skeleton.Transport

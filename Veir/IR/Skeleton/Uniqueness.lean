@@ -1,24 +1,14 @@
 import Veir.IR.Skeleton.Paths
 import Veir.IR.RootedIso
 
-/-!
-Experimental representation boundary, Lean v4.35.0-rc4.
-
-The specification is independent of allocation and decoding. The proved result
-is representation uniqueness; it does not prove builder correctness or replace
-the existing LLVM frontend. Those are separate integration obligations.
-
-To check the representation uniqueness proof from this checkout:
-  lake build Veir.IR.RootedIso
-  mkdir -p .lake/build/lib/lean/Experiment/Skeleton
-  lake env lean -o .lake/build/lib/lean/Experiment/Skeleton/Schema.olean Experiment/Skeleton/Schema.lean
-  lake env lean -o .lake/build/lib/lean/Experiment/Skeleton/Paths.olean Experiment/Skeleton/Paths.lean
-  lake env lean Experiment/Skeleton/Uniqueness.lean
--/
-
-/-! Two injective realizations of one skeleton are isomorphic.
+/-! Two injective realizations of one skeleton have a rooted isomorphism.
 The renaming sends a pointer at a valid structural path to the other placement's
 pointer at that same path. Containment and ownership come from `Realizes`.
+
+These proofs use only the structural representation contract. Builder
+correctness is proved in `Builder/Build.lean` and exposed by `Build.lean`.
+
+Check with `lake build Veir.IR.Skeleton.Uniqueness`.
 -/
 
 namespace Veir.Skeleton.Uniqueness
